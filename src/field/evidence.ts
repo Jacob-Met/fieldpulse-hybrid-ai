@@ -40,14 +40,13 @@ export async function buildEvidenceBundle(records:DefectRecord[],plan:SitePlan,r
       attachments.push({recordId:record.id,recordNumber:record.number,photoId:id,path,originalName:name,mediaType:photo.type,bytes:photo.size,sha256});
     }
   }
-  const manifest={schemaVersion:1,exportedAt:at,siteId:plan.id,drawingNumber:plan.drawingNumber,drawingRevision:plan.revision,
+  const manifest={schemaVersion:1,exportedAt:at,snapshotAsOf:at,siteId:plan.id,drawingNumber:plan.drawingNumber,drawingRevision:plan.revision,
     ledger:'ledger.json',printReport:'report.html',drawing:'drawing.svg',recordCount:ledger.length,photoCount:attachments.length,attachments};
   entries.push({path:'manifest.json',blob:new Blob([JSON.stringify(manifest,null,2)])});
   return storedZip(entries,new Date(at));
 }
 
-export async function exportEvidenceBundle(records:DefectRecord[],plan:SitePlan,report:InspectionReport|null,getPhoto:GetPhoto):Promise<void> {
-  const at=new Date().toISOString();
+export async function exportEvidenceBundle(records:DefectRecord[],plan:SitePlan,report:InspectionReport|null,getPhoto:GetPhoto,at=new Date().toISOString()):Promise<void> {
   const bundle=await buildEvidenceBundle(records,plan,report,getPhoto,at);
   const drawing=plan.drawingNumber.replace(/[^a-z0-9_-]/gi,'_') || plan.id;
   downloadBlob(bundle,'FieldPulse-'+drawing+'-'+at.slice(0,10)+'-evidence.zip');
