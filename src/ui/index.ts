@@ -58,7 +58,12 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
     if (d.testid === 'escalate') void actions.onEscalate();
     if (d.zoom) actions.onZoom(d.zoom as 'in' | 'out' | 'fit');
     const recordId = d.defectId ?? d.sourceId;
-    if (recordId) { actions.onSelect(recordId); el('#selected-detail').scrollIntoView({ block: 'nearest' }); }
+    if (recordId) {
+      actions.onSelect(recordId);
+      const panel = el('#selected-detail');
+      if (d.sourceId) panel.focus({ preventScroll: true });
+      panel.scrollIntoView({ block: 'nearest' });
+    }
     if (d.testid === 'evidence-bundle' && actions.onEvidenceBundle && !exportingBundle) {
       exportingBundle = true; bundle.disabled = true;
       void actions.onEvidenceBundle().catch(() => txt('#notice', 'Evidence export failed. Your field records remain on this device.')).finally(() => {
