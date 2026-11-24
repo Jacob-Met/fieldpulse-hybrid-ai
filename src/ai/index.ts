@@ -1,5 +1,5 @@
 import { cloudSetup } from '../firebase/setup';
-import { ReportInProgress, RevisionConflict } from '../firebase/coordination';
+import { CloudWaitExpired, ReportInProgress, RevisionConflict, waitForCloud } from '../firebase/coordination';
 import type { DefectRecord, EscalationResult, SitePlan } from '../types';
 import { demoReport, maxCloudBatch } from './report';
 
@@ -30,10 +30,10 @@ export async function escalateInspection(records: DefectRecord[], plan: SitePlan
   if (records.length > maxCloudBatch) throw new Error('Select up to ' + maxCloudBatch + ' defects per cloud report.');
   if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('Offline. Defects remain queued for the next escalation.');
   try {
-    const { cloudReport } = await import('../firebase/cloud');
+    const { cloudReport } = await waitForCloud('Firebase code loading', import('../firebase/cloud'), 12_000);
     return await cloudReport(records, plan);
   } catch (error) {
-    if (error instanceof ReportInProgress || error instanceof RevisionConflict) throw error;
+    if (error instanceof ReportInProgress || error instanceof RevisionConflict || error instanceof CloudWaitExpired) throw error;
     // Surface a service error code without including observation text, tokens or model output.
     const code = typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string' &&
       /^[a-zA-Z0-9_/-]{1,90}$/.test(error.code) ? ' (' + error.code + ')' : '';
