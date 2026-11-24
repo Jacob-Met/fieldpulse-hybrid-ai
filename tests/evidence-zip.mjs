@@ -59,7 +59,12 @@ async function inspectDrawing(page, source, ledger) {
   }
   return parsed.pins.length;
 }
-export async function inspectEvidenceBundle(page, record, photoHash, rawNote) {
+function verifyTimestamp(value,record) {
+  assert.equal(new Date(value).toISOString(),value,'Canonical UTC snapshot timestamp');
+  assert.ok(Date.parse(value)>=Date.parse(record.createdAt),'Snapshot includes the later capture');
+}
+
+async function inspectEvidenceBundle(page, photos, expectedReport) {
   const button=page.getByTestId('evidence-bundle');
   const bounds=await button.boundingBox();
   assert.ok(bounds && bounds.height>=44 && bounds.width>=44);
@@ -71,26 +76,72 @@ export async function inspectEvidenceBundle(page, record, photoHash, rawNote) {
   await download.delete();
   const manifest=JSON.parse(files.get('manifest.json').toString('utf8'));
   assert.equal(manifest.schemaVersion,1);
-  assert.equal(manifest.siteId,record.siteId);
-  const item=manifest.attachments.find(item=>item.recordId===record.id && item.photoId===record.photoIds[0]);
-  assert.ok(item?.path.startsWith('photos/'));
-  const saved=files.get(item.path);
-  assert.equal(item.bytes,saved.byteLength);
-  assert.equal(item.sha256, photoHash);
+  assert.equal(manifest.siteId,expectedReport.siteId);
+  assert.equal(manifest.photoCount,photos.length);
+  const ledger=JSON.parse(files.get('ledger.json').toString('utf8'));
+  assert.deepEqual(ledger.report,expectedReport);
+  assert.equal(ledger.snapshotAsOf,manifest.snapshotAsOf);
+  const report=files.get('report.html').toString('utf8');
+  assert.ok(report.includes('@media print') && report.includes('data-coverage="stale"'));
+  assert.ok(report.includes('<dt>Ledger snapshot as of</dt><dd>'+manifest.snapshotAsOf+'</dd>'));
+  for(const {record,hash} of photos) {
+    verifyTimestamp(manifest.snapshotAsOf,record);
+    assert.deepEqual(ledger.records.find(entry=>entry.id===record.id),record);
+    assert.ok(report.includes(record.rawNote));
+    const item=manifest.attachments.find(item=>item.recordId===record.id && item.photoId===record.photoIds[0]);
+    assert.ok(item?.path.startsWith('photos/'));
+    assert.equal(item.sha256,hash);
+  }
   assert.equal(manifest.attachments.length,manifest.photoCount);
   for(const attachment of manifest.attachments) {
     const original=files.get(attachment.path);
     assert.equal(original.byteLength,attachment.bytes);
     assert.equal(createHash('sha256').update(original).digest('hex'),attachment.sha256);
   }
-  const ledger=JSON.parse(files.get('ledger.json').toString('utf8'));
-  assert.ok(ledger.records.some(item=>item.rawNote===rawNote && item.syncState==='QUEUED_CLOUD'));
-  assert.equal(ledger.report.source,'local-demo');
-  const report=files.get('report.html').toString('utf8');
-  assert.ok(report.includes(rawNote) && report.includes('@media print'));
   assert.equal(manifest.drawing,'drawing.svg');
   const svg=files.get(manifest.drawing).toString('utf8');
   const drawingPins=await inspectDrawing(page,svg,ledger);
   assert.ok(report.includes(svg),'Print report embeds the archived annotated sheet');
-  return {entries:files.size,photoCount:manifest.photoCount,verifiedPhotoSha256:photoHash,drawingPins};
+  return {entries:files.size,photoCount:manifest.photoCount,verifiedPhotoSha256:photos[0].hash,verifiedPhotoHashes:photos.map(photo=>photo.hash),drawingPins,snapshotAsOf:manifest.snapshotAsOf};
+}
+
+function csvObjects(text) {
+  // FieldPulse quotes every cell, including embedded commas, newlines and double quotes.
+  const rows=[];
+  let row=[];
+  for(const [,cell,delimiter] of text.replace(/^\uFEFF/,'').matchAll(/"((?:[^"]|"")*)"(,|\r?\n)/g)) {
+    row.push(cell.replaceAll('""','"'));
+    if(delimiter!==',') {rows.push(row);row=[];}
+  }
+  const [header,...values]=rows;
+  return values.map(cells=>{
+    assert.equal(cells.length,header.length);
+    return Object.fromEntries(header.map((key,i)=>[key,cells[i]]));
+  });
+}
+
+export async function inspectTabExports(page,downloadText,photos,report) {
+  const peer=photos.at(-1).record;
+  const ledger=JSON.parse(await downloadText(page,'json'));
+  assert.deepEqual(ledger.report,report);
+  assert.deepEqual(ledger.records.find(row=>row.id===peer.id),peer);
+  verifyTimestamp(ledger.snapshotAsOf,peer);
+  const csv=csvObjects(await downloadText(page,'csv'));
+  const row=csv.find(entry=>entry.id===peer.id);
+  assert.equal(csv.length,ledger.records.length);
+  assert.equal(row.rawNote,peer.rawNote);
+  assert.equal(row.photoIds,peer.photoIds.join(' '));
+  assert.equal(row.reportSnapshotStatus,'stale');
+  assert.equal(row.recordInReport,'false');
+  assert.equal(new Set(csv.map(entry=>entry.snapshotAsOf)).size,1);
+  verifyTimestamp(row.snapshotAsOf,peer);
+  const html=await downloadText(page,'html');
+  assert.ok(html.includes(peer.rawNote) && html.includes(peer.id));
+  assert.ok(html.includes('data-coverage="stale"'));
+  const printed=html.match(/<dt>Ledger snapshot as of<\/dt><dd>([^<]+)<\/dd>/)?.[1];
+  verifyTimestamp(printed,peer);
+  const evidenceBundle=await inspectEvidenceBundle(page,photos,report);
+  return {evidenceBundle,freshExports:{suppressedPeerNotifications:1,olderRegisterVerified:true,formats:['json','csv','html','zip'],
+    recordCount:ledger.records.length,peerPhotoSha256:photos.at(-1).hash,
+    snapshotAsOf:{json:ledger.snapshotAsOf,csv:row.snapshotAsOf,html:printed,zip:evidenceBundle.snapshotAsOf}}};
 }

@@ -5,7 +5,7 @@ import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { once } from 'node:events';
 import { chromium } from 'playwright';
-import { inspectEvidenceBundle } from './evidence-zip.mjs';
+import { inspectTabExports } from './evidence-zip.mjs';
 import { abortCaptureOnce, confirmCaptureRetry } from './capture-retry.mjs';
 
 const root = resolve(import.meta.dirname, '..');
@@ -14,6 +14,8 @@ await mkdir(media, { recursive: true });
 const sizes = { desktop: {width:1920,height:1080}, mobile: {width:390,height:844} };
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAIAAADZF8uwAAAAKUlEQVQY02N8udKJgRBgIqiCgYGBBULZ9PzAKn2khINYk4a3IkaqhTgA5oUGwUFOCiUAAAAASUVORK5CYII=', 'base64');
 const hash = createHash('sha256').update(png).digest('hex');
+const secondPhoto = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAHElEQVQI12N8u82RgYGBgYGBhYGBwauTgYGBAQAnbQK911k0bQAAAABJRU5ErkJggg==', 'base64');
+const secondHash = createHash('sha256').update(secondPhoto).digest('hex');
 let server;
 let browser;
 const issues = [];
@@ -146,6 +148,56 @@ async function inspectPhoto(page, record) {
   await page.getByRole('button',{name:'Mark reviewed'}).click();
   await page.getByRole('button',{name:'Reviewed',exact:true}).waitFor();
 }
+async function seedPriorSyncFixture(page) {
+  // Only the sample history is seeded. No network request or cloud receipt is involved.
+  return await page.evaluate(async () => {
+    const open=indexedDB.open('fieldpulse-field-log');
+    const db=await new Promise((resolve,reject)=>{open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);});
+    try {
+      const tx=db.transaction('records','readwrite');
+      const records=tx.objectStore('records');
+      const read=records.getAll();
+      const fixture=[];
+      read.onsuccess=()=>{
+        for(const record of read.result.filter(r=>r.siteId==='mechanical' && r.sample)) {
+          const historical={...record,syncState:'SYNCED_FIRESTORE'};
+          fixture.push(historical);
+          records.put(historical);
+        }
+      };
+      await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);});
+      return fixture;
+    } finally {db.close();}
+  });
+}
+async function captureInOtherTab(page, note) {
+  const peer=await page.context().newPage();
+  try {
+    await peer.goto(page.url());
+    await ready(peer);
+    await peer.evaluate(()=>{
+      const original=BroadcastChannel.prototype.postMessage;
+      window.__fpSkippedChange=0;
+      BroadcastChannel.prototype.postMessage=function(message) {
+        if(this.name==='fieldpulse-records' && message?.kind==='changed') {
+          BroadcastChannel.prototype.postMessage=original;
+          window.__fpSkippedChange++;
+          return;
+        }
+        return original.call(this,message);
+      };
+    });
+    await peer.getByTestId('new-defect').click();
+    await peer.getByTestId('capture-note').fill(note);
+    await peer.locator('#photos').setInputFiles({name:'peer-camera.png',mimeType:'image/png',buffer:secondPhoto});
+    await peer.getByTestId('save-defect').click();
+    await peer.locator('#capture-dialog').waitFor({state:'hidden'});
+    assert.equal(await peer.evaluate(()=>window.__fpSkippedChange),1);
+    const storedPeer=await stored(peer,note);
+    assert.equal(storedPeer?.digest,secondHash);
+    return storedPeer.record;
+  } finally {await peer.close();}
+}
 async function runWorkflow(browser, url, mode, viewport) {
   const context = await browser.newContext({viewport,deviceScaleFactor:1,serviceWorkers:'allow',acceptDownloads:true,isMobile:mode==='mobile',hasTouch:mode==='mobile'});
   context.on('console', m => { if(m.type()==='error') issues.push(mode + ' console: ' + m.text()); });
@@ -220,6 +272,9 @@ async function runWorkflow(browser, url, mode, viewport) {
   assert.equal((await stored(page,rawNote)).digest,hash);
   await inspectPhoto(page,first.record);
   assert.equal((await stored(page,rawNote)).record.reviewed,true);
+  const priorSync=await seedPriorSyncFixture(page);
+  assert.equal(priorSync.length,3);
+  await page.reload();await ready(page);
   const secondNote='Water leaking from a corroded pipe beside the pump power panel.';
   await page.getByTestId('new-defect').click();
   await page.getByTestId('capture-note').fill(secondNote);
@@ -253,6 +308,11 @@ async function runWorkflow(browser, url, mode, viewport) {
   assert.deepEqual(new Set(links),sources);
   assert.match(await page.locator('#estimate-note').innerText(),/overlap/i);
   assert.equal(json.report.source,'local-demo');assert.equal(json.site.id,'mechanical');
+  assert.deepEqual(new Set(json.records.map(r=>r.id)),sources);
+  for(const historical of priorSync) {
+    assert.deepEqual(json.records.find(r=>r.id===historical.id),historical,'Context-only synced fixture is preserved');
+    assert.equal(json.report.evidenceRevisions[historical.id],historical.revision);
+  }
   assert.ok(json.records.some(r=>r.id===first.record.id && r.rawNote===rawNote && r.syncState==='QUEUED_CLOUD'));
   assert.ok(json.records.some(r=>r.id===second.record.id));
   const csv=await downloadText(page,'csv');assert.ok(csv.includes(rawNote) && csv.includes('QUEUED_CLOUD'));
@@ -267,12 +327,14 @@ async function runWorkflow(browser, url, mode, viewport) {
   const stale=page.locator('[data-freshness="stale"]');
   await stale.filter({hasText:'0 observations outside this report · 1 changed since report · 0 removed from register'}).waitFor();
   const thirdNote='New crack along the west pump base recorded after the engineering review.';
-  await page.getByTestId('new-defect').click();
-  await page.getByTestId('capture-note').fill(thirdNote);
-  await page.getByTestId('save-defect').click();
-  await page.locator('#capture-dialog').waitFor({state:'hidden'});
+  const originalRows=await page.locator('[data-defect-id]').count();
+  const peerRecord=await captureInOtherTab(page,thirdNote);
+  assert.equal(await page.locator('[data-defect-id]').count(),originalRows);
+  assert.equal(await page.locator('[data-defect-id="'+peerRecord.id+'"]').count(),0);
+  assert.match(await stale.innerText(),/0 observations outside this report/);
+  const {evidenceBundle,freshExports}=await inspectTabExports(page,downloadText,
+    [{record:queued.record,hash},{record:peerRecord,hash:secondHash}],json.report);
   const staleCounts='1 observation outside this report · 1 changed since report · 0 removed from register';
-  await stale.filter({hasText:staleCounts}).waitFor();
   await page.reload();await ready(page);
   await stale.filter({hasText:staleCounts}).waitFor();
   const after=JSON.parse(await downloadText(page,'json'));
@@ -284,8 +346,8 @@ async function runWorkflow(browser, url, mode, viewport) {
   assert.equal((await stored(page,secondNote)).record.revision,initialSnapshot[second.record.id]+1);
   await page.locator('#report').evaluate(el=>el.scrollIntoView({block:'start'}));
   await snapshot(page,mode+'-report-stale');
-  const evidenceBundle=await inspectEvidenceBundle(page,queued.record,hash,rawNote);
-  evidence.workflows[mode]={evidenceBundle,viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:3,reportSnapshot:{offlineReload:true,added:1,changed:1,removed:0,sourcePins:sources.size},photoViewer:true,keyboardCapture:true,drawingLayers:3,postCommitRefreshFailurePreservesCapture:true,failedCommitDraftRetained:true,stableCaptureRetry:true,orphanPhotosAfterAbort:0,verifiedLocalCaptureApiCostUSD:0};
+  const contextFixture={source:'Test-only IndexedDB fixture',historicalSyncState:'SYNCED_FIRESTORE',preservedRows:priorSync.length,reportSource:'local-demo',liveCloudVerified:false};
+  evidence.workflows[mode]={evidenceBundle,freshExports,contextFixture,viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:3,reportSnapshot:{offlineReload:true,added:1,changed:1,removed:0,sourcePins:sources.size},photoViewer:true,keyboardCapture:true,drawingLayers:3,postCommitRefreshFailurePreservesCapture:true,failedCommitDraftRetained:true,stableCaptureRetry:true,orphanPhotosAfterAbort:0,verifiedLocalCaptureApiCostUSD:0};
   if(!evidence.renderer) evidence.renderer=await page.evaluate(()=>{
     const gl=document.createElement('canvas').getContext('webgl2');
     if(!gl) return 'WebGL2 unavailable';
