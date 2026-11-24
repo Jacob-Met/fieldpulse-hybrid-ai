@@ -1,5 +1,5 @@
-import { createFieldStore, createPinboard, exportRecords, exportEvidenceBundle, sitePlans } from './field';
-import { getRouteStatus, structureDefect, escalateInspection } from './ai';
+import { createFieldStore, createPinboard, exportRecords, exportEvidenceBundle, sitePlans, type ExportSnapshot } from './field';
+import { getRouteStatus, structureDefect, escalateInspection, selectEscalationBatch } from './ai';
 import { createUI } from './ui';
 import type { AppState, DefectRecord, SiteId, UIActions } from './types';
 const root=document.querySelector<HTMLElement>('#app');
@@ -12,6 +12,7 @@ const state:AppState={siteId:sitePlans.some(p=>p.id===initialSite)?initialSite a
 let store:Awaited<ReturnType<typeof createFieldStore>>|null=null;
 let allRecords:DefectRecord[]=[];
 let refreshSequence=0;
+let refreshPending=false;
 let captureId:string|null=null;
 const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('fieldpulse-records'):null;
 const plan=()=>sitePlans.find(p=>p.id===state.siteId)??sitePlans[0]!;
@@ -24,6 +25,19 @@ async function refresh(){
   const [records,report]=await Promise.all([store.getRecords(),store.getLatestReport(site)]);
   if(request!==refreshSequence||site!==state.siteId)return;
   allRecords=records;state.records=records.filter(r=>r.siteId===site);state.report=report;
+}
+function showSnapshot(site:SiteId,snapshot:ExportSnapshot){
+  if(site!==state.siteId)return;
+  ++refreshSequence;
+  allRecords=[...allRecords.filter(record=>record.siteId!==site),...snapshot.records];
+  state.records=snapshot.records;state.report=snapshot.report;
+}
+function finishOperation(){
+  state.busy=false;render();
+  if(refreshPending){
+    refreshPending=false;
+    void refresh().then(render).catch(()=>{refreshPending=true;});
+  }
 }
 const actions:UIActions={
   onSite(id){
@@ -59,7 +73,7 @@ const actions:UIActions={
       state.notice=`FP-${String(record.number).padStart(3,'0')} saved locally. ${record.modelLabel} · ${Math.round(record.latencyMs)} ms. Review the suggested severity.`;
       event(`FP-${String(record.number).padStart(3,'0')} captured · ${record.severity}`,'capture');changed();
       try{await refresh();}catch{state.notice+=' Other register updates could not be refreshed. This observation is saved.';}
-    }catch(e){state.notice=`Not saved. ${errorText(e)} Your draft remains open.`;}finally{state.busy=false;render();}
+    }catch(e){state.notice=`Not saved. ${errorText(e)} Your draft remains open.`;}finally{finishOperation();}
   },
   onSelect(id){const r=state.records.find(r=>r.id===id);if(!r||state.busy)return;state.selectedId=id;state.position={...r.position};state.notice=`FP-${String(r.number).padStart(3,'0')} · ${r.codeCategory}`;render();},
   onFilter(value){state.filter=value;render();},
@@ -67,32 +81,45 @@ const actions:UIActions={
   async onEscalate(){
     if(!store||state.busy)return;
     if(state.deadZone||!state.online){state.notice='Reconnect or turn off dead-zone mode to prepare the inspection report.';render();return;}
-    const pending=state.records.filter(r=>r.syncState!=='SYNCED_FIRESTORE');
-    const batch=state.cloudReady?pending.slice(0,24):pending;
-    if(!batch.length){state.notice='No outstanding defects to escalate for this drawing.';render();return;}
-    const ids=batch.map(r=>r.id);state.busy=true;
+    const drawing=plan(),localStore=store;
+    let pendingIds:string[]=[];
+    state.busy=true;
     state.notice=state.cloudReady?'Preparing Firebase engineering review…':'Preparing an illustrative local report. Firebase is not configured.';render();
     try{
-      await store.queue(ids);await refresh();render();
-      const queued=state.records.filter(r=>ids.includes(r.id));
-      const result=await escalateInspection(queued,plan());
-      await store.saveReport(result.report);
-      if(result.receipt)await store.markSynced(result.receipt);
+      const snapshot=await localStore.getExportSnapshot(drawing.id);
+      showSnapshot(drawing.id,snapshot);
+      const batch=selectEscalationBatch(snapshot.records,drawing.id,state.cloudReady?'cloud':'demo');
+      if(!batch){state.notice='No outstanding defects to escalate for this drawing.';return;}
+      pendingIds=batch.pendingIds;
+      await localStore.queue(pendingIds);await refresh();render();
+      // Keep this exact evidence snapshot even if another tab reviews a record during generation.
+      const result=await escalateInspection(batch.records,drawing);
+      await localStore.saveReport(result.report);
+      if(result.receipt)await localStore.markSynced(result.receipt);
       await refresh();state.notice=result.message;
       if(result.receipt){
-        const current=state.records.filter(r=>ids.includes(r.id)&&r.syncState==='SYNCED_FIRESTORE').length;
-        state.notice=`Firebase acknowledged ${ids.length} submitted records. ${current} current revisions synced${current<ids.length?'; newer reviews remain queued':''}.`;
+        const current=state.records.filter(r=>pendingIds.includes(r.id)&&r.syncState==='SYNCED_FIRESTORE').length;
+        state.notice=`Firebase acknowledged a report covering ${batch.records.length} observations. ${current} of ${pendingIds.length} pending revisions synced${current<pendingIds.length?'; newer reviews remain queued':''}.`;
       }
-      event(result.receipt?`${ids.length} defects acknowledged by Firestore`:`Local report prepared · ${ids.length} defects remain queued`,'sync');changed();
+      if(batch.omitted)state.notice+=` ${batch.omitted} observations are outside this report.`;
+      event(result.receipt?`Report covers ${batch.records.length} observations · ${pendingIds.length} pending records submitted`:`Local report covers ${batch.records.length} observations · ${pendingIds.length} pending records remain queued`,'sync');changed();
     }catch(e){
       const message=errorText(e);
-      try{await store.recordFailure(ids,message);await refresh();}catch{/* Retain original error. */}
+      try{if(pendingIds.length)await localStore.recordFailure(pendingIds,message);await refresh();}catch{/* Retain original error. */}
       state.notice=`Report pending. ${message} Captures remain stored on this device.`;event('Escalation deferred; local queue retained','sync');
-    }finally{state.busy=false;render();}
+    }finally{finishOperation();}
   },
-  onExport(format){
-    try{exportRecords(format,state.records,plan(),state.report);state.notice=`${format==='html'?'Print-ready HTML':format.toUpperCase()} exported with ${state.records.length} records and provenance.`;render();}
-    catch(e){state.notice=`Export unavailable. ${errorText(e)}`;render();}
+  async onExport(format){
+    if(!store||state.busy)return;
+    const drawing=plan(),localStore=store;
+    state.busy=true;state.notice='Reading the current inspection snapshot…';render();
+    try{
+      const snapshot=await localStore.getExportSnapshot(drawing.id);
+      showSnapshot(drawing.id,snapshot);
+      exportRecords(format,snapshot.records,drawing,snapshot.report,snapshot.asOf);
+      state.notice=`${format==='html'?'Print-ready HTML':format.toUpperCase()} exported with ${snapshot.records.length} records and snapshot provenance.`;
+    }catch(e){state.notice=`Export unavailable. ${errorText(e)}`;}
+    finally{finishOperation();}
   },
   onNewCapture(){
     if(!state.storageReady||state.busy)return;
@@ -109,13 +136,15 @@ const actions:UIActions={
   async onGetPhoto(id){return store?.getPhoto(id) ?? null;},
   async onEvidenceBundle(){
     if(!store||state.busy)return;
-    const records=[...state.records], drawing=plan(), report=state.report, localStore=store;
+    const drawing=plan(),localStore=store;
     state.busy=true;state.notice='Packaging the ledger, report and original photo evidence…';render();
     try{
-      await exportEvidenceBundle(records,drawing,report,id=>localStore.getPhoto(id));
-      state.notice=`Evidence ZIP exported: ${records.length} records and ${records.reduce((n,r)=>n+r.photoIds.length,0)} original photos.`;
+      const snapshot=await localStore.getExportSnapshot(drawing.id);
+      showSnapshot(drawing.id,snapshot);
+      await exportEvidenceBundle(snapshot.records,drawing,snapshot.report,id=>localStore.getPhoto(id),snapshot.asOf);
+      state.notice=`Evidence ZIP exported: ${snapshot.records.length} records and ${snapshot.records.reduce((n,r)=>n+r.photoIds.length,0)} original photos.`;
     }catch(e){state.notice=`Evidence export incomplete. ${errorText(e)}`;}
-    finally{state.busy=false;render();}
+    finally{finishOperation();}
   },
   onLayer(layer,visible){board.setLayer(layer,visible);}
 };
@@ -135,7 +164,10 @@ async function initialize(){
   catch(e){state.notice=`Local storage unavailable. ${errorText(e)} Enable site storage before capturing.`;render();}
 }
 void initialize();
-channel?.addEventListener('message',()=>{if(!state.busy)void refresh().then(render).catch(()=>{});});
+channel?.addEventListener('message',()=>{
+  if(state.busy){refreshPending=true;return;}
+  void refresh().then(render).catch(()=>{refreshPending=true;});
+});
 window.addEventListener('online',()=>{state.online=true;state.notice='Device reconnected. Local records are intact.';render();if(!state.deadZone&&state.cloudReady)void actions.onEscalate();});
 window.addEventListener('offline',()=>{state.online=false;state.notice='Device offline. Captures stay in the local register.';render();});
 window.addEventListener('keydown',e=>{
