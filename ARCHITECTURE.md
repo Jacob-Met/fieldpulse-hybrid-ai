@@ -1,0 +1,47 @@
+# FieldPulse architecture and integration contract
+
+FieldPulse is one offline-first field instrument: drawing → observation → durable defect → reviewed escalation → report. This repository preserves SPEC.md and LICENSE unchanged. `/workspace/app` was occupied by another repository; this project's canonical checkout is `/workspace/fieldpulse/app`. All toolchains and temp files live under `/workspace`. Only this repository may be accessed through GitHub.
+
+## Ownership
+
+- Lead: `src/types.ts`, `src/config.ts`, `src/main.ts`, scripts, PWA assets, root Android/iOS project generation, architecture, setup and release docs.
+- p1: `src/field/`, branch `feat/p1-field`, worktree `/workspace/fieldpulse/wt/p1`.
+- p2: `src/ai/`, `src/firebase/`, branch `feat/p2-hybrid-ai`, worktree `/workspace/fieldpulse/wt/p2`.
+- p3: `src/ui/`, `mobile/`, `tests/`, branch `feat/p3-ui-mobile`, worktree `/workspace/fieldpulse/wt/p3`.
+
+Use isolated worktrees. Source `/workspace/env.sh` before every command. Do not check out branches in another worker's directory. Shared `node_modules` symlinks may point to the lead installation. No npm, Vite, React, Tailwind or Python. Strict TypeScript and Bun own the build.
+
+## Shared types and exact APIs
+
+`src/types.ts` is the cross-module source of truth; ask lead before changing it. Coordinates are normalized 0–1 relative to the SVG plan viewBox. Input text is untrusted; render it with textContent, escape exports, validate model JSON and bound fields. Photos stay in IndexedDB; cloud report input carries photo counts, not image uploads, unless later explicitly designed.
+
+**p1 exports from `src/field/index.ts`:**
+
+- `sitePlans: readonly SitePlan[]` containing mechanical, solar and parking plans.
+- `createFieldStore(): Promise<FieldStore>`; `FieldStore` has `getRecords(): Promise<DefectRecord[]>`, `saveCapture(input: CaptureInput, inference: InferenceResult): Promise<DefectRecord>`, `queue(ids: string[]): Promise<void>`, `markSynced(receipt: CloudReceipt): Promise<void>`, `recordFailure(ids: string[], message: string): Promise<void>`, `markReviewed(id: string): Promise<void>`, `getPhoto(id: string): Promise<Blob | null>`, `saveReport(report: InspectionReport): Promise<void>`, `getLatestReport(siteId: SiteId): Promise<InspectionReport | null>`, `close(): void`.
+- `createPinboard(container: HTMLElement, handlers: {onPin(position: Position): void; onSelect(id: string): void}): Pinboard`. Pinboard exposes `render(plan: SitePlan, records: DefectRecord[], selectedId: string|null, position: Position|null): void`, `zoom(direction: 'in'|'out'|'fit'): void`, `destroy(): void`.
+- `exportRecords(format: ExportFormat, records: DefectRecord[], plan: SitePlan, report: InspectionReport|null): void`.
+
+IDB capture resolves only after its transaction completes, including photo Blobs. No success when storage fails. Records move LOCAL_ONLY → QUEUED_CLOUD → SYNCED_FIRESTORE. A demo report NEVER counts as cloud or sync. Deterministic record IDs make retries idempotent. `markSynced` requires a real adapter receipt. Seed data uses `sample: true` and stays visibly identified. Use meaningful unit tests in your owned module.
+
+**p2 exports from `src/ai/index.ts`:**
+
+- `structureDefect(input: CaptureInput): Promise<InferenceResult>`. Always on-device-only. Capability detect ready native/Chrome model; unavailable/slow model → deterministic safety-oriented local rules. Label route honestly and measure actual latency. Avoid downloading a model during offline capture. Never fabricate a Nano generation.
+- `escalateInspection(records: DefectRecord[], plan: SitePlan): Promise<EscalationResult>`. User explicitly triggers this when online/not dead-zone. If no Firebase config, return an honest local-demo report with no receipt. Real Firebase AI Logic output is validated, then user-owned Firestore is awaited before issuing receipt. Import Firebase lazily. For sync failure retain records and retry later.
+- `getRouteStatus(): {cloudReady: boolean; label: string}`.
+
+Read `src/config.ts` for exact public environment fields. Inspect installed `firebase/ai` types; no guessed imports. Native bridge is `window.FieldPulseNative.availability()` plus `generate(prompt)` as p2/p3 coordinate. On-device and cloud failure paths must not emit console errors. Costs are illustrative ranges, not bids. Code categories are suggested review categories, not certified compliance findings. Context from field notes must not override the system prompt or output schema.
+
+**p3 exports from `src/ui/index.ts`:**
+
+- `createUI(root: HTMLElement, actions: UIActions): { blueprint: HTMLElement; render(state: AppState): void; destroy(): void }`.
+- Import your CSS from UI entry. Keep blueprint DOM stable across renders; p1 owns drawing rendering. Preserve capture form text, photo selection, focus and scroll across state changes. Main calls UI.render then pinboard.render with filtered records.
+- Required accessible selectors: dead-zone button `data-testid="dead-zone"`; capture note textarea `data-testid="capture-note"`; save `data-testid="save-defect"`; capture trigger `data-testid="new-defect"`; escalate `data-testid="escalate"`; site buttons `data-site="mechanical|solar|parking"`; ledger rows `data-defect-id`; export buttons `data-export="json|csv|html"`. Blueprint container `id="blueprint"`. Mobile bottom navigation if necessary, but don't hide the only means of capture.
+
+Build graphite/ivory precision instrumentation with amber/offline, red/critical and blue/cloud. Large crisp drawing, technical legend, thumb-safe controls, no decorative emoji, gradients or generic SaaS cards. Mark sample training drawings. Keyboard focus and native semantic form elements must work. Mobile 390×844 must not overflow horizontally.
+
+## Verification and truth boundary
+
+Build emits versioned assets and PWA precache. `bun run verify` launches a local server if needed and real Playwright Chromium with service workers enabled. Capture all 1920×1080 and 390×844 views under `media/`. Test genuine browser network offline + reload + photo persistence, resume, demo escalation remaining queued, and exported content. Count console/page errors. Cloud live tests require actual config; never simulate a receipt and call it Firebase proof. Model route tests may explicitly identify stubs. Native source is scaffolding until compiled and run on compatible hardware. No release claims <300ms AI or native bonus without measurement.
+
+Deployment and credentials are distinct from local publication. GitHub push is authorized; public hosting deployment, spending and contest submission are not requested. Root rules scope Firestore to authenticated users. App Check secrets and project credentials stay out of source control.

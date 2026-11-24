@@ -1,0 +1,28 @@
+{
+  "name": "fieldpulse",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "build": "bun scripts/build.ts",
+    "dev": "bun scripts/serve.ts",
+    "start": "bun scripts/serve.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "verify": "bun tests/verify.mjs",
+    "native:sync": "bun run build && bunx cap sync"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/ios": "^8.0.0",
+    "firebase": "^12.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0",
+    "@types/bun": "latest",
+    "playwright": "^1.56.0",
+    "typescript": "^5.9.0"
+  }
+}
