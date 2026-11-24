@@ -1,3 +1,4 @@
+import { reportFreshness } from '../ai/report';
 import { inspectionDrawing } from './drawing';
 import type { DefectRecord, ExportFormat, InspectionReport, SitePlan } from '../types';
 
@@ -22,6 +23,20 @@ function csv(records: DefectRecord[], plan: SitePlan, report: InspectionReport |
     [advisory,...(report?.limitations ?? [])].join('\n'),r.revision]);
   return '\uFEFF'+[header,...rows].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
 }
+function coverageNotice(report:InspectionReport,records:DefectRecord[]):string {
+  const coverage=reportFreshness(report,records);
+  if (coverage.status==='current') {
+    return '<div class="coverage" data-coverage="current"><strong>Record revisions match.</strong> Every observation in the exported ledger matches the revision used in this report.</div>';
+  }
+  if (coverage.status==='unknown') {
+    return '<div class="coverage" data-coverage="unknown"><strong>Report coverage is unknown.</strong> The saved report lacks a verifiable record of the observation revisions it used.</div>';
+  }
+  return '<div class="coverage" data-coverage="stale"><strong>Report coverage differs from this ledger.</strong> '+
+    'The findings and estimates below refer to the saved report snapshot.'+
+    '<dl><dt>Only in exported ledger</dt><dd>'+coverage.added+'</dd><dt>Different revision</dt><dd>'+coverage.changed+'</dd>'+
+    '<dt>Only in saved report</dt><dd>'+coverage.removed+'</dd></dl></div>';
+}
+
 function printDocument(records: DefectRecord[],plan: SitePlan,report: InspectionReport | null,at: string) {
   const h=escapeHTML;
   const fields=(items: [string, unknown][])=>'<dl>'+items.filter(([,v])=>v!==undefined && v!=='').map(([k,v])=>'<dt>'+h(k)+'</dt><dd>'+h(v)+'</dd>').join('')+'</dl>';
@@ -33,7 +48,8 @@ function printDocument(records: DefectRecord[],plan: SitePlan,report: Inspection
       ['Review category',r.codeCategory],['Immediate action',r.safetyAction],['Assessment',r.reasoning],
       ['Field review',r.reviewed?'Reviewed':'Pending'],['Synchronization',r.syncState],['Triage source',r.modelLabel],
       ['Local photos',r.photoIds.length],['Recorded at',r.createdAt],['Record ID',r.id],['Record revision',r.revision]])+'</article>').join('');
-  const review=report ? '<section><div class="kicker">'+h(report.source)+' · '+h(report.createdAt)+'</div><h2>'+h(report.title)+'</h2><p>'+h(report.summary)+'</p>'+
+  const review=report ? '<section><div class="kicker">'+(report.source==='local-demo'?'Local demo report':'Firebase cloud report')+
+    ' · '+h(report.modelLabel)+' · '+h(report.createdAt)+'</div><h2>'+h(report.title)+'</h2>'+coverageNotice(report,records)+'<p>'+h(report.summary)+'</p>'+
     (report.correlations.length ? '<h3>Cross-defect findings</h3><ul>'+report.correlations.map(c=>'<li><strong>'+h(c.title)+'</strong> ('+h(refs(c.defectIds))+') · '+h(c.detail)+'</li>').join('')+'</ul>':'')+
     (report.remediations.length ? '<h3>Remediation estimates</h3><ul>'+report.remediations.map(m=>'<li>'+h(m.priority)+' · '+h(m.trade)+' · '+h(refs(m.defectIds))+'<br>'+h(m.action)+'<br>Estimated range '+h(m.costLow)+'–'+h(m.costHigh)+'</li>').join('')+'</ul>':'')+
     (report.limitations.length ? '<h3>Limitations</h3><ul>'+report.limitations.map(v=>'<li>'+h(v)+'</li>').join('')+'</ul>':'')+'</section>' : '';
@@ -43,6 +59,7 @@ function printDocument(records: DefectRecord[],plan: SitePlan,report: Inspection
     'header{border-top:5px solid #243c40;padding-top:16px}h1,h2,h3{line-height:1.2}h1{font-size:30px;margin:.35em 0}h2{font-size:22px}h3{font-size:17px;margin:.35em 0}'+
     '.kicker,dt{font:600 11px/1.5 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.05em}.note,p,dd,li{white-space:pre-wrap}'+
     'dl{display:grid;grid-template-columns:10em 1fr;gap:4px 12px;margin:12px 0}dd{margin:0}article,section,footer{border-top:1px solid #839595;margin-top:18px;padding-top:14px}'+
+    '.coverage{margin:12px 0;padding:8px 12px;border-left:3px solid #647a70;break-inside:avoid}.coverage[data-coverage=stale],.coverage[data-coverage=unknown]{border-color:#945c14}.coverage dl{margin:6px 0 0;grid-template-columns:14em 1fr}'+
     'figure{margin:22px 0;break-inside:avoid}figure svg{display:block;width:100%;height:auto}footer{font-size:12px}li{margin:.5em 0}@media print{body{margin:0;max-width:none;padding:0}article,li{break-inside:avoid}h1,h2,h3{break-after:avoid}}</style></head><body>'+
     '<header><div class="kicker">FieldPulse / Field inspection report</div><h1>'+h(plan.name)+'</h1>'+
     fields([['Training drawing',plan.drawingNumber+' / revision '+plan.revision],['Exported at',at],['Observations',records.length]])+'</header>'+
