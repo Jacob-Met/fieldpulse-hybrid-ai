@@ -173,7 +173,7 @@ const board=createPinboard(ui.blueprint,{
 function render(){
   ui.render(state);
   const visible=state.records.filter(r=>(state.filter==='all'||r.severity===state.filter)&&(state.tradeFilter==='all'||r.trade===state.tradeFilter));
-  board.render(plan(),visible,state.selectedId,state.position);
+  board.render(plan(),visible,state.selectedId,state.captureOpen||!state.selectedId?state.position:null);
 }
 render();
 async function initialize(){
