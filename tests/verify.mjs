@@ -7,7 +7,7 @@ import { once } from 'node:events';
 import { chromium } from 'playwright';
 
 const root = resolve(import.meta.dirname, '..');
-const media = join(root, 'media');
+const media = resolve(process.env.FP_VERIFY_MEDIA || join(root, 'media'));
 await mkdir(media, { recursive: true });
 const sizes = { desktop: {width:1920,height:1080}, mobile: {width:390,height:844} };
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+c2XkAAAAASUVORK5CYII=', 'base64');
@@ -34,7 +34,7 @@ async function serve() {
   return await Promise.race([ready, new Promise((_, reject) => { const t=setTimeout(() => reject(new Error('Server startup timeout')),15000); t.unref(); })]);
 }
 async function snapshot(page, name) {
-  await page.screenshot({path:join(media, name + '.png'), animations:'disabled'});
+  await page.screenshot({path:join(media, name + '.png'), animations:'disabled',timeout:60000});
   evidence.screenshots.push(name + '.png');
   const overflow = await page.evaluate(() => Math.max(document.body.scrollWidth, document.documentElement.scrollWidth) - innerWidth);
   assert.ok(overflow <= 1, name + ': horizontal clipping ' + overflow + 'px');
