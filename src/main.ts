@@ -1,3 +1,124 @@
-// Composition root is integrated when the peer modules land.
-const root = document.querySelector<HTMLElement>('#app');
-if (root) root.textContent = 'FieldPulse workspace is being assembled.';
+import { createFieldStore, createPinboard, exportRecords, sitePlans } from './field';
+import { getRouteStatus, structureDefect, escalateInspection } from './ai';
+import { createUI } from './ui';
+import type { AppState, DefectRecord, SiteId, UIActions } from './types';
+const root=document.querySelector<HTMLElement>('#app');
+if(!root)throw new Error('Missing application root');
+const saved=(key:string,fallback:string)=>{try{return localStorage.getItem(key)??fallback;}catch{return fallback;}};
+const remember=(key:string,value:string)=>{try{localStorage.setItem(key,value);}catch{/* Records use IndexedDB. */}};
+const initialSite=saved('fieldpulse.site','mechanical');
+const route=getRouteStatus();
+const state:AppState={siteId:sitePlans.some(p=>p.id===initialSite)?initialSite as SiteId:'mechanical',sites:sitePlans,records:[],selectedId:null,position:null,deadZone:saved('fieldpulse.deadZone','true')==='true',online:navigator.onLine,busy:false,activity:[],notice:'Opening the local inspection register…',report:null,lastInference:null,filter:'all',tradeFilter:'all',storageReady:false,cloudReady:route.cloudReady,routeLabel:route.label,captureOpen:false};
+let store:Awaited<ReturnType<typeof createFieldStore>>|null=null;
+let allRecords:DefectRecord[]=[];
+let refreshSequence=0;
+const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('fieldpulse-records'):null;
+const plan=()=>sitePlans.find(p=>p.id===state.siteId)??sitePlans[0]!;
+const errorText=(e:unknown)=>e instanceof Error?e.message.slice(0,240):'The operation could not be completed.';
+const event=(text:string,kind:'capture'|'sync'|'system'='system')=>{state.activity=[{id:crypto.randomUUID(),at:new Date().toISOString(),text,kind},...state.activity].slice(0,30);};
+const changed=()=>channel?.postMessage({kind:'changed'});
+async function refresh(){
+  if(!store)return;
+  const request=++refreshSequence,site=state.siteId;
+  const [records,report]=await Promise.all([store.getRecords(),store.getLatestReport(site)]);
+  if(request!==refreshSequence||site!==state.siteId)return;
+  allRecords=records;state.records=records.filter(r=>r.siteId===site);state.report=report;
+}
+const actions:UIActions={
+  onSite(id){
+    if(state.busy||state.captureOpen||!sitePlans.some(p=>p.id===id))return;
+    state.siteId=id;state.selectedId=null;state.position=null;state.filter='all';state.tradeFilter='all';
+    state.records=allRecords.filter(r=>r.siteId===id);state.report=null;state.notice='Tap the drawing to locate a field observation.';
+    remember('fieldpulse.site',id);render();void refresh().then(render).catch(e=>{state.notice=errorText(e);render();});
+  },
+  onToggleDeadZone(){
+    if(state.busy){state.notice='Finish the current operation before changing connection mode.';render();return;}
+    state.deadZone=!state.deadZone;remember('fieldpulse.deadZone',String(state.deadZone));
+    state.notice=state.deadZone?'Dead-zone mode. Capture and triage stay on this device.':state.online?'Connection restored. Your records are ready for report review.':'Device is offline. Local capture remains available.';
+    event(state.deadZone?'Dead-zone mode enabled':'Connection mode restored');render();
+    if(!state.deadZone&&state.online&&state.cloudReady&&state.records.some(r=>r.syncState!=='SYNCED_FIRESTORE'))void actions.onEscalate();
+  },
+  async onCapture(draft){
+    if(!store||!state.storageReady||state.busy)return;
+    if(!draft.note.trim()||draft.note.length>8000){state.notice='Enter an observation of 1–8,000 characters.';render();return;}
+    if(!state.position){state.notice='Tap the drawing to choose a position first.';render();return;}
+    if(draft.photos.length>6||draft.photos.some(p=>!p.type.startsWith('image/')||p.size>8*1024*1024)||draft.photos.reduce((sum,p)=>sum+p.size,0)>24*1024*1024){state.notice='Use up to 6 images, 8 MB each and 24 MB total.';render();return;}
+    state.busy=true;state.notice='Structuring the observation on this device…';render();
+    try{
+      const input={...draft,note:draft.note.trim(),measurement:draft.measurement.trim().slice(0,200),siteId:state.siteId,position:{...state.position}};
+      const inference=await structureDefect(input),record=await store.saveCapture(input,inference);
+      state.lastInference=inference;state.selectedId=record.id;state.captureOpen=false;state.routeLabel=inference.modelLabel;await refresh();
+      state.notice=`FP-${String(record.number).padStart(3,'0')} saved locally. ${inference.modelLabel} · ${Math.round(inference.latencyMs)} ms. Review the suggested severity.`;
+      event(`FP-${String(record.number).padStart(3,'0')} captured · ${record.severity}`,'capture');changed();
+    }catch(e){state.notice=`Not saved. ${errorText(e)} Your draft remains open.`;}finally{state.busy=false;render();}
+  },
+  onSelect(id){const r=state.records.find(r=>r.id===id);if(!r||state.busy)return;state.selectedId=id;state.position={...r.position};state.notice=`FP-${String(r.number).padStart(3,'0')} · ${r.codeCategory}`;render();},
+  onFilter(value){state.filter=value;render();},
+  onTradeFilter(value){state.tradeFilter=value;render();},
+  async onEscalate(){
+    if(!store||state.busy)return;
+    if(state.deadZone||!state.online){state.notice='Reconnect or turn off dead-zone mode to prepare the inspection report.';render();return;}
+    const pending=state.records.filter(r=>r.syncState!=='SYNCED_FIRESTORE');
+    const batch=state.cloudReady?pending.slice(0,24):pending;
+    if(!batch.length){state.notice='No outstanding defects to escalate for this drawing.';render();return;}
+    const ids=batch.map(r=>r.id);state.busy=true;
+    state.notice=state.cloudReady?'Preparing Firebase engineering review…':'Preparing an illustrative local report. Firebase is not configured.';render();
+    try{
+      await store.queue(ids);await refresh();render();
+      const queued=state.records.filter(r=>ids.includes(r.id));
+      const result=await escalateInspection(queued,plan());
+      await store.saveReport(result.report);
+      if(result.receipt)await store.markSynced(result.receipt);
+      await refresh();state.notice=result.message;
+      event(result.receipt?`${ids.length} defects acknowledged by Firestore`:`Local report prepared · ${ids.length} defects remain queued`,'sync');changed();
+    }catch(e){
+      const message=errorText(e);
+      try{await store.recordFailure(ids,message);await refresh();}catch{/* Retain original error. */}
+      state.notice=`Report pending. ${message} Captures remain stored on this device.`;event('Escalation deferred; local queue retained','sync');
+    }finally{state.busy=false;render();}
+  },
+  onExport(format){
+    try{exportRecords(format,state.records,plan(),state.report);state.notice=`${format==='html'?'Print-ready HTML':format.toUpperCase()} exported with ${state.records.length} records and provenance.`;render();}
+    catch(e){state.notice=`Export unavailable. ${errorText(e)}`;render();}
+  },
+  onNewCapture(){
+    if(!state.storageReady||state.busy)return;
+    const centered=!state.position;state.position??={x:0.5,y:0.5};state.captureOpen=true;
+    state.notice=centered?'New observation at the drawing center. Close and tap the drawing to use another location.':'New observation at the selected drawing position.';render();
+  },
+  onCloseCapture(){if(!state.busy){state.captureOpen=false;render();}},
+  async onMarkReviewed(id){
+    if(!store||state.busy)return;
+    try{await store.markReviewed(id);await refresh();state.notice='Human review recorded locally.';changed();render();}
+    catch(e){state.notice=errorText(e);render();}
+  },
+  onZoom(direction){board.zoom(direction);}
+};
+const ui=createUI(root,actions);
+const board=createPinboard(ui.blueprint,{
+  onPin(position){if(!state.storageReady||state.busy)return;state.position=position;state.selectedId=null;state.captureOpen=true;state.notice='Observation located. Record what you can see and measure.';render();},
+  onSelect:actions.onSelect
+});
+function render(){
+  ui.render(state);
+  const visible=state.records.filter(r=>(state.filter==='all'||r.severity===state.filter)&&(state.tradeFilter==='all'||r.trade===state.tradeFilter));
+  board.render(plan(),visible,state.selectedId,state.position);
+}
+render();
+async function initialize(){
+  try{store=await createFieldStore();await refresh();state.storageReady=true;state.notice='Training drawings loaded. Tap the plan to log an observation. Sample records are labeled.';event('Local register ready · sample training site');render();}
+  catch(e){state.notice=`Local storage unavailable. ${errorText(e)} Enable site storage before capturing.`;render();}
+}
+void initialize();
+channel?.addEventListener('message',()=>{if(!state.busy)void refresh().then(render).catch(()=>{});});
+window.addEventListener('online',()=>{state.online=true;state.notice='Device reconnected. Local records are intact.';render();if(!state.deadZone&&state.cloudReady)void actions.onEscalate();});
+window.addEventListener('offline',()=>{state.online=false;state.notice='Device offline. Captures stay in the local register.';render();});
+window.addEventListener('keydown',e=>{
+  if(e.target instanceof HTMLElement&&(e.target.matches('input,textarea,select')||e.target.isContentEditable))return;
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.key.toLowerCase()==='o')actions.onToggleDeadZone();
+  if(e.key.toLowerCase()==='n')actions.onNewCapture();
+  const sites:Record<string,SiteId>={'1':'mechanical','2':'solar','3':'parking'};
+  const site=sites[e.key];if(site)actions.onSite(site);
+});
+if('serviceWorker'in navigator){window.addEventListener('load',()=>{void navigator.serviceWorker.register('./sw.js').catch(()=>{state.notice='Offline page caching is unavailable. Keep this tab open; saved records remain in local storage.';render();});});}

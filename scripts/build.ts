@@ -7,6 +7,7 @@ await rm('dist', { recursive: true, force: true });
 await mkdir('dist/mobile', { recursive: true });
 const keys = ['FIREBASE_API_KEY','FIREBASE_AUTH_DOMAIN','FIREBASE_PROJECT_ID','FIREBASE_STORAGE_BUCKET','FIREBASE_MESSAGING_SENDER_ID','FIREBASE_APP_ID','FIREBASE_APPCHECK_SITE_KEY','FIREBASE_APPCHECK_DEBUG_TOKEN','FIREBASE_AI_MODEL'];
 const environment = Object.fromEntries(keys.map(key => [key, process.env[key] ?? '']));
+environment.FIREBASE_APPCHECK_DEBUG_TOKEN = process.env.FIELDPULSE_LOCAL_DEBUG === 'true' ? 'true' : '';
 const result = await Bun.build({ entrypoints: ['src/main.ts'], outdir: 'dist', target: 'browser', format: 'esm', minify: true, splitting: true, sourcemap: 'none', naming: { entry: '[name]-[hash].[ext]', chunk: 'chunk-[hash].[ext]', asset: '[name]-[hash].[ext]' }, define: { 'import.meta.env': JSON.stringify(environment) } });
 if (!result.success) { for (const log of result.logs) console.error(log); process.exit(1); }
 const entry = result.outputs.find(file => file.kind === 'entry-point' && file.path.endsWith('.js'));
