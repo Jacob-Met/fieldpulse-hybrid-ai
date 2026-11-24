@@ -1,4 +1,4 @@
-import type { CaptureInput, Severity, StructuredDefect, Trade } from '../types';
+import type { CaptureInput, Severity, StructuredDefect, Trade, TriageFields } from '../types';
 
 export const severities: Severity[] = ['critical', 'high', 'medium', 'low'];
 export const trades: Trade[] = ['mechanical', 'electrical', 'structural', 'plumbing', 'general'];
@@ -25,6 +25,10 @@ const safetyActions: Record<Severity, string> = {
   medium: 'Flag the location for the site supervisor. Arrange a qualified inspection before disturbing the condition.',
   low: 'Document the location and ask the responsible trade to verify the condition during scheduled review.'
 };
+
+export function triageFields(severity: Severity, trade: Trade): TriageFields {
+  return { severity, trade, codeCategory: categories[trade], safetyAction: safetyActions[severity] };
+}
 
 const criticalSignal = /\b(?:arcing|sparking|electrical fire|electric shock|gas (?:odor|odour|leak)|smell of gas|active collapse|falling concrete|exposed (?:live|energized)|live (?:wire|conductor)s?)\b/i;
 const highSignal = /\b(?:exposed|unguarded|missing (?:safety |protective )?guard|(?:no|without) (?:a |an )?(?:safety |protective )?guard|guard (?:is )?(?:missing|absent)|overheat\w*|overheated|scorch\w*|burnt|loose connection|deflect\w*|spall\w*|severe|deep crack|active leak|leaking|fractur\w*|delaminat\w*|trip hazard)\b/i;
@@ -76,7 +80,7 @@ export function rulesTriage(input: CaptureInput): StructuredDefect {
     reasoning = 'The note describes a finish, labeling or housekeeping item. Verify that scope on site.';
   }
   const title = evidence.note.split(/[.!?](?:\s|$)/)[0]?.slice(0, 90).trim() || 'Field observation';
-  return { title, trade, severity, codeCategory: categories[trade], safetyAction: safetyActions[severity], reasoning,
+  return { title, ...triageFields(severity, trade), reasoning,
     confidence: trade === 'general' ? 0.45 : 0.65 };
 }
 
@@ -103,6 +107,5 @@ export function parseTriage(raw: string, baseline: StructuredDefect): Structured
   // A generated classification cannot downgrade a high-priority local hazard flag.
   const safetyFloor = baseline.severity === 'critical' || baseline.severity === 'high';
   const severity = safetyFloor && severities.indexOf(baseline.severity) < severities.indexOf(candidate) ? baseline.severity : candidate;
-  return { title, trade, severity, reasoning: severity === candidate ? reasoning : baseline.reasoning, codeCategory: categories[trade],
-    safetyAction: safetyActions[severity], confidence: baseline.confidence };
+  return { title, ...triageFields(severity, trade), reasoning: severity === candidate ? reasoning : baseline.reasoning, confidence: baseline.confidence };
 }
