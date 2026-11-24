@@ -5,6 +5,7 @@ import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { once } from 'node:events';
 import { chromium } from 'playwright';
+import { inspectEvidenceBundle } from './evidence-zip.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const media = resolve(process.env.FP_VERIFY_MEDIA || join(root, 'media'));
@@ -206,13 +207,29 @@ async function runWorkflow(browser, url, mode, viewport) {
   assert.ok((await page.locator('#report-body').innerText()).includes('Remediation'));
   await page.locator('#report').evaluate(el=>el.scrollIntoView({block:'start'}));
   await snapshot(page,mode+'-report');
+  const schedule=page.getByRole('table',{name:'Remediation priorities'});
+  await schedule.evaluate(node=>window.scrollBy(0,node.getBoundingClientRect().top-72));
+  await snapshot(page,mode+'-cost-schedule');
   const json=JSON.parse(await downloadText(page,'json'));
+  assert.equal(await schedule.locator('tbody tr').count(),json.report.remediations.length);
+  const usd=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+  for (const [i,field] of ['costLow','costHigh'].entries()) {
+    const sum=json.report.remediations.reduce((total,item)=>total+item[field],0);
+    assert.ok((await schedule.locator('tfoot td').nth(i).innerText()).includes(usd.format(sum)));
+  }
+  const sources=new Set(json.report.remediations.flatMap(item=>item.defectIds));
+  const links=await schedule.locator('[data-source-id]').evaluateAll(nodes=>nodes.map(n=>n.dataset.sourceId));
+  assert.deepEqual(new Set(links),sources);
+  assert.match(await page.locator('#estimate-note').innerText(),/overlap/i);
   assert.equal(json.report.source,'local-demo');assert.equal(json.site.id,'mechanical');
   assert.ok(json.records.some(r=>r.id===first.record.id && r.rawNote===rawNote && r.syncState==='QUEUED_CLOUD'));
   assert.ok(json.records.some(r=>r.id===second.record.id));
   const csv=await downloadText(page,'csv');assert.ok(csv.includes(rawNote) && csv.includes('QUEUED_CLOUD'));
   const html=await downloadText(page,'html');assert.ok(html.includes(rawNote) && /@media print/.test(html));
-  evidence.workflows[mode]={viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:2,photoViewer:true,keyboardCapture:true,drawingLayers:3};
+  await context.setOffline(true);
+  await page.waitForFunction(()=>!navigator.onLine);
+  const evidenceBundle=await inspectEvidenceBundle(page,queued.record,hash,rawNote);
+  evidence.workflows[mode]={evidenceBundle,viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:2,photoViewer:true,keyboardCapture:true,drawingLayers:3};
   if(!evidence.renderer) evidence.renderer=await page.evaluate(()=>{
     const gl=document.createElement('canvas').getContext('webgl2');
     if(!gl) return 'WebGL2 unavailable';
