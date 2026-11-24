@@ -43,6 +43,8 @@ Photo count is sent; image pixels remain in IndexedDB. Anonymous Auth restores i
 
 Firestore Lite is used so an offline client write queue cannot masquerade as a server acknowledgment. Model output must reference the submitted IDs, cover every record and pass range/priority validation. The final transaction checks revisions before writing. Local sync additionally checks the returned receipt against current evidence revisions. Demo output never contains a receipt.
 
+Validated cloud output is saved locally before the Firestore transaction. A failed write can retry after reload without another model generation when its project, user, snapshot, revisions, model and policy still match. This cache retains at most four entries for 24 hours and is cleared on acknowledgment. It stores no credentials or App Check tokens. If disk storage is unavailable, a bounded in-tab copy can support the retry; closing that tab loses this fallback. These recovery cases are covered with real IndexedDB and simulated submission failures, separately from the live service checks below.
+
 ## Remaining live proof
 
 Run a two-observation batch in the configured project and confirm a response marked `IN_CLOUD`, the stored report, user-owned defect documents and the current local sync receipt. Confirm a disconnected attempt remains queued, the same snapshot reuses its report, and an older delayed revision cannot overwrite a newer review. Confirm missing/invalid App Check and another UID are rejected under deployed enforcement/rules.

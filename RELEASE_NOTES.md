@@ -1,5 +1,17 @@
 # FieldPulse release notes
 
+## 1.2.0 — Recovery across interrupted saves
+
+Capture drafts retain a UUID through failed save attempts. Concurrent retries preserve one record number and one photo set; conflicting raw fields or photo bytes cannot replace existing evidence. The controller displays the persisted model route and fractional timing, with `$0.00 API` for actual local captures. Training fixtures do not claim a capture charge.
+
+Validated cloud responses awaiting Firestore acknowledgment now survive a reload in a bounded IndexedDB cache. Reuse checks the project, user, snapshot, revisions, model and generation policy. Four-entry eviction and a 24-hour expiry limit retention. A validated memory copy covers disk read failures, while successful disk reads honor another tab's acknowledgment/deletion. A cached report never creates a sync receipt by itself.
+
+Validation: strict TypeScript; 34 unit tests with 213 assertions; eight real Chromium field tests with 21 assertions; seven real IndexedDB report-cache tests with 30 assertions. The desktop and mobile production flows deliberately abort a capture after the record request succeeds, verify exact rollback and intact draft/photo evidence, and retry with the same UUID exactly once. Offline reload, photo hashes, ZIP/JSON/CSV/HTML exports, source pins and totals passed with zero console/page errors or horizontal clipping. All twelve screenshots were visually reviewed.
+
+Android 1.2.0 (code 1002000) built offline with a verified v2 debug signature and twelve packaged web files checked against the production build. The receipt records its SHA-256 and exact source. Physical-device inference, App Check attestation, live cloud traffic and Xcode builds remain separate gates.
+
+Playwright is pinned to 1.65.0, which expects the same Chromium 158 build branch as this environment's serverless binary. Their patch versions differ and the runner retains the standard 30-second action deadline. Headless software timings and local rules latency remain separate from native device performance.
+
 ## 1.1.0 — Portable evidence and native attestation
 
 Evidence ZIP exports now package the original photos, a versioned attachment manifest, ledger JSON and print-ready report while disconnected. CRC and extraction tests verify exact photo bytes; missing evidence produces an explicit failure. A structured remediation schedule adds preliminary USD totals and accessible links to its source pins on desktop and mobile.

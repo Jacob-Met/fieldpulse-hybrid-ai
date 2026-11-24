@@ -74,6 +74,8 @@ bun test --timeout 30000 ./src/field/field.browser.ts
 
 These runs use SwiftShader software rendering. Zoom/layout samples are not physical GPU benchmarks, and measured rules latency does not establish native model timing.
 
+The project pins Playwright 1.65.0. Its expected Chromium is 158.0.8127.18; the available serverless package supplies 158.0.8127.0. This is the same build branch with a different patch version. The verifier records the actual binary and uses a standard 30-second action deadline; install the official bundled browser when your environment permits it.
+
 ## Android and iOS
 
 ```sh

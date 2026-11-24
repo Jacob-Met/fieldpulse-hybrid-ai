@@ -1,19 +1,19 @@
 {
   "source": {
-    "commit": "4799306101dfea2b23fcb5e72a1c15f062a06218",
-    "tree": "6d4dee0256ad01240dffd30f4751d6547488031c",
+    "commit": "4bcf0c9fab3286b53571ae84a9003b14b6062f1d",
+    "tree": "b431698c862af804f9460ad29761887678f414e9",
     "trackedChanges": "",
-    "publishedCommit": "1c62a0584c21e0cd0e2097eed578fb20bb1446e9"
+    "publishedCommit": "f41d01c4b9a7918729da71cb0b610c7a187913a7"
   },
-  "testedAt": "2026-11-24T21:57:41.696Z",
+  "testedAt": "2026-11-24T22:08:56.070Z",
   "browser": "158.0.8127.0",
   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
   "frames": {
     "desktop": {
       "samples": 32,
       "interaction": "synchronous zoom handler and layout, per animation frame",
-      "medianMs": 0.900000000372529,
-      "p95Ms": 37.59999999962747,
+      "medianMs": 1.1000000014901161,
+      "p95Ms": 4.699999999254942,
       "webglDrawCalls": 0,
       "gpuMs": null,
       "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -21,8 +21,8 @@
     "mobile": {
       "samples": 32,
       "interaction": "synchronous zoom handler and layout, per animation frame",
-      "medianMs": 0.8000000007450581,
-      "p95Ms": 4.599999999627471,
+      "medianMs": 0.900000000372529,
+      "p95Ms": 15.300000000745058,
       "webglDrawCalls": 0,
       "gpuMs": null,
       "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -41,7 +41,7 @@
       },
       "source": "rules",
       "modelLabel": "Local rules",
-      "latencyMs": 9,
+      "latencyMs": 6.7,
       "position": {
         "x": 0.36400001812925425,
         "y": 0.42800002900680684
@@ -58,7 +58,11 @@
       "photoViewer": true,
       "keyboardCapture": true,
       "drawingLayers": 3,
-      "postCommitRefreshFailurePreservesCapture": true
+      "postCommitRefreshFailurePreservesCapture": true,
+      "failedCommitDraftRetained": true,
+      "stableCaptureRetry": true,
+      "orphanPhotosAfterAbort": 0,
+      "verifiedLocalCaptureApiCostUSD": 0
     },
     "mobile": {
       "evidenceBundle": {
@@ -72,7 +76,7 @@
       },
       "source": "rules",
       "modelLabel": "Local rules",
-      "latencyMs": 5.2,
+      "latencyMs": 3.5,
       "position": {
         "x": 0.364000006036444,
         "y": 0.42800001152312067
@@ -89,7 +93,11 @@
       "photoViewer": true,
       "keyboardCapture": true,
       "drawingLayers": 3,
-      "postCommitRefreshFailurePreservesCapture": true
+      "postCommitRefreshFailurePreservesCapture": true,
+      "failedCommitDraftRetained": true,
+      "stableCaptureRetry": true,
+      "orphanPhotosAfterAbort": 0,
+      "verifiedLocalCaptureApiCostUSD": 0
     }
   },
   "screenshots": [
@@ -109,19 +117,29 @@
   "errors": [],
   "validation": {
     "typecheck": "passed",
-    "unitTests": 32,
-    "unitAssertions": 201,
-    "fieldBrowserTests": 7,
-    "fieldBrowserAssertions": 20,
+    "unitTests": 34,
+    "unitAssertions": 213,
+    "fieldBrowserTests": 8,
+    "fieldBrowserAssertions": 21,
+    "pendingReportBrowserTests": 7,
+    "pendingReportBrowserAssertions": 30,
+    "pendingReportFixtures": "Real IndexedDB with simulated submission failures; no live Firebase calls",
     "visualReview": {
       "desktop": "All six screenshots reviewed by Lead",
-      "mobile": "All six screenshots reviewed by p1",
-      "result": "No clipping or obscured primary action. Fine drawing content confirmed at native pixel scale."
+      "mobile": "All six screenshots reviewed by p3",
+      "result": "No clipping or obscured primary action."
     }
   },
+  "runtime": {
+    "playwright": "1.65.0",
+    "expectedChromium": "158.0.8127.18",
+    "actualChromium": "158.0.8127.0",
+    "actionTimeoutMs": 30000,
+    "rendering": "SwiftShader software"
+  },
   "runtimeCaveats": [
-    "SwiftShader software rendering; these timings are not physical GPU or native model benchmarks.",
-    "Playwright 1.65.1 expects Chromium 159.0.8154.6; this environment used packaged Chromium 158.0.8127.0. Two earlier 10-second action waits timed out without captured application errors. Final verification passed with a standard 30-second action deadline and unchanged workflow assertions.",
-    "Cloud output here is the labeled local demo. Physical-device model/attestation and live Firebase calls remain unverified."
+    "Browser and runner share the Chromium 158 build branch with different patch versions.",
+    "Software-rendered timings and local rules latency do not establish native model performance.",
+    "Cloud output here is the labeled local demo; native inference, production attestation, live Firebase and iOS compilation require separate verification."
   ]
 }
