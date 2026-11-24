@@ -1,3 +1,4 @@
+import { reportFreshness } from '../ai';
 import type { DefectRecord, InspectionReport, Severity } from '../types';
 import { icon } from './icons';
 export const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!);
@@ -38,9 +39,24 @@ function costSchedule(report: InspectionReport, records: Map<string, DefectRecor
     <tbody role="rowgroup">${rows}</tbody><tfoot role="rowgroup"><tr role="row"><th role="rowheader" scope="row" colspan="3">Total range</th><td role="cell" class="cost-number"><span class="mobile-cell-label">Low USD</span>${amount.format(total.low)}</td><td role="cell" class="cost-number"><span class="mobile-cell-label">High USD</span>${amount.format(total.high)}</td></tr></tfoot></table>
     <p id="estimate-note">Preliminary USD estimates. The total adds the listed ranges. Shared work may overlap. Confirm quantities and pricing on site.</p>`;
 }
+function snapshotStatus(report: InspectionReport, records: DefectRecord[]) {
+  const state = reportFreshness(report, records);
+  let message: string;
+  if (state.status === 'current') {
+    message = 'Matches current register';
+  } else if (state.status === 'stale') {
+    const outside = state.added === 1 ? 'observation' : 'observations';
+    message = '<strong>Report differs from current register</strong><span>' +
+      state.added + ' ' + outside + ' outside this report · ' + state.changed +
+      ' changed since report · ' + state.removed + ' removed from register</span>';
+  } else {
+    message = report.evidenceRevisions ? 'Evidence revision snapshot could not be verified.' : 'Evidence revision snapshot was not recorded.';
+  }
+  return '<div class="report-snapshot" role="status" data-freshness="' + state.status + '">' + message + '</div>';
+}
 export function reportBody(report: InspectionReport | null, records: DefectRecord[]) {
   if (!report) return '<p class="report-empty">Escalate the current drawing’s defects to review correlations, priorities and estimated remediation costs.</p>';
   const byId = new Map(records.map(record => [record.id,record]));
   const related = report.correlations.map(item => `<li><b>${esc(item.title)}</b> — ${esc(item.detail)}<div class="correlation-pins"><span>Source pins</span>${sourcePins(item.defectIds,byId)}</div></li>`).join('');
-  return `<div class="report-source"><i></i>${report.source === 'local-demo' ? 'Local demo report' : 'Firebase cloud report'} · ${esc(report.modelLabel)}</div><h3>${esc(report.title)}</h3><p>${esc(report.summary)}</p>${related ? '<h4>Correlations</h4><ul>' + related + '</ul>' : ''}${costSchedule(report,byId)}${report.limitations.length ? '<h4>Limitations</h4><ul>' + report.limitations.map(text => `<li>${esc(text)}</li>`).join('') + '</ul>' : ''}`;
+  return `<div class="report-source"><i></i>${report.source === 'local-demo' ? 'Local demo report' : 'Firebase cloud report'} · ${esc(report.modelLabel)}</div>${snapshotStatus(report, records)}<h3>${esc(report.title)}</h3><p>${esc(report.summary)}</p>${related ? '<h4>Correlations</h4><ul>' + related + '</ul>' : ''}${costSchedule(report,byId)}${report.limitations.length ? '<h4>Limitations</h4><ul>' + report.limitations.map(text => `<li>${esc(text)}</li>`).join('') + '</ul>' : ''}`;
 }
