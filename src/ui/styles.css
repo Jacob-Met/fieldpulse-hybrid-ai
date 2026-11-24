@@ -150,3 +150,16 @@ dialog.photo-view{width:min(88vw,840px);max-width:100%;max-height:90dvh;margin:a
 .pin-choice strong{display:block;margin-top:5px;line-height:1.35;overflow-wrap:anywhere}
 .return-drawing{min-height:44px;margin-top:14px}
 @media(max-width:650px){#pin-chooser{scroll-margin-top:72px}}
+
+.correction-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.correction-fields label{font-weight:bold;font-size:13px}
+.correction-fields select{display:block;width:100%;min-height:44px;margin-top:6px;padding:8px;background:#111719;color:var(--ink);border:1px solid #64716b;font-size:16px}
+#correction-dialog .dialog-head button{height:44px;width:44px}
+#correction-dialog .dialog-foot button,.review-actions button,.review-history summary{min-height:44px}
+.correction-error:not(:empty){border-left:2px solid var(--accent);padding:7px 10px;color:#f0cd8d;font-size:13px;line-height:1.45}
+.review-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.review-history{border-top:1px solid var(--edge)}
+.review-history summary{cursor:pointer;line-height:1.45;padding:12px 2px;font-weight:600}
+.review-history summary:focus-visible{outline:3px solid #1381d3;outline-offset:2px}
+.review-history ol{padding-left:23px}.review-history li{margin:10px 0}
+.review-history time{display:block;color:var(--muted);font:11px/1.5 var(--mono)}

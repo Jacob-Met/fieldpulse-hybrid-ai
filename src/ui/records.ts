@@ -1,5 +1,5 @@
 import { reportFreshness } from '../ai';
-import type { DefectRecord, InspectionReport, Severity } from '../types';
+import { triageReviewLimits, type DefectRecord, type InspectionReport, type Severity, type TriageFields } from '../types';
 import { icon } from './icons';
 export const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!);
 export const pad = (n: number) => String(n).padStart(2, '0');
@@ -14,11 +14,26 @@ export function selectionChooser(records: DefectRecord[]) {
 export function registerRow(record: DefectRecord, selectedId: string | null) {
   return `<button class="record-row" data-defect-id="${esc(record.id)}" aria-pressed="${record.id === selectedId}"><span class="record-top"><b>FP-${String(record.number).padStart(3,'0')}</b>${mark(record.severity)}</span><strong>${esc(record.title)}</strong><span class="record-sub">${esc(titleCase(record.trade))}<span aria-hidden="true">·</span>${record.sample ? 'Sample' : esc(stages[record.syncState])}${record.reviewed ? '<span aria-label="Reviewed">✓</span>' : ''}</span></button>`;
 }
-export function detail(record: DefectRecord) {
+function classification(fields: TriageFields) {
+  return `<dl class="detail-data"><dt>Severity</dt><dd>${mark(fields.severity)}</dd><dt>Trade</dt><dd>${esc(titleCase(fields.trade))}</dd><dt>Category</dt><dd>${esc(fields.codeCategory)}</dd></dl><p><b>Immediate action</b><br>${esc(fields.safetyAction)}</p>`;
+}
+function triageAudit(record: DefectRecord) {
+  const review = record.triageReview;
+  if (!review) return `<h4>Suggested triage</h4>${classification(record)}<p><b>Original assessment</b><br>${esc(record.reasoning)}</p>`;
+  const entries = review.changes.map(change => `<li><strong>Revision ${esc(change.expectedRevision + 1)}</strong><time datetime="${esc(change.appliedAt)}">${esc(change.appliedAt)}</time>
+    <p>${esc(change.reason)}</p>${classification(change)}</li>`).join('');
+  return `<h4>Human-corrected triage</h4>${classification(record)}
+    <details class="review-history"><summary>Original suggestion</summary>${classification(review.original)}
+    <p><b>Original assessment · ${esc(record.modelLabel)}</b><br>${esc(record.reasoning)}</p></details>
+    <details class="review-history"><summary>Correction history (${review.changes.length})</summary><ol>${entries}</ol></details>`;
+}
+export function detail(record: DefectRecord, canCorrect = false) {
   const localCapture = !record.sample && ['rules', 'browser-model', 'native-model'].includes(record.source);
   const cost = localCapture ? '<dt>Local capture cost</dt><dd data-testid="capture-api-cost">$0.00 API</dd>' : '';
+  const limitReached = (record.triageReview?.changes.length ?? 0) >= triageReviewLimits.changes;
+  const edit = canCorrect ? `<button type="button" class="secondary" data-correct="${esc(record.id)}" ${limitReached ? 'disabled' : ''}>Correct triage</button>${limitReached ? '<p>Correction history is full.</p>' : ''}` : '';
   return `<div class="detail-head"><span class="panel-kicker"><i></i>Selected defect</span><b>FP-${String(record.number).padStart(3,'0')}</b></div><h3>${esc(record.title)}</h3>
-    <p>${esc(record.rawNote)}</p><dl class="detail-data"><dt>Category</dt><dd>${esc(record.codeCategory)}</dd><dt>Location</dt><dd>X ${record.position.x.toFixed(3)} / Y ${record.position.y.toFixed(3)}</dd>${record.measurement ? `<dt>Reading</dt><dd>${esc(record.measurement)}</dd>` : ''}<dt>Evidence</dt><dd>${record.photoIds.length} photo${record.photoIds.length === 1 ? '' : 's'}</dd><dt>Triage</dt><dd data-testid="capture-provenance" data-source="${esc(record.source)}">${esc(record.modelLabel)} · ${esc(record.latencyMs)} ms</dd>${cost}<dt>Sync</dt><dd>${esc(stages[record.syncState])}</dd></dl>${record.photoIds.length ? '<div class="photo-grid" data-evidence></div>' : ''}<p><b>Immediate action</b><br>${esc(record.safetyAction)}</p><p>${esc(record.reasoning)}</p>${record.lastError ? `<p class="inline-alert">${esc(record.lastError)}</p>` : ''}<button class="secondary" data-review="${esc(record.id)}" ${record.reviewed ? 'disabled' : ''}>${icon('check')}${record.reviewed ? 'Reviewed' : 'Mark reviewed'}</button>`;
+    <p>${esc(record.rawNote)}</p><dl class="detail-data"><dt>Location</dt><dd>X ${record.position.x.toFixed(3)} / Y ${record.position.y.toFixed(3)}</dd>${record.measurement ? `<dt>Reading</dt><dd>${esc(record.measurement)}</dd>` : ''}<dt>Evidence</dt><dd>${record.photoIds.length} photo${record.photoIds.length === 1 ? '' : 's'}</dd><dt>Initial processing</dt><dd data-testid="capture-provenance" data-source="${esc(record.source)}">${esc(record.modelLabel)} · ${esc(record.latencyMs)} ms</dd>${cost}<dt>Sync</dt><dd>${esc(stages[record.syncState])}</dd></dl>${record.photoIds.length ? '<div class="photo-grid" data-evidence></div>' : ''}${triageAudit(record)}${record.lastError ? `<p class="inline-alert">${esc(record.lastError)}</p>` : ''}<div class="review-actions"><button class="secondary" data-review="${esc(record.id)}" ${record.reviewed ? 'disabled' : ''}>${icon('check')}${record.reviewed ? 'Reviewed' : 'Mark reviewed'}</button>${edit}</div>`;
 }
 function sourcePins(ids: string[], records: Map<string, DefectRecord>) {
   return [...new Set(ids)].map(id => {
