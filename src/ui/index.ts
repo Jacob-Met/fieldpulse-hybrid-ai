@@ -90,6 +90,7 @@ export function createUI(root: HTMLElement, actions: UIActions) {
     const selected = all.find(item => item.id === next.selectedId);
     const offline = next.deadZone || !next.online;
     el('[data-testid="dead-zone"]').setAttribute('aria-pressed', String(next.deadZone));
+    el<HTMLButtonElement>('[data-testid="dead-zone"]').disabled = next.busy;
     txt('#connection', next.deadZone ? 'Dead zone active' : next.online ? 'Network online' : 'Network offline');
     el('#connection').classList.toggle('offline', offline);
     txt('#route-label', next.routeLabel || (next.cloudReady ? 'Firebase configured' : 'Local hybrid demo'));
@@ -99,7 +100,7 @@ export function createUI(root: HTMLElement, actions: UIActions) {
     mobileSite.value = plan.id;
     navState();
     txt('#metric-total', pad(all.length)); txt('#metric-critical', pad(all.filter(item => item.severity === 'critical').length));
-    txt('#metric-pending', pad(all.filter(item => !item.sample && item.syncState !== 'SYNCED_FIRESTORE').length)); txt('#metric-review', pad(all.filter(item => item.reviewed).length));
+    txt('#metric-pending', pad(all.filter(item => item.syncState !== 'SYNCED_FIRESTORE').length)); txt('#metric-review', pad(all.filter(item => item.reviewed).length));
     txt('#sheet-name', plan.name); txt('#sheet-num', plan.drawingNumber); txt('#sheet-subtitle', plan.subtitle); txt('#sheet-scale', `${plan.scaleLabel}  /  ${plan.revision}`);
     txt('#record-count', pad(filtered.length)); severity.value = next.filter; trade.value = next.tradeFilter;
     html('#records', filtered.length ? filtered.map(item => registerRow(item, next.selectedId)).join('') : '<div class="empty"><b>No matching defects</b><p>Log an observation or change the filters.</p></div>');
