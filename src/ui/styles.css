@@ -129,8 +129,8 @@ dialog.photo-view{width:min(88vw,840px);max-width:100%;max-height:90dvh;margin:a
   .cost-schedule{display:block}.cost-schedule caption{display:block}
   .cost-schedule thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .cost-schedule tbody,.cost-schedule tfoot{display:block}
-  .cost-schedule tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;border-top:1px solid var(--edge);padding:10px 0}
-  .cost-schedule td,.cost-schedule th{border:0;padding:0}.cost-priority,.cost-action,.cost-pins,.cost-schedule tfoot th{grid-column:1/-1}
+  .cost-schedule tr{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px 10px;border-top:1px solid var(--edge);padding:10px 0}
+  .cost-schedule td,.cost-schedule th{border:0;padding:0}.cost-priority,.cost-action,.cost-schedule tfoot th{grid-column:1/-1}.cost-pins{min-width:0}.cost-schedule tfoot tr{grid-template-columns:1fr 1fr}
   .cost-action{width:auto}.cost-action b{display:inline-block;margin-right:7px}
   .mobile-cell-label{display:block;font-size:9px;margin-bottom:3px}
   .cost-schedule .cost-number{text-align:left}.cost-schedule tfoot tr{padding-inline:8px}
