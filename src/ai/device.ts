@@ -2,6 +2,7 @@ import type { CaptureInput, InferenceResult } from '../types';
 import { fieldEvidence, parseTriage, rulesTriage, severities, trades } from './triage';
 
 interface NativeBridge {
+  appCheckToken?(): Promise<{ token: string; expireTimeMillis: number }>;
   availability(): Promise<string>;
   generate(prompt: string): Promise<string>;
 }
