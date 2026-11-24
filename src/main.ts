@@ -96,13 +96,20 @@ const actions:UIActions={
       const result=await escalateInspection(batch.records,drawing);
       await localStore.saveReport(result.report);
       if(result.receipt)await localStore.markSynced(result.receipt);
-      await refresh();state.notice=result.message;
+      // Persistence is complete. A failed display read must not recast it as a failed report.
+      state.report=result.report;changed();
+      let refreshed=true;
+      try{await refresh();}catch{refreshed=false;refreshPending=true;}
+      state.notice=result.message;
       if(result.receipt){
-        const current=state.records.filter(r=>pendingIds.includes(r.id)&&r.syncState==='SYNCED_FIRESTORE').length;
-        state.notice=`Firebase acknowledged a report covering ${batch.records.length} observations. ${current} of ${pendingIds.length} pending revisions synced${current<pendingIds.length?'; newer reviews remain queued':''}.`;
+        if(refreshed){
+          const current=state.records.filter(r=>pendingIds.includes(r.id)&&r.syncState==='SYNCED_FIRESTORE').length;
+          state.notice=`Firebase acknowledged a report covering ${batch.records.length} observations. ${current} of ${pendingIds.length} pending revisions synced${current<pendingIds.length?'; newer reviews remain queued':''}.`;
+        }else state.notice=`Firebase acknowledged a report covering ${batch.records.length} observations. The report and acknowledgment are saved locally.`;
       }
+      if(!refreshed)state.notice+=' The displayed register could not be refreshed. The report is saved.';
       if(batch.omitted)state.notice+=` ${batch.omitted} observations are outside this report.`;
-      event(result.receipt?`Report covers ${batch.records.length} observations · ${pendingIds.length} pending records submitted`:`Local report covers ${batch.records.length} observations · ${pendingIds.length} pending records remain queued`,'sync');changed();
+      event(result.receipt?`Report covers ${batch.records.length} observations · ${pendingIds.length} pending records submitted`:`Local report covers ${batch.records.length} observations · ${pendingIds.length} pending records remain queued`,'sync');
     }catch(e){
       const message=errorText(e);
       try{if(pendingIds.length)await localStore.recordFailure(pendingIds,message);await refresh();}catch{/* Retain original error. */}
