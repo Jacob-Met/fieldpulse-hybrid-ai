@@ -178,10 +178,26 @@ async function runWorkflow(browser, url, mode, viewport) {
   await page.locator('#reading').fill('230 V');
   await page.locator('#photos').setInputFiles({name:'field-observation.png',mimeType:'image/png',buffer:png});
   await snapshot(page,mode+'-capture');
+  await page.evaluate(() => {
+    const original=IDBIndex.prototype.getAll;
+    window.__fpPostCommitReadFailures=0;
+    IDBIndex.prototype.getAll=function(...args) {
+      if(this.name==='number' && this.objectStore.name==='records') {
+        IDBIndex.prototype.getAll=original;
+        window.__fpPostCommitReadFailures++;
+        throw new DOMException('Injected register refresh failure after capture commit.','UnknownError');
+      }
+      return Reflect.apply(original,this,args);
+    };
+  });
   await page.getByTestId('save-defect').click();
   await page.locator('#capture-dialog').waitFor({state:'hidden'});
   const first=await stored(page,rawNote);
   assert.ok(first?.record && first.record.syncState==='LOCAL_ONLY');
+  assert.equal(await page.evaluate(()=>window.__fpPostCommitReadFailures),1);
+  await page.locator('[data-defect-id="'+first.record.id+'"]').waitFor();
+  assert.match(await page.locator('#app').innerText(),/This observation is saved\./);
+  assert.doesNotMatch(await page.locator('#app').innerText(),/Not saved\./);
   assert.ok(Math.abs(first.record.position.x-.364)<.01 && Math.abs(first.record.position.y-.428)<.01);
   assert.equal(first.record.measurement,'230 V');assert.equal(first.digest,hash);
   assert.ok(first.record.title && first.record.trade && first.record.severity && first.record.safetyAction && first.record.modelLabel);
@@ -229,7 +245,7 @@ async function runWorkflow(browser, url, mode, viewport) {
   await context.setOffline(true);
   await page.waitForFunction(()=>!navigator.onLine);
   const evidenceBundle=await inspectEvidenceBundle(page,queued.record,hash,rawNote);
-  evidence.workflows[mode]={evidenceBundle,viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:2,photoViewer:true,keyboardCapture:true,drawingLayers:3};
+  evidence.workflows[mode]={evidenceBundle,viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:2,photoViewer:true,keyboardCapture:true,drawingLayers:3,postCommitRefreshFailurePreservesCapture:true};
   if(!evidence.renderer) evidence.renderer=await page.evaluate(()=>{
     const gl=document.createElement('canvas').getContext('webgl2');
     if(!gl) return 'WebGL2 unavailable';
