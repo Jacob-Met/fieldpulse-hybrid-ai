@@ -3,7 +3,7 @@ import { sampleRecords } from './samples';
 
 export interface FieldStore {
   getRecords(): Promise<DefectRecord[]>;
-  saveCapture(input: CaptureInput, inference: InferenceResult): Promise<DefectRecord>;
+  saveCapture(input: CaptureInput, inference: InferenceResult, captureId?: string): Promise<DefectRecord>;
   queue(ids: string[]): Promise<void>;
   markSynced(receipt: CloudReceipt): Promise<void>;
   recordFailure(ids: string[], message: string): Promise<void>;
@@ -83,6 +83,27 @@ function edit(tx: IDBTransaction, ids: string[], change: Edit, fail: (message: s
   }
 }
 
+const captureConflict='This capture ID already belongs to different field evidence.';
+const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function matchesDraft(record:DefectRecord, draft:CaptureInput):boolean {
+  return record.siteId===draft.siteId && record.rawNote===draft.note && record.measurement===draft.measurement &&
+    record.position.x===draft.position.x && record.position.y===draft.position.y &&
+    Boolean(record.sample)===Boolean(draft.sample) && record.photoIds.length===draft.photos.length;
+}
+
+async function matchesPhoto(stored:Blob, supplied:File):Promise<boolean> {
+  if (stored.size!==supplied.size || stored.type!==supplied.type || !('name' in stored) || stored.name!==supplied.name) return false;
+  // Compare immutable Blob slices after the DB transaction completes, so large retries do not block other captures.
+  const chunk=256*1024;
+  for (let start=0;start<stored.size;start+=chunk) {
+    const [a,b]=await Promise.all([stored,supplied].map(blob=>blob.slice(start,start+chunk).arrayBuffer()));
+    const left=new Uint8Array(a!), right=new Uint8Array(b!);
+    for (let i=0;i<left.length;i++) if (left[i]!==right[i]) return false;
+  }
+  return true;
+}
+
 export async function createFieldStore(): Promise<FieldStore> {
   const db = await openDatabase();
   return {
@@ -90,32 +111,59 @@ export async function createFieldStore(): Promise<FieldStore> {
       const query = tx.objectStore(recordTable).index('number').getAll();
       query.onsuccess = () => set(query.result.reverse().map(withRevision));
     }),
-    async saveCapture(input: CaptureInput, inference: InferenceResult) {
+    async saveCapture(draft: CaptureInput, inference: InferenceResult, captureId?:string) {
+      const input={...draft,position:{...draft.position},photos:[...draft.photos]};
       const { x, y } = input.position;
       if (![x, y].every(n => Number.isFinite(n) && n >= 0 && n <= 1)) throw new Error('Place the pin inside the drawing.');
       if (!input.note.trim()) throw new Error('Enter an observation before saving.');
       if (input.photos.length > 4 || input.photos.some(photo => photo.size > 10 * 1024 * 1024)) throw new Error('Attach up to four images, each no larger than 10 MiB.');
       if (input.photos.reduce((bytes, photo) => bytes + photo.size, 0) > 24 * 1024 * 1024) throw new Error('Combined photo size must be at most 24 MiB.');
-      const id = crypto.randomUUID();
+      const id=(captureId ?? crypto.randomUUID()).toLowerCase();
+      if (!uuidPattern.test(id)) throw new Error('A capture ID must be a UUID.');
       const createdAt = timestamp();
       const photoIds = input.photos.map((_, i) => id + '/photo-' + (i + 1));
-      return transact<DefectRecord>(db, [recordTable, photoTable, metadata], 'readwrite', (tx, set) => {
-        input.photos.forEach((file, i) => tx.objectStore(photoTable).add(file, photoIds[i]!));
-        const meta = tx.objectStore(metadata);
-        const previous = meta.get(counter);
-        previous.onsuccess = () => {
-          const number = Number(previous.result ?? 0) + 1;
-          const record: DefectRecord = {
-            ...inference.data, id, number, siteId: input.siteId, rawNote: input.note, measurement: input.measurement,
-            position: { x, y }, photoIds, createdAt, updatedAt: createdAt, source: inference.source,
-            modelLabel: inference.modelLabel, latencyMs: inference.latencyMs, reviewed: false,
-            syncState: 'LOCAL_ONLY', attempts: 0, revision: 1, sample: input.sample === true,
+      const result=await transact<{record:DefectRecord; stored?:Blob[]}>(db,[recordTable,photoTable,metadata],'readwrite',(tx,set,fail)=>{
+        const records=tx.objectStore(recordTable);
+        const photos=tx.objectStore(photoTable);
+        const lookup=records.get(id);
+        lookup.onsuccess=()=>{
+          const existing=lookup.result as DefectRecord|undefined;
+          if (existing) {
+            if (!matchesDraft(existing,input)) { fail(captureConflict); return; }
+            const stored:Blob[]=[];
+            existing.photoIds.forEach((photoId,index)=>{
+              const read=photos.get(photoId);
+              read.onsuccess=()=>{
+                if (!(read.result instanceof Blob)) { fail('The original capture attachment is unavailable.'); return; }
+                stored[index]=read.result;
+              };
+            });
+            set({record:withRevision(existing),stored});
+            return;
+          }
+          input.photos.forEach((file, i) => photos.add(file, photoIds[i]!));
+          const meta = tx.objectStore(metadata);
+          const previous = meta.get(counter);
+          previous.onsuccess = () => {
+            const number = Number(previous.result ?? 0) + 1;
+            const record: DefectRecord = {
+              ...inference.data, id, number, siteId: input.siteId, rawNote: input.note, measurement: input.measurement,
+              position: { x, y }, photoIds, createdAt, updatedAt: createdAt, source: inference.source,
+              modelLabel: inference.modelLabel, latencyMs: inference.latencyMs, reviewed: false,
+              syncState: 'LOCAL_ONLY', attempts: 0, revision: 1, sample: input.sample === true,
+            };
+            records.add(record);
+            meta.put(number, counter);
+            set({record});
           };
-          tx.objectStore(recordTable).add(record);
-          meta.put(number, counter);
-          set(record);
         };
       });
+      if (result.stored) {
+        for (const [i,supplied] of input.photos.entries()) {
+          if (!await matchesPhoto(result.stored[i]!,supplied)) throw new Error(captureConflict);
+        }
+      }
+      return result.record;
     },
     queue: ids => transact(db, [recordTable], 'readwrite', (tx, _set, fail) => {
       edit(tx, ids, record => {
