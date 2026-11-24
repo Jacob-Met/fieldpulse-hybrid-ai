@@ -180,8 +180,10 @@ async function runWorkflow(browser, url, mode, viewport) {
 try {
   const url=await serve();
   const systemChromium=process.env.CHROMIUM_PATH || '/usr/bin/chromium';
-  const executablePath=await access(systemChromium).then(()=>systemChromium,()=>undefined);
-  browser=await chromium.launch({executablePath,headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
+  const packaged=process.env.FIELDPULSE_CHROMIUM_MODULE ? (await import(process.env.FIELDPULSE_CHROMIUM_MODULE)).default : null;
+  const executablePath=packaged ? await packaged.executablePath() : await access(systemChromium).then(()=>systemChromium,()=>undefined);
+  const args=[...new Set([...(packaged?.args ?? []),'--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required'])];
+  browser=await chromium.launch({executablePath,headless:true,args});
   evidence.browser=browser.version();
   for(const [mode,viewport] of Object.entries(sizes)) await runWorkflow(browser,url,mode,viewport);
   assert.deepEqual(issues,[]);
