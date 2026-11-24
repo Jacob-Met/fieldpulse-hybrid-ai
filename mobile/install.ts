@@ -4,6 +4,24 @@ import { join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dir, '..');
 const changes = new Map<string, string>();
+const {version} = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
+const match = typeof version === 'string' && /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.exec(version);
+if (!match) throw new Error('Native version metadata requires a numeric major.minor.patch package version.');
+const major = Number(match[1]), minor = Number(match[2]), patch = Number(match[3]);
+const versionCode = major * 1_000_000 + minor * 1_000 + patch;
+if (!Number.isSafeInteger(versionCode) || versionCode < 1 || versionCode > 2_100_000_000 || minor >= 1000 || patch >= 1000) {
+  throw new Error('Package version exceeds the distinct positive Android versionCode range.');
+}
+async function versionSetting(path: string, pattern: RegExp, value: string, expected: number) {
+  const source = changes.get(path) ?? await readFile(join(root, path), 'utf8');
+  let count = 0;
+  const updated = source.replace(pattern, (_, prefix: string, suffix: string) => {
+    count++;
+    return prefix + value + suffix;
+  });
+  if (count !== expected) throw new Error(`Unexpected native version settings in ${path}.`);
+  if (source !== updated) changes.set(path, updated);
+}
 async function edit(path: string, before: string, after: string, all = false) {
   const source = changes.get(path) ?? await readFile(join(root, path), 'utf8');
   if (source.includes(after)) return;
@@ -59,5 +77,9 @@ const localRef = 'D4C12C0A2AAA248700AAC8A2 /* XCLocalSwiftPackageReference "CapA
 await edit(project, localRef, localRef + '\n\t\t\t\t' + packageID + ' /* firebase-ios-sdk */,');
 const localSection = '/* End XCLocalSwiftPackageReference section */';
 await edit(project, localSection, localSection + `\n\n/* Begin XCRemoteSwiftPackageReference section */\n\t\t${packageID} /* firebase-ios-sdk */ = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/firebase/firebase-ios-sdk.git"; requirement = {kind = exactVersion; version = 13.2.0; }; };\n/* End XCRemoteSwiftPackageReference section */`);
+await versionSetting('android/app/build.gradle', /^(\s*versionCode[ \t]+)\d+([ \t]*)$/gm, String(versionCode), 1);
+await versionSetting('android/app/build.gradle', /^(\s*versionName[ \t]+")[^"]+("[ \t]*)$/gm, version, 1);
+await versionSetting(project, /^(\s*MARKETING_VERSION = )[^;]+(;[ \t]*)$/gm, version, 2);
+await versionSetting(project, /^(\s*CURRENT_PROJECT_VERSION = )[^;]+(;[ \t]*)$/gm, version, 2);
 for (const [path, value] of changes) await writeFile(join(root, path), value);
 console.log(`FieldPulse native bridges installed (${changes.size} changed files).`);
