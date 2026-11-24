@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import { chromium, type Browser, type Page } from 'playwright';
+import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
 import type { DefectRecord, InspectionReport } from '../types';
 import type * as cache from './pending';
 
@@ -30,8 +30,8 @@ beforeAll(async () => {
 });
 afterAll(async () => { await browser?.close(); await server?.stop(true); });
 
-async function tab() {
-  const page = await browser.newPage();
+async function tab(context?: BrowserContext) {
+  const page = context ? await context.newPage() : await browser.newPage();
   await page.goto(server.url.href);
   await page.waitForFunction(() => Boolean(window.pendingFixture));
   return page;
@@ -122,6 +122,38 @@ test('four-entry eviction and 24-hour expiry apply in real IndexedDB', async () 
   await page.clock.setFixedTime(start + 25 * 60 * 60_000);
   expect(await generate(page, { reportId: 'sample-4' })).toBe(1);
   await page.close();
+});
+
+test('a successful cache write and failed submit can retry when IndexedDB subsequently becomes unavailable', async () => {
+  const page = await tab();
+  await expect(generate(page, {}, 1, true)).rejects.toThrow('Fixture transaction rejected.');
+  const count = await page.evaluate(async () => {
+    return new Promise<number>((resolve, reject) => {
+      const open = indexedDB.open('fieldpulse-pending-reports');
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const db = open.result;
+        const lookup = db.transaction('reports').objectStore('reports').count();
+        lookup.onsuccess = () => { db.close(); resolve(lookup.result); };
+        lookup.onerror = () => { db.close(); reject(lookup.error); };
+      };
+    });
+  });
+  expect(count).toBe(1);
+  await page.evaluate(() => Object.defineProperty(window, 'indexedDB', { get() { throw new DOMException('Denied', 'SecurityError'); } }));
+  expect(await generate(page)).toBe(0);
+  await page.close();
+});
+
+test('an acknowledged deletion from another tab wins over a retained in-tab copy', async () => {
+  const context = await browser.newContext();
+  try {
+    const page = await tab(context);
+    expect(await generate(page)).toBe(1);
+    const other = await tab(context);
+    await other.evaluate(scope => window.pendingFixture.clearAcknowledged(scope), request);
+    expect(await generate(page)).toBe(1);
+  } finally { await context.close(); }
 });
 
 test('blocked device storage still allows generation, in-tab retry and acknowledgment cleanup', async () => {
