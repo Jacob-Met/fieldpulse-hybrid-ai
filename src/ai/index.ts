@@ -1,0 +1,34 @@
+import { hasFirebaseConfig } from '../config';
+import type { DefectRecord, EscalationResult, SitePlan } from '../types';
+import { demoReport, maxCloudBatch } from './report';
+
+export { structureDefect } from './device';
+
+export function getRouteStatus(): { cloudReady: boolean; label: string } {
+  return { cloudReady: hasFirebaseConfig, label: hasFirebaseConfig ? 'Firebase configured' : 'Local hybrid demo' };
+}
+
+export async function escalateInspection(records: DefectRecord[], plan: SitePlan): Promise<EscalationResult> {
+  if (!records.length) throw new Error('Capture a defect before creating a report.');
+  const ids = new Set<string>();
+  for (const record of records) {
+    if (record.siteId !== plan.id || !/^[A-Za-z0-9_-]{1,140}$/.test(record.id) || /^__.*__$/.test(record.id) || ids.has(record.id)) {
+      throw new Error('The inspection contains a duplicate or invalid defect reference.');
+    }
+    ids.add(record.id);
+  }
+  if (!hasFirebaseConfig) {
+    return { report: demoReport(records, plan), message: 'Local demo report ready. Defects remain queued for Firebase.' };
+  }
+  if (records.length > maxCloudBatch) throw new Error('Select up to ' + maxCloudBatch + ' defects per cloud report.');
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('Offline. Defects remain queued for the next escalation.');
+  try {
+    const { cloudReport } = await import('../firebase/cloud');
+    return await cloudReport(records, plan);
+  } catch (error) {
+    // Surface a service error code without including observation text, tokens or model output.
+    const code = typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string' &&
+      /^[a-zA-Z0-9_/-]{1,90}$/.test(error.code) ? ' (' + error.code + ')' : '';
+    throw new Error('Cloud escalation incomplete' + code + '. Check the connection and Firebase setup, then retry. Defects remain queued.');
+  }
+}

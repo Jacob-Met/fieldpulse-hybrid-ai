@@ -1,0 +1,98 @@
+import type { Correlation, DefectRecord, InspectionReport, Remediation, SitePlan, Trade } from '../types';
+import { hasFields, readText, severities, trades } from './triage';
+
+export const maxCloudBatch = 24;
+export const reportLimits = [
+  'Visual field observations require verification by the responsible qualified professional. Code categories identify topics for review only.',
+  'USD planning allowances are illustrative. Quantities, access, local rates, shutdowns and concealed conditions require verification before procurement.',
+  'No photo pixels were analyzed. Pin proximity on a schematic does not establish a shared cause.'
+];
+
+const planningAllowance: Record<Trade, [number, number]> = {
+  electrical: [250, 2000], structural: [750, 5000], mechanical: [400, 3000], plumbing: [250, 1800], general: [100, 800]
+};
+
+export function demoReport(records: DefectRecord[], plan: SitePlan): InspectionReport {
+  const sorted = [...records].sort((a, b) => severities.indexOf(a.severity) - severities.indexOf(b.severity) || a.number - b.number);
+  const remediations: Remediation[] = sorted.map(record => {
+    const [costLow, costHigh] = planningAllowance[record.trade];
+    return { defectIds: [record.id], priority: record.severity, action: record.safetyAction, trade: record.trade, costLow, costHigh };
+  });
+  const correlations: Correlation[] = [];
+  for (const trade of trades) {
+    const peers = sorted.filter(r => r.trade === trade);
+    if (peers.length >= 2) correlations.push({
+      title: 'Joint ' + trade + ' review', detail: 'These observations share a trade. Compare equipment IDs, service history and location before assigning a common cause.',
+      defectIds: peers.map(record => record.id)
+    });
+  }
+  const electrical = sorted.filter(r => r.trade === 'electrical');
+  const wet = sorted.filter(r => r.trade === 'plumbing' || (r.trade === 'mechanical' && /water|leak|seep|condensate/i.test(r.rawNote)));
+  const adjacent = new Set<string>();
+  for (const record of electrical) {
+    for (const pipe of wet) {
+      if (Math.hypot(record.position.x - pipe.position.x, record.position.y - pipe.position.y) <= 0.16) {
+        adjacent.add(record.id);
+        adjacent.add(pipe.id);
+      }
+    }
+  }
+  if (adjacent.size) correlations.push({ title: 'Possible moisture and electrical interface',
+    detail: 'Nearby pins warrant a joint location check. Verify actual separation and moisture paths on site.', defectIds: [...adjacent] });
+  const first = sorted[0];
+  return { id: crypto.randomUUID(), siteId: plan.id, createdAt: new Date().toISOString(), source: 'local-demo',
+    title: plan.shortName + ' field review',
+    summary: records.length + ' observation' + (records.length === 1 ? '' : 's') + ' reviewed using local rules on drawing ' + plan.drawingNumber + '. ' +
+      (first ? 'Highest triage priority: ' + first.severity + ' at pin ' + first.number + '.' : 'No observations available.'),
+    correlations, remediations, limitations: [...reportLimits, 'Demo allowances represent an initial trade visit and minor remedial work. Major repair or replacement may exceed the range.'],
+    modelLabel: 'Local rules · demo report' };
+}
+
+export function readReport(value: unknown, records: DefectRecord[]) {
+  if (!hasFields(value)) throw new Error('Report format was invalid.');
+  const valid = new Set(records.map(record => record.id));
+  function references(value: unknown, min: number): string[] {
+    if (!Array.isArray(value) || value.length < min || value.length > valid.size || !value.every(id => typeof id === 'string' && valid.has(id)) || new Set(value).size !== value.length) {
+      throw new Error('Report cites an unknown or repeated defect.');
+    }
+    return value;
+  }
+  function cost(value: unknown): number {
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 100_000_000) throw new Error('Invalid planning allowance.');
+    return value;
+  }
+  if (!Array.isArray(value.correlations) || value.correlations.length > maxCloudBatch || !Array.isArray(value.remediations) ||
+      !value.remediations.length || value.remediations.length > maxCloudBatch * 2) throw new Error('Unexpected report length.');
+  const correlations: Correlation[] = value.correlations.map((item: unknown) => {
+    if (!hasFields(item)) throw new Error('Invalid correlation.');
+    return { title: readText(item.title, 140), detail: readText(item.detail, 650), defectIds: references(item.defectIds, 2) };
+  });
+  const covered = new Set<string>();
+  const remediations: Remediation[] = value.remediations.map((item: unknown) => {
+    if (!hasFields(item)) throw new Error('Invalid remediation.');
+    const defectIds = references(item.defectIds, 1);
+    const priority = severities.find(s => s === item.priority);
+    const trade = trades.find(t => t === item.trade);
+    const costLow = cost(item.costLow);
+    const costHigh = cost(item.costHigh);
+    if (!priority || !trade || costHigh <= costLow) throw new Error('Invalid remediation priority, trade or range.');
+    defectIds.forEach(id => covered.add(id));
+    return { defectIds, priority, trade, costLow, costHigh, action: readText(item.action, 600) };
+  }).sort((a, b) => severities.indexOf(a.priority) - severities.indexOf(b.priority));
+  if (covered.size !== valid.size) throw new Error('Report does not address every defect.');
+  return { title: readText(value.title, 160), summary: readText(value.summary, 2400), correlations, remediations };
+}
+
+export function cloudEvidence(record: DefectRecord) {
+  return { id: record.id, number: record.number, siteId: record.siteId, position: record.position,
+    note: record.rawNote.slice(0, 3000), measurement: record.measurement.slice(0, 250), photoCount: record.photoIds.length,
+    severity: record.severity, trade: record.trade, codeCategory: record.codeCategory.slice(0, 160), title: record.title.slice(0, 120),
+    source: record.source, reviewed: record.reviewed, sample: Boolean(record.sample), createdAt: record.createdAt };
+}
+
+export async function snapshotId(records: DefectRecord[], plan: SitePlan): Promise<string> {
+  const data = { version: 1, siteId: plan.id, drawing: plan.drawingNumber, revision: plan.revision,
+    records: records.map(cloudEvidence).sort((a, b) => a.id.localeCompare(b.id)) };
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(data)));
+  return Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('');
+}
