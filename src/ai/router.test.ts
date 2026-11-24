@@ -84,6 +84,19 @@ describe('only-on-device capture (capability doubles)', () => {
     expect(severity('No guard on belt drive.')).toBe('high');
     expect(severity('No sparking. Exposed live terminals at the enclosure.')).toBe('critical');
   });
+  test('hung or throwing availability probes fall back locally without a network call', async () => {
+    const originalFetch = globalThis.fetch;
+    let requests = 0;
+    const blockedFetch = Object.assign(async () => { requests++; throw new Error('Unexpected network'); }, originalFetch);
+    globalThis.fetch = blockedFetch;
+    try {
+      setWindow({ FieldPulseNative: { availability: () => new Promise(() => {}) } });
+      expect((await structureDefect(input)).source).toBe('rules');
+      setWindow({ LanguageModel: { availability: () => { throw new Error('Blocked by policy'); } } });
+      expect((await structureDefect(input)).source).toBe('rules');
+      expect(requests).toBe(0);
+    } finally { globalThis.fetch = originalFetch; }
+  });
   test('invalid device output gives honest local fallback', async () => {
     setWindow({ FieldPulseNative: { availability: async () => 'available', generate: async () => '{"trade":"engineering"}' } });
     expect((await structureDefect(input)).source).toBe('rules');
@@ -138,5 +151,8 @@ describe('preliminary reports', () => {
     const first = await snapshotId(records, plan);
     expect(await snapshotId([...records].reverse().map(r => ({ ...r, attempts: 8, updatedAt: new Date().toISOString() })), plan)).toBe(first);
     expect(await snapshotId([{ ...records[0]!, rawNote: 'New field evidence' }, records[1]!], plan)).not.toBe(first);
+    const long = 'a'.repeat(3300);
+    expect(await snapshotId([{ ...records[0]!, rawNote: long + 'A' }], plan))
+      .not.toBe(await snapshotId([{ ...records[0]!, rawNote: long + 'B' }], plan));
   });
 });

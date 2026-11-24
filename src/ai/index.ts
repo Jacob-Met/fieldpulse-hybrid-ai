@@ -1,4 +1,5 @@
 import { cloudSetup } from '../firebase/setup';
+import { ReportInProgress } from '../firebase/coordination';
 import type { DefectRecord, EscalationResult, SitePlan } from '../types';
 import { demoReport, maxCloudBatch } from './report';
 
@@ -23,12 +24,16 @@ export async function escalateInspection(records: DefectRecord[], plan: SitePlan
   if (setup.kind === 'demo') {
     return { report: demoReport(records, plan), message: 'Local demo report ready. Defects remain queued for Firebase.' };
   }
+  if (records.some(record => record.rawNote.length > 8000 || record.measurement.length > 250)) {
+    throw new Error('A field note exceeds the cloud report size limit. The complete observation remains saved locally.');
+  }
   if (records.length > maxCloudBatch) throw new Error('Select up to ' + maxCloudBatch + ' defects per cloud report.');
   if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('Offline. Defects remain queued for the next escalation.');
   try {
     const { cloudReport } = await import('../firebase/cloud');
     return await cloudReport(records, plan);
   } catch (error) {
+    if (error instanceof ReportInProgress) throw error;
     // Surface a service error code without including observation text, tokens or model output.
     const code = typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string' &&
       /^[a-zA-Z0-9_/-]{1,90}$/.test(error.code) ? ' (' + error.code + ')' : '';

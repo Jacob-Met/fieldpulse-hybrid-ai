@@ -87,13 +87,15 @@ export function readReport(value: unknown, records: DefectRecord[]) {
 
 export function cloudEvidence(record: DefectRecord) {
   return { id: record.id, number: record.number, siteId: record.siteId, position: record.position,
-    note: record.rawNote.slice(0, 3000), measurement: record.measurement.slice(0, 250), photoCount: record.photoIds.length,
+    note: record.rawNote, measurement: record.measurement, photoCount: record.photoIds.length,
     severity: record.severity, trade: record.trade, codeCategory: record.codeCategory.slice(0, 160), title: record.title.slice(0, 120),
+    reasoning: record.reasoning.slice(0, 650), safetyAction: record.safetyAction.slice(0, 600), confidence: record.confidence,
+    modelLabel: record.modelLabel.slice(0, 150), latencyMs: record.latencyMs,
     source: record.source, reviewed: record.reviewed, sample: Boolean(record.sample), createdAt: record.createdAt };
 }
 
 export async function snapshotId(records: DefectRecord[], plan: SitePlan): Promise<string> {
-  const data = { version: 1, siteId: plan.id, drawing: plan.drawingNumber, revision: plan.revision,
+  const data = { version: 2, siteId: plan.id, drawing: plan.drawingNumber, revision: plan.revision,
     records: records.map(cloudEvidence).sort((a, b) => a.id.localeCompare(b.id)) };
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(data)));
   return Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('');
