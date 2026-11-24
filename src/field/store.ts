@@ -1,3 +1,4 @@
+import { matchesReportRevisions } from '../firebase/coordination';
 import type { CaptureInput, CloudReceipt, DefectRecord, InferenceResult, InspectionReport, SiteId } from '../types';
 import { sampleRecords } from './samples';
 
@@ -185,6 +186,9 @@ export async function createFieldStore(): Promise<FieldStore> {
       lookup.onsuccess = () => {
         const report: InspectionReport | undefined = lookup.result;
         if (report?.source !== 'firebase-cloud') { fail('Cloud report acknowledgment does not match a stored Firebase report.'); return; }
+        if (report.evidenceRevisions!==undefined && !matchesReportRevisions(report.evidenceRevisions,receipt.revisions)) {
+          fail('Receipt revisions do not match the saved report snapshot.'); return;
+        }
         const covered=new Set(report.remediations.flatMap(item=>item.defectIds));
         if (covered.size!==ids.size || receipt.defectIds.some(id=>!covered.has(id))) {
           fail('Receipt does not match the defects covered by the acknowledged report.'); return;
