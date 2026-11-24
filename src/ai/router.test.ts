@@ -4,7 +4,7 @@ import { escalateInspection, getRouteStatus, structureDefect } from './index';
 import { cloudEvidence, demoReport, readReport, snapshotId } from './report';
 import { rulesTriage } from './triage';
 import { cloudSetup } from '../firebase/setup';
-import { mayWriteRevision } from '../firebase/coordination';
+import { CloudWaitExpired, matchesReportRevisions, mayWriteRevision, waitForCloud } from '../firebase/coordination';
 
 const input: CaptureInput = { note: 'Arcing at exposed live conductors.', measurement: '', siteId: 'mechanical', position: { x: 0.3, y: 0.5 }, photos: [] };
 const plan: SitePlan = { id: 'mechanical', name: 'Mechanical room', shortName: 'Mechanical', drawingNumber: 'M-01', revision: 'B',
@@ -147,6 +147,28 @@ describe('preliminary reports', () => {
     expect(() => readReport({ ...valid, correlations: [{ title: 'Shared', detail: 'Adjacent', defectIds: ['A', 'C'] }] }, records)).toThrow();
     expect(() => readReport({ ...valid, remediations: valid.remediations.slice(1) }, records)).toThrow();
     expect(() => readReport({ ...valid, remediations: valid.remediations.map(r => ({ ...r, costHigh: 1 })) }, records)).toThrow();
+  });
+  test('a hanging preflight times out and cannot start a subsequent generation', async () => {
+    let started = false;
+    let unblock!: () => void;
+    const token = new Promise<void>(resolve => { unblock = resolve; });
+    const operation = async () => {
+      await waitForCloud('App Check verification', token, 10);
+      started = true;
+    };
+    await expect(operation()).rejects.toBeInstanceOf(CloudWaitExpired);
+    unblock();
+    await token;
+    expect(started).toBe(false);
+    await expect(waitForCloud('Auth restoration', new Promise<never>(() => {}), 10)).rejects.toThrow('timed out');
+  });
+  test('a saved report is reusable only with exactly the submitted revision map', () => {
+    const expected = { A: 1, B: 2 };
+    expect(matchesReportRevisions({ B: 2, A: 1 }, expected)).toBe(true);
+    for (const invalid of [null, undefined, [], { A: 1 }, { A: 1, B: 2, C: 1 }, { A: 1, C: 2 },
+      { A: 1, B: 1 }, { A: 1.25, B: 2 }, { A: 0, B: 2 }, { A: '1', B: 2 }]) {
+      expect(matchesReportRevisions(invalid, expected)).toBe(false);
+    }
   });
   test('cloud snapshots retain review revisions and refuse an older remote write', async () => {
     const original = records[0]!;

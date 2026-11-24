@@ -4,7 +4,7 @@ import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, InferenceSou
 import { doc, getDoc, getFirestore, runTransaction } from 'firebase/firestore/lite';
 import { config } from '../config';
 import { cloudSetup } from './setup';
-import { mayWriteRevision, ReportInProgress, withReportLock } from './coordination';
+import { CloudWaitExpired, matchesReportRevisions, mayWriteRevision, ReportInProgress, waitForCloud, withReportLock } from './coordination';
 import type { DefectRecord, EscalationResult, InspectionReport, SitePlan } from '../types';
 import { cloudEvidence, defectRevision, maxCloudBatch, readReport, reportLimits, snapshotId } from '../ai/report';
 import { severities, trades } from '../ai/triage';
@@ -67,29 +67,44 @@ function outputSchema(ids: string[]) {
 
 export async function cloudReport(records: DefectRecord[], plan: SitePlan): Promise<EscalationResult> {
   const reportId = await snapshotId(records, plan);
-  return withReportLock(config.projectId + '-' + reportId, needsServerLock => submit(records, plan, reportId, needsServerLock));
+  // Keep the snapshot lock around the actual submission even if the UI stops waiting.
+  const submission = withReportLock(config.projectId + '-' + reportId, needsServerLock => submit(records, plan, reportId, needsServerLock));
+  return waitForCloud('Cloud report acknowledgment', submission, 155_000);
 }
 
 async function submit(records: DefectRecord[], plan: SitePlan, reportId: string, needsServerLock: boolean): Promise<EscalationResult> {
   client ??= initialize().catch(error => { client = undefined; throw error; });
-  const { app, auth, db, verifyApp } = await client;
-  await verifyApp();
-  await auth.authStateReady();
-  const user = auth.currentUser ?? (await signInAnonymously(auth)).user;
+  const { app, auth, db, verifyApp } = await waitForCloud('Firebase initialization', client, 10_000);
+  await waitForCloud('App Check verification', verifyApp(), 12_000);
+  await waitForCloud('Auth restoration', auth.authStateReady(), 8_000);
+  const user = auth.currentUser ?? (await waitForCloud('Anonymous sign-in', signInAnonymously(auth), 12_000)).user;
   const uid = user.uid;
   const reportRef = doc(db, 'users', uid, 'reports', reportId);
   const cached = uncommittedReports.get(reportRef.path);
   const leaseRef = doc(db, 'users', uid, 'escalations', reportId);
   const leaseOwner = crypto.randomUUID();
+  function releaseOwnLease() {
+    return runTransaction(db, async tx => {
+      const lease = await tx.get(leaseRef);
+      if (lease.exists() && lease.data().owner === leaseOwner) tx.delete(leaseRef);
+    }).catch(() => {});
+  }
   // If Web Locks are unavailable, reserve generation atomically within the authenticated project.
-  const saved = needsServerLock ? await runTransaction(db, async tx => {
+  const lookup = needsServerLock ? runTransaction(db, async tx => {
     const [report, lease] = await Promise.all([tx.get(reportRef), tx.get(leaseRef)]);
     if (!report.exists()) {
       if (lease.exists() && lease.data().expiresAt > Date.now()) throw new ReportInProgress();
       tx.set(leaseRef, { owner: leaseOwner, expiresAt: Date.now() + 600_000 });
     }
     return report;
-  }) : await getDoc(reportRef);
+  }) : getDoc(reportRef);
+  const saved = await waitForCloud('Firestore report lookup', lookup, 12_000).catch(error => {
+    // A timed-out reservation can still arrive at Firestore. Release only our own late lease.
+    if (needsServerLock && error instanceof CloudWaitExpired) {
+      void lookup.then(result => result.exists() ? undefined : releaseOwnLease()).catch(() => {});
+    }
+    throw error;
+  });
   const leased = needsServerLock && !saved.exists();
   try {
     const ids = records.map(record => record.id);
@@ -97,7 +112,7 @@ async function submit(records: DefectRecord[], plan: SitePlan, reportId: string,
     let report: InspectionReport;
     if (saved.exists()) {
       const stored = saved.data();
-      if (stored.id !== reportId || stored.source !== 'firebase-cloud' || stored.siteId !== plan.id || typeof stored.createdAt !== 'string' ||
+      if (!matchesReportRevisions(stored.revisions, revisions) || stored.id !== reportId || stored.source !== 'firebase-cloud' || stored.siteId !== plan.id || typeof stored.createdAt !== 'string' ||
           !Number.isFinite(Date.parse(stored.createdAt)) || typeof stored.modelLabel !== 'string') {
         throw new Error('The existing report could not be verified.');
       }
@@ -106,7 +121,7 @@ async function submit(records: DefectRecord[], plan: SitePlan, reportId: string,
     } else if (cached) {
       report = cached;
     } else {
-      const name = await reportModel(app);
+      const name = await waitForCloud('Remote Config settings', reportModel(app), 6000).catch(() => config.model);
       // https://firebase.google.com/docs/reference/js/ai#inferencemode
       const model = getGenerativeModel(getAI(app, { backend: new GoogleAIBackend() }), {
         mode: InferenceMode.ONLY_IN_CLOUD, inCloudParams: { model: name, systemInstruction: reportInstruction,
@@ -147,10 +162,7 @@ async function submit(records: DefectRecord[], plan: SitePlan, reportId: string,
   } catch (error) {
     if (leased) {
       // A crashed tab's lease expires; a resumed tab must never clear its successor's lease.
-      void runTransaction(db, async tx => {
-        const lease = await tx.get(leaseRef);
-        if (lease.exists() && lease.data().owner === leaseOwner) tx.delete(leaseRef);
-      }).catch(() => {});
+      void releaseOwnLease();
     }
     throw error;
   }
