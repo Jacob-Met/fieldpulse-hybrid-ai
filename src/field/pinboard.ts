@@ -229,7 +229,12 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
       const focused=document.activeElement?.getAttribute('data-pin-id');
       overlay?.replaceChildren();
       visibleRecords=records.filter(r=>r.siteId===next.id);
-      for (const r of visibleRecords) addMarker(r.position,r,r.id===selectedId);
+      let selected:DefectRecord|undefined;
+      for (const record of visibleRecords) {
+        if (record.id===selectedId) selected=record;
+        else addMarker(record.position,record);
+      }
+      if (selected) addMarker(selected.position,selected,true);
       const cursor=keyboardCursor ?? position;
       if (cursor) addMarker(cursor);
       updateView();

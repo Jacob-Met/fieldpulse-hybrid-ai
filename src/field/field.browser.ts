@@ -399,12 +399,13 @@ test('overlapping pin taps use screen distance at each zoom and keyboard activat
         {...sample,id:'older',number:2,position:same},
         {...sample,id:'nearby',number:5,position:Object.freeze({x:.53,y:.5})},
       ];
+      const shown=ledger.filter(r=>showNearby || r.id!=='nearby');
       window.board=window.field.createPinboard(document.querySelector<HTMLElement>('#drawing')!,{
-        onSelect:id=>{window.pinSelection=id;},
+        onSelect:id=>{window.pinSelection=id;window.board.render(site,shown,id,null);},
         onPin:p=>{window.pinPosition=p;},
         onSelectGroup:groups ? ids=>window.pinGroups!.push(ids) : undefined,
       });
-      window.board.render(site,ledger.filter(r=>showNearby || r.id!=='nearby'),null,null);
+      window.board.render(site,shown,null,null);
     },{groups,showNearby});
   }
   async function tap(x:number) {
@@ -429,6 +430,8 @@ test('overlapping pin taps use screen distance at each zoom and keyboard activat
     await page.locator('[data-pin-id="'+id+'"]').focus();
     await page.keyboard.press(key);
     expect(await page.evaluate(()=>window.pinSelection)).toBe(id);
+    expect(await page.locator('[data-pin-id]').last().getAttribute('data-pin-id')).toBe(id);
+    expect(await page.evaluate(()=>document.activeElement?.getAttribute('data-pin-id'))).toBe(id);
   }
   expect(await page.evaluate(()=>window.pinGroups?.length)).toBe(2);
   expect(await page.locator('[data-pin-id="nearby"]').getAttribute('transform')).toBe('translate(530 305)');
