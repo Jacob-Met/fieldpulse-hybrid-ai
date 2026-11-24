@@ -42,7 +42,7 @@ const actions:UIActions={
     if(!store||!state.storageReady||state.busy)return;
     if(!draft.note.trim()||draft.note.length>8000){state.notice='Enter an observation of 1–8,000 characters.';render();return;}
     if(!state.position){state.notice='Tap the drawing to choose a position first.';render();return;}
-    if(draft.photos.length>6||draft.photos.some(p=>!p.type.startsWith('image/')||p.size>8*1024*1024)||draft.photos.reduce((sum,p)=>sum+p.size,0)>24*1024*1024){state.notice='Use up to 6 images, 8 MB each and 24 MB total.';render();return;}
+    if(draft.photos.length>4||draft.photos.some(p=>!p.type.startsWith('image/')||p.size>10*1024*1024)||draft.photos.reduce((sum,p)=>sum+p.size,0)>24*1024*1024){state.notice='Use up to 4 images, 10 MiB each and 24 MiB total.';render();return;}
     state.busy=true;state.notice='Structuring the observation on this device…';render();
     try{
       const input={...draft,note:draft.note.trim(),measurement:draft.measurement.trim().slice(0,200),siteId:state.siteId,position:{...state.position}};
@@ -92,7 +92,9 @@ const actions:UIActions={
     try{await store.markReviewed(id);await refresh();state.notice='Human review recorded locally.';changed();render();}
     catch(e){state.notice=errorText(e);render();}
   },
-  onZoom(direction){board.zoom(direction);}
+  onZoom(direction){board.zoom(direction);},
+  async onGetPhoto(id){return store?.getPhoto(id) ?? null;},
+  onLayer(layer,visible){board.setLayer(layer,visible);}
 };
 const ui=createUI(root,actions);
 const board=createPinboard(ui.blueprint,{
