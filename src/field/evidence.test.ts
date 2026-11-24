@@ -77,6 +77,8 @@ test.skipIf(!unzip)('Info-ZIP checks every CRC, restores original bytes, and rea
     const ledger=JSON.parse(extract('ledger.json').toString());
     expect(ledger.schemaVersion).toBe(1);
     expect(ledger.exportedAt).toBe(at);
+    expect(ledger.snapshotAsOf).toBe(at);
+    expect(manifest.snapshotAsOf).toBe(at);
     expect(ledger.records.map((r:{id:string})=>r.id)).not.toContain(other.id);
     expect(ledger.records.find((r:{id:string})=>r.id===a.id).photoIds).toEqual(a.photoIds);
     expect(manifest).toMatchObject({schemaVersion:1,recordCount:3,photoCount:3,siteId:plan.id,ledger:'ledger.json',printReport:'report.html',drawing:'drawing.svg'});

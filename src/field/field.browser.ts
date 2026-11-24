@@ -279,21 +279,32 @@ test('a delayed adapter receipt leaves a newer human review queued, including le
   await page.close();
 });
 
-test('evidence ZIP downloads offline with the original attachment read from reopened IndexedDB',async () => {
+test('offline export snapshots include another connection’s committed row and photo even when the displayed ledger is stale',async () => {
   const page=await freshPage();
   await page.context().setOffline(true);
   const download=page.waitForEvent('download');
-  await page.evaluate(async () => {
-    let store=await window.field.createFieldStore();
-    const sample=(await store.getRecords()).find(r=>r.siteId==='mechanical')!;
+  const expected=await page.evaluate(async () => {
+    const reader=await window.field.createFieldStore();
+    const writer=await window.field.createFieldStore();
+    const site=window.field.sitePlans[0]!;
+    const shown=await reader.getExportSnapshot(site.id);
+    const sample=shown.records[0]!;
+    const report:InspectionReport={id:'second-tab-review',siteId:site.id,createdAt:new Date().toISOString(),source:'local-demo',
+      modelLabel:'Fixture',title:'Local inspection review',summary:'Prepared before the new observation',correlations:[],limitations:[],
+      evidenceRevisions:Object.fromEntries(shown.records.map(r=>[r.id,r.revision])),
+      remediations:shown.records.map(r=>({defectIds:[r.id],priority:r.severity,action:'Review',trade:r.trade,costLow:1,costHigh:3}))};
+    await writer.saveReport(report);
     const photo=new File([new Uint8Array([0,255,128,37,9])],'valve-bracket.png',{type:'image/png'});
-    await store.saveCapture({siteId:sample.siteId,position:sample.position,note:'Seal inspection',measurement:'2 mm',photos:[photo]},
+    const added=await writer.saveCapture({siteId:site.id,position:sample.position,note:'Seal inspection',measurement:'2 mm',photos:[photo]},
       {data:sample,source:'rules',latencyMs:1,modelLabel:'Test fixture'});
-    store.close();
-    store=await window.field.createFieldStore();
-    await window.field.exportEvidenceBundle(await store.getRecords(),window.field.sitePlans[0]!,null,id=>store.getPhoto(id));
-    store.close();
+    writer.close();
+    const captured=await reader.getExportSnapshot(site.id);
+    await window.field.exportEvidenceBundle(captured.records,site,captured.report,id=>reader.getPhoto(id),captured.asOf);
+    reader.close();
+    return {oldCount:shown.records.length,newCount:captured.records.length,stale:!shown.records.some(r=>r.id===added.id),
+      current:captured.records.some(r=>r.id===added.id),oldReport:shown.report?.id ?? null,newReport:captured.report?.id,asOf:captured.asOf,id:added.id};
   });
+  expect(expected).toMatchObject({oldCount:3,newCount:4,stale:true,current:true,oldReport:null,newReport:'second-tab-review'});
   const file=await download;
   expect(file.suggestedFilename()).toMatch(/^FieldPulse-M-101-\d{4}-\d{2}-\d{2}-evidence\.zip$/);
   const path=await file.path();
@@ -304,6 +315,16 @@ test('evidence ZIP downloads offline with the original attachment read from reop
   if (unzip) {
     expect(Bun.spawnSync([unzip,'-t',path!]).exitCode).toBe(0);
     const manifest=JSON.parse(Bun.spawnSync([unzip,'-p',path!,'manifest.json']).stdout.toString());
+    expect(manifest.snapshotAsOf).toBe(expected.asOf);
+    expect(manifest.recordCount).toBe(expected.newCount);
+    expect(manifest.attachments[0].recordId).toBe(expected.id);
+    const ledger=JSON.parse(Bun.spawnSync([unzip,'-p',path!,'ledger.json']).stdout.toString());
+    expect(ledger.snapshotAsOf).toBe(expected.asOf);
+    expect(ledger.report.id).toBe(expected.newReport);
+    const html=Bun.spawnSync([unzip,'-p',path!,'report.html']).stdout.toString();
+    expect(html).toContain(expected.asOf);
+    expect(html).toContain('data-coverage="stale"');
+    expect(html).toContain('Only in exported ledger</dt><dd>1</dd>');
     expect(manifest.attachments[0].originalName).toBe('valve-bracket.png');
     expect([...Bun.spawnSync([unzip,'-p',path!,manifest.attachments[0].path]).stdout]).toEqual([0,255,128,37,9]);
   }

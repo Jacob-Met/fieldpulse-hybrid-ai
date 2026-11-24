@@ -2,7 +2,14 @@ import { matchesReportRevisions } from '../firebase/coordination';
 import type { CaptureInput, CloudReceipt, DefectRecord, InferenceResult, InspectionReport, SiteId } from '../types';
 import { sampleRecords } from './samples';
 
+export interface ExportSnapshot {
+  records: DefectRecord[];
+  report: InspectionReport | null;
+  asOf: string;
+}
+
 export interface FieldStore {
+  getExportSnapshot(siteId: SiteId): Promise<ExportSnapshot>;
   getRecords(): Promise<DefectRecord[]>;
   saveCapture(input: CaptureInput, inference: InferenceResult, captureId?: string): Promise<DefectRecord>;
   queue(ids: string[]): Promise<void>;
@@ -105,12 +112,30 @@ async function matchesPhoto(stored:Blob, supplied:File):Promise<boolean> {
   return true;
 }
 
+function readRecords(tx:IDBTransaction, receive:(records:DefectRecord[])=>void) {
+  const query=tx.objectStore(recordTable).index('number').getAll();
+  query.onsuccess=()=>receive(query.result.reverse().map(withRevision));
+}
+
+function readLatestReport(tx:IDBTransaction, siteId:SiteId, receive:(report:InspectionReport|null)=>void) {
+  const range=IDBKeyRange.bound([siteId,''],[siteId,'\uffff']);
+  const query=tx.objectStore(reportTable).index('siteDate').openCursor(range,'prev');
+  query.onsuccess=()=>receive(query.result?.value ?? null);
+}
+
 export async function createFieldStore(): Promise<FieldStore> {
   const db = await openDatabase();
   return {
-    getRecords: () => transact(db, [recordTable], 'readonly', (tx, set) => {
-      const query = tx.objectStore(recordTable).index('number').getAll();
-      query.onsuccess = () => set(query.result.reverse().map(withRevision));
+    getRecords: () => transact(db, [recordTable], 'readonly', readRecords),
+    getExportSnapshot: siteId=>transact(db,[recordTable,reportTable],'readonly',(tx,set)=>{
+      const snapshot: ExportSnapshot={records:[],report:null,asOf:''};
+      readRecords(tx,records=>{
+        // Stamp the actual read, after any older write transaction in the queue.
+        snapshot.asOf=timestamp();
+        snapshot.records=records.filter(record=>record.siteId===siteId);
+      });
+      readLatestReport(tx,siteId,report=>{snapshot.report=report;});
+      set(snapshot); // transact resolves only after both reads complete successfully.
     }),
     async saveCapture(draft: CaptureInput, inference: InferenceResult, captureId?:string) {
       const input={...draft,position:{...draft.position},photos:[...draft.photos]};
@@ -226,11 +251,7 @@ export async function createFieldStore(): Promise<FieldStore> {
       query.onsuccess = () => set(query.result ?? null);
     }),
     saveReport: report => transact(db, [reportTable], 'readwrite', tx => { tx.objectStore(reportTable).put(report); }),
-    getLatestReport: siteId => transact(db, [reportTable], 'readonly', (tx, set) => {
-      const range = IDBKeyRange.bound([siteId, ''], [siteId, '\uffff']);
-      const query = tx.objectStore(reportTable).index('siteDate').openCursor(range, 'prev');
-      query.onsuccess = () => set(query.result?.value ?? null);
-    }),
+    getLatestReport: siteId => transact(db, [reportTable], 'readonly', (tx,set) => readLatestReport(tx,siteId,set)),
     close: () => db.close(),
   };
 }
