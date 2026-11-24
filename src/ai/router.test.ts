@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import type { CaptureInput, DefectRecord, SitePlan } from '../types';
-import { escalateInspection, getRouteStatus, reportFreshness, structureDefect } from './index';
+import { escalateInspection, getRouteStatus, reportFreshness, selectEscalationBatch, structureDefect } from './index';
 import { cloudEvidence, demoReport, readReport, snapshotId } from './report';
 import { rulesTriage } from './triage';
 import { cloudSetup } from '../firebase/setup';
@@ -177,6 +177,46 @@ describe('preliminary reports', () => {
       { A: 1, B: 1 }, { A: 1.25, B: 2 }, { A: 0, B: 2 }, { A: '1', B: 2 }]) {
       expect(matchesReportRevisions(invalid, expected)).toBe(false);
     }
+  });
+  test('a new capture includes synced site context and its acknowledged snapshot has no pending retry', async () => {
+    const original = records.map(record => ({ ...record, syncState: 'SYNCED_FIRESTORE' as const }));
+    const fresh = { ...defect('C', 3, 'Cracked flange'), syncState: 'LOCAL_ONLY' as const };
+    const other = { ...fresh, siteId: 'solar' as const, id: 'other-site' };
+    const register = [other, fresh, ...original];
+    for (const mode of ['cloud', 'demo'] as const) {
+      const batch = selectEscalationBatch(register, plan.id, mode)!;
+      expect(batch.records.map(record => record.id)).toEqual(['A', 'B', 'C']);
+      expect(batch.pendingIds).toEqual(['C']);
+      expect([batch.siteTotal, batch.omitted]).toEqual([3, 0]);
+      const report = demoReport(batch.records, plan);
+      expect(reportFreshness(report, register).status).toBe('current');
+      // The actual transaction uses these coverage and revision checks before issuing its receipt.
+      expect(readReport(report, batch.records).evidenceRevisions).toEqual({ A: 1, B: 1, C: 1 });
+      expect(batch.records.filter(record => mayWriteRevision(record.syncState === 'SYNCED_FIRESTORE' ? 1 : undefined, record.revision))
+        .map(record => record.id)).toEqual(['C']);
+      expect(await snapshotId(batch.records, plan)).toBe(await snapshotId(batch.records.map(record => ({ ...record, syncState: 'QUEUED_CLOUD', attempts: 2 })), plan));
+      expect(selectEscalationBatch([...original, { ...fresh, syncState: 'SYNCED_FIRESTORE' }, other], plan.id, mode)).toBeNull();
+    }
+  });
+  test('large sites drain pending captures oldest first, then select high-priority context with stable ID tie breaks', () => {
+    const waiting = Array.from({ length: 26 }, (_, i) => defect('p-' + String(i).padStart(2, '0'), i + 1, 'Check labeling'));
+    const ordered = selectEscalationBatch([...waiting].reverse(), plan.id, 'cloud')!;
+    expect(ordered.pendingIds).toEqual(waiting.slice(0, 24).map(record => record.id));
+    expect(ordered.omitted).toBe(2);
+    const tied = [{ ...waiting[1]!, number: 1 }, waiting[0]!, ...waiting.slice(2)];
+    expect(selectEscalationBatch(tied, plan.id, 'cloud')!.pendingIds).toEqual(ordered.pendingIds);
+
+    const context = waiting.slice(0, 24).map(record => ({ ...record, severity: 'low' as const, syncState: 'SYNCED_FIRESTORE' as const }));
+    const critical = { ...context[23]!, severity: 'critical' as const };
+    const mixed = [...context.slice(0, 23), critical, ...waiting.slice(24)].reverse();
+    const selected = selectEscalationBatch(mixed, plan.id, 'cloud')!;
+    expect(selected.pendingIds).toEqual(['p-24', 'p-25']);
+    expect(selected.records.map(record => record.id)).toEqual(['p-24', 'p-25', 'p-23', ...context.slice(0, 21).map(record => record.id)]);
+    expect(selected.siteTotal).toBe(26);
+    expect(selected.omitted).toBe(2);
+    expect(selectEscalationBatch([...mixed].reverse(), plan.id, 'cloud')).toEqual(selected);
+    expect(reportFreshness(demoReport(selected.records, plan), mixed)).toEqual({ status: 'stale', added: 2, changed: 0, removed: 0 });
+    expect(selectEscalationBatch(mixed, plan.id, 'demo')!.records).toHaveLength(26);
   });
   test('freshness compares submitted revisions with all current records on the report site', () => {
     const report = demoReport(records, plan);

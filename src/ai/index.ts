@@ -5,6 +5,7 @@ import type { DefectRecord, EscalationResult, SitePlan } from '../types';
 import { demoReport, maxCloudBatch } from './report';
 
 export { structureDefect } from './device';
+export { selectEscalationBatch, type EscalationBatch } from './batch';
 export { reportFreshness, type ReportFreshness } from './report';
 
 export function getRouteStatus(): { cloudReady: boolean; label: string } {
@@ -24,7 +25,7 @@ export async function escalateInspection(records: DefectRecord[], plan: SitePlan
   const setup = cloudSetup();
   if (setup.kind === 'incomplete') throw new Error(setup.label + ' Defects remain queued.');
   if (setup.kind === 'demo') {
-    return { report: demoReport(records, plan), message: 'Local demo report ready. Defects remain queued for Firebase.' };
+    return { report: demoReport(records, plan), message: 'Local demo report ready. Pending defects remain queued for Firebase.' };
   }
   if (records.some(record => record.rawNote.length > 8000 || record.measurement.length > 250)) {
     throw new Error('A field note exceeds the cloud report size limit. The complete observation remains saved locally.');
