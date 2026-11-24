@@ -1,5 +1,15 @@
 # FieldPulse release notes
 
+## 1.5.0 — Exact locations and selectable overlaps
+
+When several observations occupy the same drawing touch target, the instrument presents their record numbers, severities and titles for selection. Mouse and touch use the same 22-pixel hit radius. Choosing a record preserves all saved coordinates, paints that pin last and removes the placement crosshair from ordinary selection. Enter or Space on a focused marker still opens that specific record. Mobile drawing touches suppress compatibility clicks so scrolling to the chooser cannot accidentally activate an export control.
+
+Drawing markers now scale from a cached ResizeObserver viewport. Their 44-pixel targets stay constant through zoom, resize and letterboxing, and simple panning no longer rewrites every marker transform. Large cloud batches prioritize pending critical observations, then high, then medium/low in capture order before filling spare capacity with synced context. Previously synced critical context cannot displace an unresolved high or critical observation.
+
+Validation: strict TypeScript; 46 unit tests with 341 assertions; ten real field-browser tests with 63 assertions; seven pending-report browser tests with 30 assertions. The unchanged pending-report suite ran earlier in this wave; the final source passed the unit, field-browser and production workflow gates. Desktop mouse and mobile touch each selected both coincident records, retained their original coordinates, kept the chosen marker on top and produced no unintended download. Offline reload, photos, rollback/retry, stale report coverage, fresh cross-tab exports and the existing local-demo report checks passed with zero browser errors or horizontal overflow. Lead reviewed all sixteen final screenshots; p3 independently reviewed all eight mobile views.
+
+Android 1.5.0 (code 1005000) built offline in 28 seconds. Its v2 debug signature, compiled bridge and all twelve packaged web files were verified against the same source as the browser run. `media/android-build.json` records the source and APK digest. Physical-device inference, live Firebase/attestation and iOS compilation remain unverified. Software zoom/layout p95 measured 1.7 ms desktop and 4.0 ms mobile, with 0.7 ms medians. Mobile is at the boundary of the strict below-4 ms target; these measurements do not establish physical-device performance.
+
 ## 1.4.0 — Complete context and fresh exports
 
 Each export now reads the site's observations and latest report in one IndexedDB transaction. JSON, CSV, printable HTML and the evidence ZIP carry that snapshot's timestamp; photo bytes are read afterward from their immutable IDs. A missed cross-tab notification no longer lets an export silently reuse an older on-screen ledger. Notifications received during a busy operation are also deferred and refreshed afterward.

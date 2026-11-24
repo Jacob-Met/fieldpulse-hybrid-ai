@@ -1,19 +1,19 @@
 {
   "source": {
-    "commit": "65954eae60e56a9e35b9b21045c4a4abb1620da9",
-    "tree": "b7517bc52c215a0760d2309efecb16806a5cf022",
+    "commit": "78c5fbd4920689fe5670899c000d34c826311df1",
+    "tree": "43862789a96075fe25c199d024e2c13af15c33b4",
     "trackedChanges": "",
-    "publishedCommit": "1b7e72b898ae7ed3d80a5f375326f2e052dc151c"
+    "publishedCommit": "f6d8081a5513302b7eabbf0153889bc9d46bf5ef"
   },
-  "testedAt": "2026-11-24T23:02:23.177Z",
+  "testedAt": "2026-11-24T23:34:41.969Z",
   "browser": "158.0.8127.0",
   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
   "frames": {
     "desktop": {
       "samples": 32,
       "interaction": "synchronous zoom handler and layout, per animation frame",
-      "medianMs": 1.200000001117587,
-      "p95Ms": 10.800000000745058,
+      "medianMs": 0.7000000029802322,
+      "p95Ms": 1.699999999254942,
       "webglDrawCalls": 0,
       "gpuMs": null,
       "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -21,8 +21,8 @@
     "mobile": {
       "samples": 32,
       "interaction": "synchronous zoom handler and layout, per animation frame",
-      "medianMs": 0.900000000372529,
-      "p95Ms": 6.800000000745058,
+      "medianMs": 0.6999999992549419,
+      "p95Ms": 4,
       "webglDrawCalls": 0,
       "gpuMs": null,
       "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -39,7 +39,7 @@
           "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933"
         ],
         "drawingPins": 6,
-        "snapshotAsOf": "2026-11-24T23:03:58.197Z"
+        "snapshotAsOf": "2026-11-24T23:35:04.788Z"
       },
       "freshExports": {
         "suppressedPeerNotifications": 1,
@@ -53,10 +53,10 @@
         "recordCount": 6,
         "peerPhotoSha256": "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933",
         "snapshotAsOf": {
-          "json": "2026-11-24T23:03:57.742Z",
-          "csv": "2026-11-24T23:03:57.869Z",
-          "html": "2026-11-24T23:03:57.930Z",
-          "zip": "2026-11-24T23:03:58.197Z"
+          "json": "2026-11-24T23:35:04.591Z",
+          "csv": "2026-11-24T23:35:04.656Z",
+          "html": "2026-11-24T23:35:04.721Z",
+          "zip": "2026-11-24T23:35:04.788Z"
         }
       },
       "contextFixture": {
@@ -73,13 +73,22 @@
         "savedWarning": true,
         "falseFailureActivity": false
       },
+      "coincidentPins": {
+        "choices": 2,
+        "hitInput": "mouse",
+        "positionsPreserved": true,
+        "keyboardDirect": true,
+        "selectedPinOnTop": true,
+        "selectionWithoutDraftCursor": true,
+        "unintendedDownloads": 0
+      },
       "viewport": {
         "width": 1920,
         "height": 1080
       },
       "source": "rules",
       "modelLabel": "Local rules",
-      "latencyMs": 35.2,
+      "latencyMs": 11.8,
       "position": {
         "x": 0.36400001812925425,
         "y": 0.42800002900680684
@@ -119,7 +128,7 @@
           "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933"
         ],
         "drawingPins": 6,
-        "snapshotAsOf": "2026-11-24T23:04:42.944Z"
+        "snapshotAsOf": "2026-11-24T23:35:25.093Z"
       },
       "freshExports": {
         "suppressedPeerNotifications": 1,
@@ -133,10 +142,10 @@
         "recordCount": 6,
         "peerPhotoSha256": "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933",
         "snapshotAsOf": {
-          "json": "2026-11-24T23:04:42.762Z",
-          "csv": "2026-11-24T23:04:42.830Z",
-          "html": "2026-11-24T23:04:42.877Z",
-          "zip": "2026-11-24T23:04:42.944Z"
+          "json": "2026-11-24T23:35:24.889Z",
+          "csv": "2026-11-24T23:35:24.954Z",
+          "html": "2026-11-24T23:35:25.023Z",
+          "zip": "2026-11-24T23:35:25.093Z"
         }
       },
       "contextFixture": {
@@ -153,13 +162,22 @@
         "savedWarning": true,
         "falseFailureActivity": false
       },
+      "coincidentPins": {
+        "choices": 2,
+        "hitInput": "touch",
+        "positionsPreserved": true,
+        "keyboardDirect": true,
+        "selectedPinOnTop": true,
+        "selectionWithoutDraftCursor": true,
+        "unintendedDownloads": 0
+      },
       "viewport": {
         "width": 390,
         "height": 844
       },
       "source": "rules",
       "modelLabel": "Local rules",
-      "latencyMs": 4,
+      "latencyMs": 14.1,
       "position": {
         "x": 0.364000006036444,
         "y": 0.42800001152312106
@@ -198,26 +216,29 @@
     "desktop-report.png",
     "desktop-cost-schedule.png",
     "desktop-report-stale.png",
+    "desktop-pin-chooser.png",
     "mobile-mechanical.png",
     "mobile-solar.png",
     "mobile-parking.png",
     "mobile-capture.png",
     "mobile-report.png",
     "mobile-cost-schedule.png",
-    "mobile-report-stale.png"
+    "mobile-report-stale.png",
+    "mobile-pin-chooser.png"
   ],
   "errors": [],
   "validation": {
     "typecheck": "passed",
-    "unitTests": 44,
-    "unitAssertions": 332,
-    "fieldBrowserTests": 8,
-    "fieldBrowserAssertions": 30,
+    "unitTests": 46,
+    "unitAssertions": 341,
+    "fieldBrowserTests": 10,
+    "fieldBrowserAssertions": 63,
     "pendingReportBrowserTests": 7,
     "pendingReportBrowserAssertions": 30,
-    "unitSuiteSource": "8f4670a6fa46df541d707f4c677e0a36695a4d68",
-    "fieldAndCacheSuiteSource": "3b5e1b8fd8e4a5a2eed0608ead68647852d4b551",
-    "suiteScope": "Unit/typechecked source matches final inputs; final adjustment changed browser fault-injection ordering only. Field and Firebase modules are unchanged after their browser suites.",
+    "unitAndFieldSuiteSource": "78c5fbd4920689fe5670899c000d34c826311df1",
+    "pendingReportSuiteSource": "794df05d1aa0dc504211e38860dae1dae35de6aa",
+    "pendingReportSuiteTree": "78f81a652ef0a694ab0777d16c22995e4e7e9cee",
+    "suiteScope": "TypeScript, unit and field-browser suites passed on final source. Pending-report browser suite passed earlier in this wave; its AI/Firebase source modules were unchanged afterward.",
     "pendingReportFixtures": "Real IndexedDB with simulated submission failures; no live Firebase calls",
     "mobileTouchTargets": {
       "count": 6,
@@ -225,9 +246,9 @@
       "minimumHeight": 44
     },
     "visualReview": {
-      "desktop": "All seven final screenshots reviewed by Lead",
-      "mobile": "All seven final screenshots reviewed by p3",
-      "result": "No clipping, obscured primary action or overlapping controls."
+      "desktop": "All eight final screenshots reviewed by Lead",
+      "mobile": "All eight final screenshots reviewed independently by Lead and p3",
+      "result": "No clipped text, blank drawing, obscured primary action or overlapping controls."
     }
   },
   "runtime": {
@@ -239,7 +260,7 @@
   },
   "runtimeCaveats": [
     "Browser and runner share the Chromium 158 build branch with different patch versions.",
-    "Software zoom/layout p95 exceeded the 4 ms target in this shared environment; native hardware performance is unverified.",
+    "Desktop software zoom/layout p95 was 1.7 ms; mobile was 4.0 ms, at the boundary of the strict below-4 ms target. Physical hardware performance is unverified.",
     "Historical synced rows and failed reads are explicit test fixtures. Cloud output is the local demo; physical-device inference, production attestation, live Firebase and iOS compilation require separate verification."
   ]
 }

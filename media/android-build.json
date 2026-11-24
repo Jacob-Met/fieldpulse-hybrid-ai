@@ -1,31 +1,31 @@
 {
   "format": 1,
   "product": "FieldPulse",
-  "release": "1.4.0",
+  "release": "1.5.0",
   "buildVariant": "debug",
   "source": {
-    "commit": "65954eae60e56a9e35b9b21045c4a4abb1620da9",
-    "tree": "b7517bc52c215a0760d2309efecb16806a5cf022",
+    "commit": "78c5fbd4920689fe5670899c000d34c826311df1",
+    "tree": "43862789a96075fe25c199d024e2c13af15c33b4",
     "gitInputsMatchedAtVerification": true,
     "workspaceNote": "Generated screenshots and web verification evidence in media/ changed after this commit. Source, public assets, scripts, mobile installer, native projects, package manifest, lockfile and TypeScript config match the commit.",
-    "publishedCommit": "1b7e72b898ae7ed3d80a5f375326f2e052dc151c"
+    "publishedCommit": "f6d8081a5513302b7eabbf0153889bc9d46bf5ef"
   },
   "built": {
-    "startedUTC": "2026-11-24T23:05:25Z",
-    "completedUTC": "2026-11-24T23:06:05Z",
+    "startedUTC": "2026-11-24T23:39:42Z",
+    "completedUTC": "2026-11-24T23:40:11Z",
     "task": ":app:assembleDebug",
     "finalBuild": "offline incremental following a successful cold compile",
-    "result": "BUILD SUCCESSFUL in 39s",
+    "result": "BUILD SUCCESSFUL in 28s",
     "taskSummary": "76 actionable tasks: 28 executed, 48 up-to-date"
   },
   "apk": {
-    "path": "/workspace/media/fieldpulse-v1.4.0-debug.apk",
+    "path": "/workspace/media/fieldpulse-v1.5.0-debug.apk",
     "generatedPath": "/workspace/fieldpulse/app/android/app/build/outputs/apk/debug/app-debug.apk",
-    "bytes": 7372972,
-    "sha256": "77d0f24fbaa16e691c6bf517f2a9794c120147ea2513495043c90f24e797ba3a",
+    "bytes": 7373944,
+    "sha256": "017e6bb0af4b2248927bcc4902264dff3d81df4d5da21fb785467b208900e0a6",
     "applicationId": "app.fieldpulse.inspector",
-    "versionName": "1.4.0",
-    "versionCode": 1004000,
+    "versionName": "1.5.0",
+    "versionCode": 1005000,
     "minimumAPI": 26,
     "targetAPI": 36,
     "compileAPI": 36,
@@ -56,11 +56,11 @@
       "generate",
       "appCheckToken"
     ],
-    "webCache": "fieldpulse-mk4c29qs3l0n",
+    "webCache": "fieldpulse-1d25272xz0uxr",
     "webPayloadFilesComparedByteForByte": [
       {
         "path": "index.html",
-        "sha256": "f8d232dd53567cf7aa8788007b313b7ae5303f6e0d0371f5b6a65d516d3b54c6"
+        "sha256": "03c3eae9996e2a03c1524f4c10cabfac7b07f69f742a39ab774bde6b2200cfb6"
       },
       {
         "path": "mobile/bridge.js",
@@ -68,7 +68,7 @@
       },
       {
         "path": "sw.js",
-        "sha256": "5df9b897f1a72db1cc9638633ea5db4036c42afef721bb978911a7d6233f66b1"
+        "sha256": "18637082adfd771cc8f705a3c641868b9503bd3b5971cf234452e3ecec663ba6"
       },
       {
         "path": "manifest.webmanifest",
@@ -80,11 +80,11 @@
       },
       {
         "path": "build.json",
-        "sha256": "283b649d2d24bae116e0ea9d0e80b3af3516a38a7f028cb25d68e73390e090f3"
+        "sha256": "f2ef4c6620f2faaa314b68341040744c53e20a7c6747e8e3efc650df2b7803d9"
       },
       {
-        "path": "main-64wswrvc.js",
-        "sha256": "bf22cf210b7278284b156225b41be24a6bef6efacd6f9ae40f6376e4e5f9a50c"
+        "path": "main-3xd25qjg.js",
+        "sha256": "92f36ee3ef7d73d17d213207d2e38d7aeae80c666eabae8181d31b581902bb84"
       },
       {
         "path": "chunk-10txpkz7.js",
@@ -99,14 +99,67 @@
         "sha256": "c7568adfacfe5fab659fb38921aa3f6dc647d0d06ad23b9f3b74ed37bae15da4"
       },
       {
-        "path": "chunk-d02yr6a0.js",
-        "sha256": "1185460135d6411ba4c65d8b5db8ccba46b8f423c3e61c924db6dcb65c6944c7"
+        "path": "chunk-kgeanyjm.js",
+        "sha256": "ca381de133326d3b5de942907b01678a5c9af74d70ab9ac1366ba52521824e1f"
       },
       {
-        "path": "main-y4krxnq0.css",
-        "sha256": "382193c80f9ca700fe6df97fe411af973c8cba1000ba233adf9834379d565081"
+        "path": "main-drpjkayz.css",
+        "sha256": "51729e8d2d1f96d7c674fbddc3a22f49247184a99ef26899e13bd98744be3e61"
       }
     ]
   },
-  "scope": "Verified Android compilation, dex and manifest contents, debug signature, and packaged production web assets. Physical-device offline inference, Play Integrity token acquisition, Firebase Auth/AI/Firestore traffic and iOS compilation require separate verification."
+  "scope": "Verified Android compilation, dex and manifest contents, debug signature, and packaged production web assets. Physical-device offline inference, Play Integrity token acquisition, Firebase Auth/AI/Firestore traffic and iOS compilation require separate verification.",
+  "webVerification": {
+    "source": "78c5fbd4920689fe5670899c000d34c826311df1",
+    "tree": "43862789a96075fe25c199d024e2c13af15c33b4",
+    "unitTests": 46,
+    "unitAssertions": 341,
+    "fieldBrowserTests": 10,
+    "fieldBrowserAssertions": 63,
+    "screenshots": 16,
+    "errors": [],
+    "visualReview": {
+      "mobileScreensReviewed": [
+        "mobile-mechanical.png",
+        "mobile-solar.png",
+        "mobile-parking.png",
+        "mobile-capture.png",
+        "mobile-report.png",
+        "mobile-cost-schedule.png",
+        "mobile-report-stale.png",
+        "mobile-pin-chooser.png"
+      ],
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    "frames": {
+      "desktop": {
+        "samples": 32,
+        "interaction": "synchronous zoom handler and layout, per animation frame",
+        "medianMs": 0.7000000029802322,
+        "p95Ms": 1.699999999254942,
+        "webglDrawCalls": 0,
+        "gpuMs": null,
+        "gpuNote": "SVG rendering has no application GPU timer queries."
+      },
+      "mobile": {
+        "samples": 32,
+        "interaction": "synchronous zoom handler and layout, per animation frame",
+        "medianMs": 0.6999999992549419,
+        "p95Ms": 4,
+        "webglDrawCalls": 0,
+        "gpuMs": null,
+        "gpuNote": "SVG rendering has no application GPU timer queries."
+      }
+    },
+    "pendingBrowser": {
+      "source": "794df05d1aa0dc504211e38860dae1dae35de6aa",
+      "tree": "78f81a652ef0a694ab0777d16c22995e4e7e9cee",
+      "tests": 7,
+      "assertions": 30,
+      "scope": "Retained prior passing suite from this wave. Firebase pending-cache module and suite were unchanged at the final source."
+    }
+  }
 }
