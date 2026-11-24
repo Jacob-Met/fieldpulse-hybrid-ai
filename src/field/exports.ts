@@ -10,15 +10,15 @@ function csvCell(value: unknown) {
   return '"'+text.replace(/"/g,'""')+'"';
 }
 function csv(records: DefectRecord[], plan: SitePlan, report: InspectionReport | null) {
-  const header=['id','number','site','drawing','drawingRevision','recordRevision','sample','createdAt','updatedAt','x','y','title','severity','trade','rawNote',
+  const header=['id','number','site','drawing','revision','sample','createdAt','updatedAt','x','y','title','severity','trade','rawNote',
     'measurement','codeCategory','safetyAction','reasoning','reviewed','source','modelLabel','latencyMs','confidence','photoCount',
-    'photoIds','syncState','failedAttempts','lastError','reportId','reportSource','reportSummary','relatedCorrelations','relatedRemediations','limitations'];
-  const rows=records.map(r=>[r.id,r.number,plan.name,plan.drawingNumber,plan.revision,r.revision,Boolean(r.sample),r.createdAt,r.updatedAt,
+    'photoIds','syncState','failedAttempts','lastError','reportId','reportSource','reportSummary','relatedCorrelations','relatedRemediations','limitations','recordRevision'];
+  const rows=records.map(r=>[r.id,r.number,plan.name,plan.drawingNumber,plan.revision,Boolean(r.sample),r.createdAt,r.updatedAt,
     r.position.x,r.position.y,r.title,r.severity,r.trade,r.rawNote,r.measurement,r.codeCategory,r.safetyAction,r.reasoning,
     r.reviewed,r.source,r.modelLabel,r.latencyMs,r.confidence,r.photoIds.length,r.photoIds.join(' '),r.syncState,r.attempts,r.lastError,
     report?.id,report?.source,report?.summary,report?.correlations.filter(c=>c.defectIds.includes(r.id)).map(c=>c.title+' — '+c.detail).join('\n'),
     report?.remediations.filter(m=>m.defectIds.includes(r.id)).map(m=>m.priority+' · '+m.action+' · estimated '+m.costLow+'–'+m.costHigh).join('\n'),
-    [advisory,...(report?.limitations ?? [])].join('\n')]);
+    [advisory,...(report?.limitations ?? [])].join('\n'),r.revision]);
   return '\uFEFF'+[header,...rows].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
 }
 function printDocument(records: DefectRecord[],plan: SitePlan,report: InspectionReport | null,at: string) {
