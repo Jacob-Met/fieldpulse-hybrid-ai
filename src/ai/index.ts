@@ -1,5 +1,5 @@
 import { cloudSetup } from '../firebase/setup';
-import { ReportInProgress } from '../firebase/coordination';
+import { ReportInProgress, RevisionConflict } from '../firebase/coordination';
 import type { DefectRecord, EscalationResult, SitePlan } from '../types';
 import { demoReport, maxCloudBatch } from './report';
 
@@ -33,7 +33,7 @@ export async function escalateInspection(records: DefectRecord[], plan: SitePlan
     const { cloudReport } = await import('../firebase/cloud');
     return await cloudReport(records, plan);
   } catch (error) {
-    if (error instanceof ReportInProgress) throw error;
+    if (error instanceof ReportInProgress || error instanceof RevisionConflict) throw error;
     // Surface a service error code without including observation text, tokens or model output.
     const code = typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string' &&
       /^[a-zA-Z0-9_/-]{1,90}$/.test(error.code) ? ' (' + error.code + ')' : '';

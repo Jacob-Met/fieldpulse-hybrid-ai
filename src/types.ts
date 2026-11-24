@@ -20,7 +20,7 @@ export interface DefectRecord extends StructuredDefect {
   id: string; number: number; siteId: SiteId; position: Position; rawNote: string; measurement: string;
   photoIds: string[]; createdAt: string; updatedAt: string; syncState: SyncState;
   source: InferenceSource; latencyMs: number; modelLabel: string; reviewed: boolean;
-  sample?: boolean; lastError?: string; attempts: number;
+  sample?: boolean; lastError?: string; attempts: number; revision: number;
 }
 export interface Correlation { title: string; detail: string; defectIds: string[] }
 export interface Remediation { defectIds: string[]; priority: Severity; action: string; trade: Trade; costLow: number; costHigh: number }
@@ -29,7 +29,7 @@ export interface InspectionReport {
   title: string; summary: string; correlations: Correlation[]; remediations: Remediation[];
   limitations: string[]; modelLabel: string;
 }
-export interface CloudReceipt { userId: string; reportId: string; acknowledgedAt: string; defectIds: string[] }
+export interface CloudReceipt { userId: string; reportId: string; acknowledgedAt: string; defectIds: string[]; revisions: Record<string, number> }
 export interface EscalationResult { report: InspectionReport; receipt?: CloudReceipt; message: string }
 export interface Activity { id: string; at: string; text: string; kind: 'capture' | 'sync' | 'system' }
 export interface AppState {
@@ -44,4 +44,6 @@ export interface UIActions {
   onSelect(id: string): void; onFilter(value: Severity | 'all'): void; onTradeFilter(value: Trade | 'all'): void;
   onEscalate(): Promise<void>; onExport(format: ExportFormat): void; onNewCapture(): void;
   onCloseCapture(): void; onMarkReviewed(id: string): Promise<void>; onZoom(direction: 'in' | 'out' | 'fit'): void;
+  onGetPhoto?(id: string): Promise<Blob | null>;
+  onLayer?(layer: 'equipment' | 'services' | 'grid', visible: boolean): void;
 }

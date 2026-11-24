@@ -1,12 +1,12 @@
 import { getApps, initializeApp } from 'firebase/app';
 import { getAuth, signInAnonymously } from 'firebase/auth';
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, InferenceSource, Schema } from 'firebase/ai';
-import { doc, getDoc, getFirestore, runTransaction, writeBatch, type DocumentData, type DocumentReference } from 'firebase/firestore/lite';
+import { doc, getDoc, getFirestore, runTransaction } from 'firebase/firestore/lite';
 import { config } from '../config';
 import { cloudSetup } from './setup';
-import { ReportInProgress, withReportLock } from './coordination';
+import { mayWriteRevision, ReportInProgress, withReportLock } from './coordination';
 import type { DefectRecord, EscalationResult, InspectionReport, SitePlan } from '../types';
-import { cloudEvidence, maxCloudBatch, readReport, reportLimits, snapshotId } from '../ai/report';
+import { cloudEvidence, defectRevision, maxCloudBatch, readReport, reportLimits, snapshotId } from '../ai/report';
 import { severities, trades } from '../ai/triage';
 
 // https://firebase.google.com/docs/app-check/web/recaptcha-provider
@@ -93,6 +93,7 @@ async function submit(records: DefectRecord[], plan: SitePlan, reportId: string,
   const leased = needsServerLock && !saved.exists();
   try {
     const ids = records.map(record => record.id);
+    const revisions = Object.fromEntries(records.map(record => [record.id, defectRevision(record.revision)]));
     let report: InspectionReport;
     if (saved.exists()) {
       const stored = saved.data();
@@ -124,28 +125,24 @@ async function submit(records: DefectRecord[], plan: SitePlan, reportId: string,
       }
       uncommittedReports.set(reportRef.path, report);
     }
-    function addWrites(batch: { set(ref: DocumentReference, data: DocumentData): unknown }) {
-      // Replaying a committed snapshot must not overwrite newer revisions of its defects.
-      if (!saved.exists()) {
-        for (const record of records) batch.set(doc(db, 'users', uid, 'defects', record.id), { ...cloudEvidence(record), reportId });
-      }
-      batch.set(reportRef, report);
-    }
-    // Both Lite operations require a successful remote commit before returning a receipt.
-    if (leased) {
-      await runTransaction(db, async tx => {
+    const entries = records.map(record => ({ ref: doc(db, 'users', uid, 'defects', record.id), data: cloudEvidence(record) }));
+    // A different snapshot or browser can commit a later review during inference. The Lite
+    // transaction compares remote revisions and commits the report atomically with defect writes.
+    await runTransaction(db, async tx => {
+      if (leased) {
         const lease = await tx.get(leaseRef);
         if (!lease.exists() || lease.data().owner !== leaseOwner) throw new ReportInProgress();
-        addWrites(tx);
-        tx.delete(leaseRef);
+      }
+      const existing = await Promise.all(entries.map(entry => tx.get(entry.ref)));
+      entries.forEach((entry, index) => {
+        const remoteRevision = existing[index]!.data()?.revision;
+        if (mayWriteRevision(remoteRevision, entry.data.revision)) tx.set(entry.ref, { ...entry.data, reportId });
       });
-    } else {
-      const batch = writeBatch(db);
-      addWrites(batch);
-      await batch.commit();
-    }
+      tx.set(reportRef, { ...report, revisions });
+      if (leased) tx.delete(leaseRef);
+    });
     uncommittedReports.delete(reportRef.path);
-    return { report, receipt: { userId: uid, reportId, acknowledgedAt: new Date().toISOString(), defectIds: ids },
+    return { report, receipt: { userId: uid, reportId, acknowledgedAt: new Date().toISOString(), defectIds: ids, revisions },
       message: 'Firebase acknowledged the report and ' + ids.length + ' defect record' + (ids.length === 1 ? '.' : 's.') };
   } catch (error) {
     if (leased) {

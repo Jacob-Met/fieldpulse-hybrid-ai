@@ -85,8 +85,14 @@ export function readReport(value: unknown, records: DefectRecord[]) {
   return { title: readText(value.title, 160), summary: readText(value.summary, 2400), correlations, remediations };
 }
 
+export function defectRevision(value: unknown): number {
+  const revision = value ?? 1;
+  if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 1) throw new Error('Invalid defect revision.');
+  return revision;
+}
+
 export function cloudEvidence(record: DefectRecord) {
-  return { id: record.id, number: record.number, siteId: record.siteId, position: record.position,
+  return { id: record.id, revision: defectRevision(record.revision), number: record.number, siteId: record.siteId, position: record.position,
     note: record.rawNote, measurement: record.measurement, photoCount: record.photoIds.length,
     severity: record.severity, trade: record.trade, codeCategory: record.codeCategory.slice(0, 160), title: record.title.slice(0, 120),
     reasoning: record.reasoning.slice(0, 650), safetyAction: record.safetyAction.slice(0, 600), confidence: record.confidence,
@@ -95,7 +101,7 @@ export function cloudEvidence(record: DefectRecord) {
 }
 
 export async function snapshotId(records: DefectRecord[], plan: SitePlan): Promise<string> {
-  const data = { version: 2, siteId: plan.id, drawing: plan.drawingNumber, revision: plan.revision,
+  const data = { version: 3, siteId: plan.id, drawing: plan.drawingNumber, revision: plan.revision,
     records: records.map(cloudEvidence).sort((a, b) => a.id.localeCompare(b.id)) };
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(data)));
   return Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('');
