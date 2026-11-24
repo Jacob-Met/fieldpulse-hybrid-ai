@@ -2,7 +2,7 @@ import type { AppState, ExportFormat, SiteId, UIActions } from '../types';
 import { icon } from './icons';
 import { createPhotoGallery } from './photos';
 import { layout } from './layout';
-import { esc, pad, registerRow, detail, reportBody } from './records';
+import { esc, pad, registerRow, detail, reportBody, selectionChooser } from './records';
 import './styles.css';
 
 const siteNames: Record<SiteId, string> = { mechanical: 'Mechanical room', solar: 'Rooftop solar array', parking: 'Parking deck' };
@@ -44,8 +44,15 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
   const txt = (selector: string, value: string) => { const node = el(selector); if (node.textContent !== value) node.textContent = value; };
   const navState = () => root.querySelectorAll<HTMLElement>('[data-section]').forEach(link => link.setAttribute('aria-current', link.dataset.section === section ? 'page' : 'false'));
   const goSection = (id: string) => {
-    section = id; navState(); el('#' + id).focus({ preventScroll: true });
+    section = id === 'drawing' ? 'workspace' : id; navState(); el('#' + id).focus({ preventScroll: true });
     el('#' + id).scrollIntoView({ block: 'start' });
+  };
+  const revealSelection = () => {
+    const chooser = root.querySelector<HTMLElement>('#pin-chooser');
+    if (chooser) {
+      chooser.focus({ preventScroll: true });
+      chooser.scrollIntoView({ block: 'start' });
+    }
   };
   const click = (event: MouseEvent) => {
     const button = (event.target as Element).closest<HTMLButtonElement>('button');
@@ -125,7 +132,12 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
     txt('#record-count', pad(filtered.length)); severity.value = next.filter; trade.value = next.tradeFilter;
     html('#records', filtered.length ? filtered.map(item => registerRow(item, next.selectedId)).join('') : '<div class="empty"><b>No matching defects</b><p>Log an observation or change the filters.</p></div>');
     txt('#list-foot', `${filtered.length} of ${all.length} defects on this drawing`);
-    html('#selected-detail', selected ? detail(selected) : '<div class="panel-kicker"><i></i> Record detail</div><h2>Selected defect</h2><p>Select a numbered pin or register entry to inspect the observation and its triage.</p>');
+    const nearby = filtered.filter(record => next.selectionIds.includes(record.id)).sort((a,b) => a.number-b.number || a.id.localeCompare(b.id));
+    const chooser = nearby.length > 1 ? selectionChooser(nearby) : '';
+    const returnToDrawing = `<button type="button" class="secondary return-drawing" data-section="drawing">${icon('plan')}Return to drawing</button>`;
+    let panel = chooser;
+    if (selected) panel += detail(selected);
+    html('#selected-detail', panel ? panel + returnToDrawing : '<div class="panel-kicker"><i></i> Record detail</div><h2>Selected defect</h2><p>Select a numbered pin or register entry to inspect the observation and its triage.</p>');
     gallery.render(root.querySelector('[data-evidence]'), selected?.photoIds ?? []);
     html('#report-body', reportBody(next.report, all));
     html('#activity', next.activity.slice(0, 4).map(item => `<li><time>${esc(new Date(item.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))}</time><span>${esc(item.text)}</span></li>`).join('') || '<li>No activity yet.</li>');
@@ -139,5 +151,5 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
     if (next.captureOpen && !dialog.open) { previousFocus = document.activeElement as HTMLElement; dialog.showModal(); note.focus({ preventScroll: true }); }
     if (!next.captureOpen && dialog.open) { dialog.close(); (previousFocus?.isConnected ? previousFocus : newDefect)?.focus({ preventScroll: true }); }
   }
-  return { blueprint, render, destroy() { gallery.destroy(); root.removeEventListener('click', click); root.removeEventListener('change', change); note.removeEventListener('input', input); form.removeEventListener('submit', submit); dialog.removeEventListener('cancel', cancel); dialog.close(); root.replaceChildren(); } };
+  return { blueprint, render, revealSelection, destroy() { gallery.destroy(); root.removeEventListener('click', click); root.removeEventListener('change', change); note.removeEventListener('input', input); form.removeEventListener('submit', submit); dialog.removeEventListener('cancel', cancel); dialog.close(); root.replaceChildren(); } };
 }

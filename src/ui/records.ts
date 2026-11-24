@@ -6,7 +6,11 @@ export const pad = (n: number) => String(n).padStart(2, '0');
 const titleCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const stages = { LOCAL_ONLY: 'Local only', QUEUED_CLOUD: 'Queued for cloud', SYNCED_FIRESTORE: 'Synced to Firestore' };
 const amount = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
-const mark = (severity: Severity) => `<span class="tag severity-${severity}"><i></i>${esc(severity)}</span>`;
+const mark = (severity: Severity) => `<span class="tag severity-${esc(severity)}"><i></i>${esc(severity)}</span>`;
+export function selectionChooser(records: DefectRecord[]) {
+  const choices = records.map(record => `<li><button type="button" class="pin-choice" data-source-id="${esc(record.id)}"><span class="record-top"><b>FP-${esc(String(record.number).padStart(3,'0'))}</b>${mark(record.severity)}</span><strong>${esc(record.title)}</strong></button></li>`).join('');
+  return `<section id="pin-chooser" tabindex="-1" aria-labelledby="chooser-title"><h2 id="chooser-title">Observations near this point</h2><ol class="pin-choices">${choices}</ol></section>`;
+}
 export function registerRow(record: DefectRecord, selectedId: string | null) {
   return `<button class="record-row" data-defect-id="${esc(record.id)}" aria-pressed="${record.id === selectedId}"><span class="record-top"><b>FP-${String(record.number).padStart(3,'0')}</b>${mark(record.severity)}</span><strong>${esc(record.title)}</strong><span class="record-sub">${esc(titleCase(record.trade))}<span aria-hidden="true">·</span>${record.sample ? 'Sample' : esc(stages[record.syncState])}${record.reviewed ? '<span aria-label="Reviewed">✓</span>' : ''}</span></button>`;
 }
