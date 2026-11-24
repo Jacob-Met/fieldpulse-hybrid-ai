@@ -60,10 +60,15 @@ export function serializeRecords(format: ExportFormat, records: DefectRecord[], 
 export function exportRecords(format: ExportFormat, records: DefectRecord[], plan: SitePlan, report: InspectionReport | null): void {
   const at=new Date().toISOString();
   const mime={csv:'text/csv;charset=utf-8',json:'application/json',html:'text/html;charset=utf-8'}[format];
-  const url=URL.createObjectURL(new Blob([serializeRecords(format,records,plan,report,at)],{type:mime}));
+  const blob=new Blob([serializeRecords(format,records,plan,report,at)],{type:mime});
+  downloadBlob(blob,'FieldPulse-'+plan.drawingNumber+'-'+at.slice(0,10)+'.'+format);
+}
+
+export function downloadBlob(blob:Blob,filename:string) {
+  const url=URL.createObjectURL(blob);
   const link=document.createElement('a');
   link.href=url;
-  link.download='FieldPulse-'+plan.drawingNumber+'-'+at.slice(0,10)+'.'+format;
+  link.download=filename;
   document.body.append(link);
   link.click();
   link.remove();
