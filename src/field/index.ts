@@ -2,3 +2,4 @@ export { createFieldStore, type FieldStore } from './store';
 export { createPinboard, type Pinboard } from './pinboard';
 export { sitePlans, type DrawingLayer } from './plans';
 export { exportRecords } from './exports';
+export { exportEvidenceBundle } from './evidence';

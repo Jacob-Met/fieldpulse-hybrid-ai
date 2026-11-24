@@ -265,3 +265,34 @@ test('a delayed adapter receipt leaves a newer human review queued, including le
     reviewUpdated:'QUEUED_CLOUD',once:2,replay:'QUEUED_CLOUD',latest:'SYNCED_FIRESTORE'});
   await page.close();
 });
+
+test('evidence ZIP downloads offline with the original attachment read from reopened IndexedDB',async () => {
+  const page=await freshPage();
+  await page.context().setOffline(true);
+  const download=page.waitForEvent('download');
+  await page.evaluate(async () => {
+    let store=await window.field.createFieldStore();
+    const sample=(await store.getRecords()).find(r=>r.siteId==='mechanical')!;
+    const photo=new File([new Uint8Array([0,255,128,37,9])],'valve-bracket.png',{type:'image/png'});
+    await store.saveCapture({siteId:sample.siteId,position:sample.position,note:'Seal inspection',measurement:'2 mm',photos:[photo]},
+      {data:sample,source:'rules',latencyMs:1,modelLabel:'Test fixture'});
+    store.close();
+    store=await window.field.createFieldStore();
+    await window.field.exportEvidenceBundle(await store.getRecords(),window.field.sitePlans[0]!,null,id=>store.getPhoto(id));
+    store.close();
+  });
+  const file=await download;
+  expect(file.suggestedFilename()).toMatch(/^FieldPulse-M-101-\d{4}-\d{2}-\d{2}-evidence\.zip$/);
+  const path=await file.path();
+  expect(path).toBeTruthy();
+  const buffer=await Bun.file(path!).arrayBuffer();
+  expect(new DataView(buffer).getUint32(0,true)).toBe(0x04034b50);
+  const unzip=Bun.which('unzip');
+  if (unzip) {
+    expect(Bun.spawnSync([unzip,'-t',path!]).exitCode).toBe(0);
+    const manifest=JSON.parse(Bun.spawnSync([unzip,'-p',path!,'manifest.json']).stdout.toString());
+    expect(manifest.attachments[0].originalName).toBe('valve-bracket.png');
+    expect([...Bun.spawnSync([unzip,'-p',path!,manifest.attachments[0].path]).stdout]).toEqual([0,255,128,37,9]);
+  }
+  await page.close();
+});
