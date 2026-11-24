@@ -8,6 +8,14 @@
       try { return (await invoke('availability')).status === 'available' ? 'available' : 'unavailable'; }
       catch { return 'unavailable'; }
     },
+    async appCheckToken() {
+      const result = await invoke('appCheckToken');
+      if (typeof result?.token !== 'string' || !result.token.trim() ||
+          !Number.isSafeInteger(result.expireTimeMillis) || result.expireTimeMillis <= Date.now()) {
+        throw new Error('Native App Check returned an invalid or expired token.');
+      }
+      return { token: result.token, expireTimeMillis: result.expireTimeMillis };
+    },
     async generate(prompt) {
       if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 24000) throw new Error('Invalid inference prompt.');
       const response = await invoke('generate', {prompt});
