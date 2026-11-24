@@ -60,7 +60,8 @@ test('capture commits photo + ledger, survives reopen, and rejected transactions
       const tx=db.transaction('metadata','readwrite');tx.objectStore('metadata').put(a.number-1,'last-record-number');
       tx.oncomplete=()=>res();tx.onabort=()=>rej(tx.error);
     });
-    const rejected=await store.saveCapture(input,inference).then(()=>false,()=>true);
+    const failedId=crypto.randomUUID();
+    const rejected=await store.saveCapture(input,inference,failedId).then(()=>false,()=>true);
     const counts=await new Promise<number>((res,rej)=>{
       const query=db.transaction('photos').objectStore('photos').count();query.onsuccess=()=>res(query.result);query.onerror=()=>rej(query.error);
     });
@@ -72,11 +73,17 @@ test('capture commits photo + ledger, survives reopen, and rejected transactions
     const exceedsLimit=(photos:File[], reason:string)=>store.saveCapture({...input,photos},inference).then(()=>false,error=>String(error).includes(reason));
     const perImage=await exceedsLimit([large],'10 MiB');
     const aggregate=await exceedsLimit([image,image,image],'24 MiB');
+    await new Promise<void>((res,rej)=>{
+      const tx=db.transaction('metadata','readwrite');
+      tx.objectStore('metadata').put(Math.max(a.number,b.number),'last-record-number');
+      tx.oncomplete=()=>res();tx.onabort=()=>rej(tx.error);
+    });
+    const retry=await store.saveCapture(input,inference,failedId);
     db.close();store.close();
-    return {samples:initial.length,allSample:initial.every(r=>r.sample),photo:await recovered?.text(),increment:b.number-a.number,
+    return {retrySameId:retry.id===failedId && retry.number===10,samples:initial.length,allSample:initial.every(r=>r.sample),photo:await recovered?.text(),increment:b.number-a.number,
       rejected,tooMany,perImage,aggregate,counts,records:records.length,firstState:a.syncState};
   });
-  expect(result).toEqual({samples:7,allSample:true,photo:'photo evidence',increment:1,rejected:true,tooMany:true,perImage:true,aggregate:true,counts:2,records:9,firstState:'LOCAL_ONLY'});
+  expect(result).toEqual({retrySameId:true,samples:7,allSample:true,photo:'photo evidence',increment:1,rejected:true,tooMany:true,perImage:true,aggregate:true,counts:2,records:9,firstState:'LOCAL_ONLY'});
   await page.close();
 });
 
@@ -294,5 +301,54 @@ test('evidence ZIP downloads offline with the original attachment read from reop
     expect(manifest.attachments[0].originalName).toBe('valve-bracket.png');
     expect([...Bun.spawnSync([unzip,'-p',path!,manifest.attachments[0].path]).stdout]).toEqual([0,255,128,37,9]);
   }
+  await page.close();
+});
+
+test('same draft UUID across connections replays its first capture and rejects changed evidence',async () => {
+  const page=await freshPage();
+  const result=await page.evaluate(async () => {
+    const first=await window.field.createFieldStore();
+    const second=await window.field.createFieldStore();
+    const seed=(await first.getRecords())[0]!;
+    const id=crypto.randomUUID();
+    const size=300_000;
+    const image=(last:number,name='bearing.jpg',type='image/jpeg')=>{
+      const bytes=new Uint8Array(size);
+      bytes[size-1]=last;
+      return new File([bytes],name,{type,lastModified:1});
+    };
+    const evidence=[image(17),image(23,'guard.png','image/png')];
+    const draft:CaptureInput={siteId:'mechanical',position:{x:.321,y:.456},note:'Original observation',measurement:'3 mm',photos:evidence};
+    const inference:InferenceResult={data:seed,source:'rules',latencyMs:2,modelLabel:'First model'};
+    const retries=await Promise.all(Array.from({length:8},(_,i)=>
+      (i%2 ? first : second).saveCapture(draft,inference,i%2 ? id : id.toUpperCase())));
+    const stable=retries.every(record=>JSON.stringify(record)===JSON.stringify(retries[0]));
+    const original=retries[0]!;
+    await second.markReviewed(id);
+    const changedInference={...inference,modelLabel:'Retry model',data:{...seed,title:'Alternative classification'}};
+    const resumed=await first.saveCapture({...draft,photos:[image(17),image(23,'guard.png','image/png')]},changedInference,id);
+    const variants:CaptureInput[]=[
+      {...draft,note:'Edited'},{...draft,measurement:'4 mm'},{...draft,siteId:'solar'},{...draft,position:{x:.322,y:.456}},
+      {...draft,sample:true},{...draft,photos:evidence.slice(1)},{...draft,photos:[...evidence].reverse()},
+      {...draft,photos:[image(17,'renamed.jpg'),evidence[1]!]},{...draft,photos:[image(17,'bearing.jpg','image/png'),evidence[1]!]},
+      {...draft,photos:[image(18),evidence[1]!]},{...draft,photos:[evidence[0]!,image(24,'guard.png','image/png')]},
+    ];
+    const conflicts=await Promise.all(variants.map(v=>first.saveCapture(v,changedInference,id).then(()=>false,error=>String(error).includes('different field evidence'))));
+    const invalid=await second.saveCapture(draft,inference,'invalid').then(()=>false,error=>String(error).includes('UUID'));
+    const extra=await second.saveCapture({...draft,photos:[]},inference);
+    const db=await new Promise<IDBDatabase>((resolve,reject)=>{
+      const r=indexedDB.open('fieldpulse-field-log');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);
+    });
+    const count=await new Promise<number>((resolve,reject)=>{
+      const r=db.transaction('photos').objectStore('photos').count();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);
+    });
+    const originalBytes=new Uint8Array(await (await first.getPhoto(original.photoIds[0]!))!.arrayBuffer());
+    const total=(await first.getRecords()).length;
+    db.close();first.close();second.close();
+    return {stable,idMatches:original.id===id,replayed:resumed.modelLabel,reviewed:resumed.reviewed,revision:resumed.revision,
+      allConflicts:conflicts.every(Boolean),invalid,number:original.number,next:extra.number,count,total,lastByte:originalBytes[size-1]};
+  });
+  expect(result).toEqual({stable:true,idMatches:true,replayed:'First model',reviewed:true,revision:2,
+    allConflicts:true,invalid:true,number:8,next:9,count:2,total:9,lastByte:17});
   await page.close();
 });
