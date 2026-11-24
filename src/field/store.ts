@@ -1,0 +1,166 @@
+import type { CaptureInput, CloudReceipt, DefectRecord, InferenceResult, InspectionReport, SiteId } from '../types';
+import { sampleRecords } from './samples';
+
+export interface FieldStore {
+  getRecords(): Promise<DefectRecord[]>;
+  saveCapture(input: CaptureInput, inference: InferenceResult): Promise<DefectRecord>;
+  queue(ids: string[]): Promise<void>;
+  markSynced(receipt: CloudReceipt): Promise<void>;
+  recordFailure(ids: string[], message: string): Promise<void>;
+  markReviewed(id: string): Promise<void>;
+  getPhoto(id: string): Promise<Blob | null>;
+  saveReport(report: InspectionReport): Promise<void>;
+  getLatestReport(siteId: SiteId): Promise<InspectionReport | null>;
+  close(): void;
+}
+
+const database = 'fieldpulse-field-log';
+const recordTable = 'records';
+const reportTable = 'reports';
+const photoTable = 'photos';
+const metadata = 'metadata';
+const counter = 'last-record-number';
+const timestamp = () => new Date().toISOString();
+
+function openDatabase(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(database, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      const records = db.createObjectStore(recordTable, { keyPath: 'id' });
+      records.createIndex('number', 'number', { unique: true });
+      const reports = db.createObjectStore(reportTable, { keyPath: 'id' });
+      reports.createIndex('siteDate', ['siteId', 'createdAt']);
+      db.createObjectStore(photoTable);
+      const meta = db.createObjectStore(metadata);
+      const samples = sampleRecords();
+      for (const sample of samples) records.add(sample);
+      meta.add(samples.length, counter);
+    };
+    request.onsuccess = () => {
+      request.result.onversionchange = () => request.result.close();
+      resolve(request.result);
+    };
+    request.onerror = () => reject(request.error);
+  });
+}
+
+// The request result can be available before the transaction is durable. Resolve only on complete.
+function transact<T>(db: IDBDatabase, stores: string[], mode: IDBTransactionMode,
+  work: (tx: IDBTransaction, set: (value: T) => void, fail: (message: string) => void) => void): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(stores, mode, { durability: mode === 'readwrite' ? 'strict' : 'default' });
+    let result: T;
+    let reason: Error | undefined;
+    tx.oncomplete = () => resolve(result);
+    tx.onabort = () => reject(reason ?? tx.error ?? new Error('Field storage transaction was interrupted.'));
+    const fail = (message: string) => { reason = new Error(message); tx.abort(); };
+    try { work(tx, (value) => { result = value; }, fail); }
+    catch (error) { fail(error instanceof Error ? error.message : 'Field storage failed.'); }
+  });
+}
+
+type Edit = (record: DefectRecord) => boolean;
+function edit(tx: IDBTransaction, ids: string[], change: Edit, fail: (message: string) => void) {
+  const records = tx.objectStore(recordTable);
+  for (const id of new Set(ids)) {
+    const lookup = records.get(id);
+    lookup.onsuccess = () => {
+      const record = lookup.result as DefectRecord | undefined;
+      if (!record) { fail('Field record no longer exists.'); return; }
+      try {
+        if (change(record)) {
+          record.updatedAt = timestamp();
+          records.put(record);
+        }
+      } catch (error) { fail(error instanceof Error ? error.message : 'Could not update the field record.'); }
+    };
+  }
+}
+
+export async function createFieldStore(): Promise<FieldStore> {
+  const db = await openDatabase();
+  return {
+    getRecords: () => transact(db, [recordTable], 'readonly', (tx, set) => {
+      const query = tx.objectStore(recordTable).index('number').getAll();
+      query.onsuccess = () => set(query.result.reverse());
+    }),
+    async saveCapture(input: CaptureInput, inference: InferenceResult) {
+      const { x, y } = input.position;
+      if (![x, y].every(n => Number.isFinite(n) && n >= 0 && n <= 1)) throw new Error('Place the pin inside the drawing.');
+      if (!input.note.trim()) throw new Error('Enter an observation before saving.');
+      if (input.photos.length > 4 || input.photos.some(photo => photo.size > 10 * 1024 * 1024)) throw new Error('Attach up to four images, each no larger than 10 MiB.');
+      if (input.photos.reduce((bytes, photo) => bytes + photo.size, 0) > 24 * 1024 * 1024) throw new Error('Combined photo size must be at most 24 MiB.');
+      const id = crypto.randomUUID();
+      const createdAt = timestamp();
+      const photoIds = input.photos.map((_, i) => id + '/photo-' + (i + 1));
+      return transact<DefectRecord>(db, [recordTable, photoTable, metadata], 'readwrite', (tx, set) => {
+        input.photos.forEach((file, i) => tx.objectStore(photoTable).add(file, photoIds[i]!));
+        const meta = tx.objectStore(metadata);
+        const previous = meta.get(counter);
+        previous.onsuccess = () => {
+          const number = Number(previous.result ?? 0) + 1;
+          const record: DefectRecord = {
+            ...inference.data, id, number, siteId: input.siteId, rawNote: input.note, measurement: input.measurement,
+            position: { x, y }, photoIds, createdAt, updatedAt: createdAt, source: inference.source,
+            modelLabel: inference.modelLabel, latencyMs: inference.latencyMs, reviewed: false,
+            syncState: 'LOCAL_ONLY', attempts: 0, sample: input.sample === true,
+          };
+          tx.objectStore(recordTable).add(record);
+          meta.put(number, counter);
+          set(record);
+        };
+      });
+    },
+    queue: ids => transact(db, [recordTable], 'readwrite', (tx, _set, fail) => {
+      edit(tx, ids, record => {
+        if (record.syncState !== 'LOCAL_ONLY') return false;
+        record.syncState = 'QUEUED_CLOUD';
+        return true;
+      }, fail);
+    }),
+    markSynced: receipt => transact(db, [recordTable, reportTable], 'readwrite', (tx, _set, fail) => {
+      if (!receipt.userId.trim() || !receipt.reportId.trim() || !Number.isFinite(Date.parse(receipt.acknowledgedAt)) || !receipt.defectIds.length) {
+        fail('A complete Firestore acknowledgment is required.'); return;
+      }
+      const lookup = tx.objectStore(reportTable).get(receipt.reportId);
+      lookup.onsuccess = () => {
+        const report: InspectionReport | undefined = lookup.result;
+        if (report?.source !== 'firebase-cloud') { fail('Cloud report acknowledgment does not match a stored Firebase report.'); return; }
+        edit(tx, receipt.defectIds, record => {
+          if (record.siteId !== report.siteId || record.syncState === 'LOCAL_ONLY') throw new Error('Receipt does not match the queued records.');
+          if (record.syncState === 'SYNCED_FIRESTORE') return false;
+          record.syncState = 'SYNCED_FIRESTORE';
+          delete record.lastError;
+          return true;
+        }, fail);
+      };
+    }),
+    recordFailure: (ids, message) => transact(db, [recordTable], 'readwrite', (tx, _set, fail) => {
+      edit(tx, ids, record => {
+        if (record.syncState !== 'QUEUED_CLOUD') return false;
+        record.lastError = message.slice(0, 500);
+        record.attempts++;
+        return true;
+      }, fail);
+    }),
+    markReviewed: id => transact(db, [recordTable], 'readwrite', (tx, _set, fail) => {
+      edit(tx, [id], record => {
+        if (record.reviewed) return false;
+        record.reviewed = true;
+        return true;
+      }, fail);
+    }),
+    getPhoto: id => transact(db, [photoTable], 'readonly', (tx, set) => {
+      const query = tx.objectStore(photoTable).get(id);
+      query.onsuccess = () => set(query.result ?? null);
+    }),
+    saveReport: report => transact(db, [reportTable], 'readwrite', tx => { tx.objectStore(reportTable).put(report); }),
+    getLatestReport: siteId => transact(db, [reportTable], 'readonly', (tx, set) => {
+      const range = IDBKeyRange.bound([siteId, ''], [siteId, '\uffff']);
+      const query = tx.objectStore(reportTable).index('siteDate').openCursor(range, 'prev');
+      query.onsuccess = () => set(query.result?.value ?? null);
+    }),
+    close: () => db.close(),
+  };
+}
