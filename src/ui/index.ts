@@ -6,9 +6,10 @@ import { esc, pad, registerRow, detail, reportBody } from './records';
 import './styles.css';
 
 const siteNames: Record<SiteId, string> = { mechanical: 'Mechanical room', solar: 'Rooftop solar array', parking: 'Parking deck' };
-export function createUI(root: HTMLElement, actions: UIActions & { onGetPhoto?(id: string): Promise<Blob | null> }) {
+export function createUI(root: HTMLElement, actions: UIActions & { onGetPhoto?(id: string): Promise<Blob | null>; onLayer?(layer: 'equipment' | 'services' | 'grid', visible: boolean): void }) {
   root.innerHTML = layout;
   const el = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
+  el<HTMLDetailsElement>('.map-layers').hidden = !actions.onLayer;
   const gallery = createPhotoGallery(root, actions.onGetPhoto);
   const blueprint = el('#blueprint');
   const dialog = el<HTMLDialogElement>('#capture-dialog');
@@ -59,6 +60,7 @@ export function createUI(root: HTMLElement, actions: UIActions & { onGetPhoto?(i
     if (d.close !== undefined) actions.onCloseCapture();
   };
   const change = (event: Event) => {
+    if (event.target instanceof HTMLInputElement && event.target.dataset.layer) actions.onLayer?.(event.target.dataset.layer as 'equipment' | 'services' | 'grid', event.target.checked);
     if (event.target === severity) actions.onFilter(severity.value as AppState['filter']);
     if (event.target === trade) actions.onTradeFilter(trade.value as AppState['tradeFilter']);
     if (event.target === mobileSite) actions.onSite(mobileSite.value as SiteId);
@@ -96,6 +98,7 @@ export function createUI(root: HTMLElement, actions: UIActions & { onGetPhoto?(i
     txt('#connection', next.deadZone ? 'Dead zone active' : next.online ? 'Network online' : 'Network offline');
     el('#connection').classList.toggle('offline', offline);
     txt('#route-label', next.routeLabel || (next.cloudReady ? 'Firebase configured' : 'Local hybrid demo'));
+    txt('#mobile-route', next.cloudReady ? 'Firebase configured' : 'Local hybrid demo');
     txt('#store-label', next.storageReady ? 'Local storage ready' : 'Local storage unavailable');
     html('#site-list', next.sites.map(site => `<button class="site-link" data-site="${site.id}" aria-pressed="${site.id === next.siteId}">${icon(site.id)}<span>${esc(siteNames[site.id])}<small>${esc(site.drawingNumber)}</small></span></button>`).join(''));
     html('#mobile-site', next.sites.map(site => `<option value="${site.id}">${esc(siteNames[site.id])} · ${esc(site.drawingNumber)}</option>`).join(''));
