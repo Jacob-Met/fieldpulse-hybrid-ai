@@ -101,6 +101,17 @@ async function inspectControls(page, mode) {
     const bounds = await page.locator('.sheet').boundingBox();
     assert.ok(bounds && bounds.y + bounds.height <= 1080, 'The full desktop drawing sheet must be visible');
   }
+  if (mode === 'mobile') {
+    const targets = page.locator('[data-testid="dead-zone"], [data-testid="new-defect"], .map-layers summary, .zoom-controls button');
+    const sizes = await targets.evaluateAll(nodes => nodes.map(node => {
+      const {width,height} = node.getBoundingClientRect();
+      return {name:node.getAttribute('aria-label') || node.textContent.trim(),width,height};
+    }));
+    assert.equal(sizes.length,6);
+    for (const {name,width,height} of sizes) {
+      assert.ok(width >= 44 && height >= 44, name + ' target is ' + width + ' × ' + height);
+    }
+  }
   const trigger = page.getByTestId('new-defect');
   await trigger.focus(); await page.keyboard.press('Enter');
   assert.ok(await page.getByTestId('capture-note').evaluate(node => node === document.activeElement));
