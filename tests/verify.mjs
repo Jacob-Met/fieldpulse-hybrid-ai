@@ -10,7 +10,7 @@ const root = resolve(import.meta.dirname, '..');
 const media = resolve(process.env.FP_VERIFY_MEDIA || join(root, 'media'));
 await mkdir(media, { recursive: true });
 const sizes = { desktop: {width:1920,height:1080}, mobile: {width:390,height:844} };
-const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+c2XkAAAAASUVORK5CYII=', 'base64');
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAIAAADZF8uwAAAAKUlEQVQY02N8udKJgRBgIqiCgYGBBULZ9PzAKn2khINYk4a3IkaqhTgA5oUGwUFOCiUAAAAASUVORK5CYII=', 'base64');
 const hash = createHash('sha256').update(png).digest('hex');
 let server;
 let browser;
