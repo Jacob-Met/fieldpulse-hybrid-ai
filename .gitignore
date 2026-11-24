@@ -1,6 +1,7 @@
 node_modules/
 node_modules
 tests/.qa/
+media/verify-failure-*
 dist/
 tmp/
 *.py

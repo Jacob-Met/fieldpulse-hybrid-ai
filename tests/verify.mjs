@@ -262,7 +262,24 @@ try {
   const args=[...new Set([...(packaged?.args ?? []),'--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required'])];
   browser=await chromium.launch({executablePath,headless:true,args});
   evidence.browser=browser.version();
-  for(const [mode,viewport] of Object.entries(sizes)) await runWorkflow(browser,url,mode,viewport);
+  for(const [mode,viewport] of Object.entries(sizes)) {
+    try { await runWorkflow(browser,url,mode,viewport); }
+    catch(error) {
+      const page=browser.contexts().flatMap(context=>context.pages()).at(-1);
+      if(page) {
+        const checks=await Promise.allSettled([
+          page.screenshot({path:join(media,'verify-failure-'+mode+'.png'),timeout:5000}),
+          page.evaluate(()=>({online:navigator.onLine,notice:document.querySelector('#notice')?.textContent,
+            mode:document.querySelector('[data-testid="dead-zone"]')?.getAttribute('aria-pressed'),
+            escalateDisabled:document.querySelector('[data-testid="escalate"]')?.disabled,
+            report:document.querySelector('#report-body')?.textContent,body:document.body.innerText.slice(-10000)}))
+        ]);
+        const state=checks[1].status==='fulfilled'?checks[1].value:{captureFailure:String(checks[1].reason)};
+        await writeFile(join(media,'verify-failure-'+mode+'.json'),JSON.stringify({error:String(error),issues,state},null,2)+'\n');
+      }
+      throw error;
+    }
+  }
   assert.deepEqual(issues,[]);
   await writeFile(join(media,'verification.json'),JSON.stringify(evidence,null,2)+'\n');
   console.log(JSON.stringify(evidence,null,2));
