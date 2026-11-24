@@ -38,7 +38,7 @@ test('each training site has unique numbered fixtures placed within the drawing'
   }
 });
 
-test('printed report identifies its source and compares the snapshot against the exported site ledger',()=>{
+test('print and CSV exports identify evidence coverage for the exported site ledger',()=>{
   const plan=sitePlans[0]!;
   const site=sampleRecords().filter(r=>r.siteId===plan.id);
   const report=demoReport(site,plan);
@@ -62,4 +62,12 @@ test('printed report identifies its source and compares the snapshot against the
   expect(unknown).toContain('lacks a verifiable record');
   expect(unknown).not.toContain('data-coverage="current"');
   expect(html(site,{...report,evidenceRevisions:{}})).toContain('data-coverage="unknown"');
+  const csv=serializeRecords('csv',changed,plan,report);
+  expect(csv.split('\r\n')[0]).toEndWith('"recordRevision","reportSnapshotStatus","reportedRecordRevision","recordInReport"');
+  expect(csv).toContain('"2","stale","1","true"\r\n');
+  expect(csv).toContain('"1","stale","","false"\r\n');
+  expect(serializeRecords('csv',site,plan,report)).toContain('"1","current","1","true"\r\n');
+  expect(serializeRecords('csv',site,plan,legacy)).toContain('"1","unknown","",""\r\n');
+  expect(serializeRecords('csv',site,plan,{...report,evidenceRevisions:{[site[0]!.id]:7}})).toContain('"1","unknown","",""\r\n');
+  expect(serializeRecords('csv',site,plan,null)).toContain('"1","","",""\r\n');
 });
