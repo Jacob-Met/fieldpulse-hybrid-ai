@@ -64,13 +64,38 @@ test('print and CSV exports identify evidence coverage for the exported site led
   expect(html(site,{...report,evidenceRevisions:{}})).toContain('data-coverage="unknown"');
   const asOf='2026-05-01T13:24:15.010Z';
   const csv=serializeRecords('csv',changed,plan,report,asOf);
-  expect(csv.split('\r\n')[0]).toEndWith('"recordRevision","reportSnapshotStatus","reportedRecordRevision","recordInReport","snapshotAsOf"');
-  expect(csv).toContain('"2","stale","1","true","'+asOf+'"\r\n');
-  expect(csv).toContain('"1","stale","","false","'+asOf+'"\r\n');
-  expect(serializeRecords('csv',site,plan,report,asOf)).toContain('"1","current","1","true","'+asOf+'"\r\n');
-  expect(serializeRecords('csv',site,plan,legacy,asOf)).toContain('"1","unknown","","","'+asOf+'"\r\n');
-  expect(serializeRecords('csv',site,plan,{...report,evidenceRevisions:{[site[0]!.id]:7}},asOf)).toContain('"1","unknown","","","'+asOf+'"\r\n');
-  expect(serializeRecords('csv',site,plan,null,asOf)).toContain('"1","","","","'+asOf+'"\r\n');
+  expect(csv.split('\r\n')[0]).toContain('"recordRevision","reportSnapshotStatus","reportedRecordRevision","recordInReport","snapshotAsOf"');
+  expect(csv).toContain('"2","stale","1","true","'+asOf+'",');
+  expect(csv).toContain('"1","stale","","false","'+asOf+'",');
+  expect(serializeRecords('csv',site,plan,report,asOf)).toContain('"1","current","1","true","'+asOf+'",');
+  expect(serializeRecords('csv',site,plan,legacy,asOf)).toContain('"1","unknown","","","'+asOf+'",');
+  expect(serializeRecords('csv',site,plan,{...report,evidenceRevisions:{[site[0]!.id]:7}},asOf)).toContain('"1","unknown","","","'+asOf+'",');
+  expect(serializeRecords('csv',site,plan,null,asOf)).toContain('"1","","","","'+asOf+'",');
   expect(JSON.parse(serializeRecords('json',site,plan,report,asOf)).snapshotAsOf).toBe(asOf);
   expect(serializeRecords('html',site,plan,report,asOf)).toContain('<dt>Ledger snapshot as of</dt><dd>'+asOf+'</dd>');
+});
+
+test('human correction exports preserve the original suggestion and ordered reasons with their revisions',()=>{
+  const plan=sitePlans[0]!;
+  const record=sampleRecords()[0]!;
+  const original={severity:record.severity,trade:record.trade,codeCategory:'Specific original category',safetyAction:'Initial model recommendation'};
+  const first={correctionId:'497ba982-1cc9-4fb2-869f-326163594fb1',expectedRevision:1,severity:'high' as const,trade:'structural' as const,
+    codeCategory:'Structural review',safetyAction:'Restrict access',reason:'Inspected the bracket',appliedAt:'2026-11-24T12:01:00.000Z'};
+  const second={...first,correctionId:'a615537b-0ab8-40ca-8868-91b38bbe852a',expectedRevision:2,severity:'critical' as const,
+    reason:'Observed <movement> & deformation',appliedAt:'2026-11-24T12:09:00.000Z'};
+  const corrected={...record,severity:second.severity,trade:second.trade,codeCategory:second.codeCategory,safetyAction:second.safetyAction,
+    revision:3,reviewed:true,triageReview:{original,changes:[first,second]}};
+  const printed=serializeRecords('html',[corrected],plan,null);
+  expect(printed).toContain('Current human triage');
+  expect(printed).toContain('Original suggested triage');
+  expect(printed).toContain('Initial model recommendation');
+  expect(printed).toContain('Inference reasoning');
+  expect(printed).toContain('Inference confidence');
+  expect(printed.indexOf('Revision 2</strong>')).toBeLessThan(printed.indexOf('Revision 3</strong>'));
+  expect(printed).toContain(second.appliedAt);
+  expect(printed).toContain('Observed &lt;movement&gt; &amp; deformation');
+  const csv=serializeRecords('csv',[corrected],plan,null);
+  expect(csv.split('\r\n')[0]).toEndWith('"originalSeverity","originalTrade","originalCodeCategory","originalSafetyAction","correctionCount","correctionHistory"');
+  expect(csv).toEndWith('"Initial model recommendation","2","'+JSON.stringify([first,second]).replace(/"/g,'""')+'"\r\n');
+  expect(JSON.parse(serializeRecords('json',[corrected],plan,null)).records[0].triageReview).toEqual(corrected.triageReview);
 });

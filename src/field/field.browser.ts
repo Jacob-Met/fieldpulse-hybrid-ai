@@ -496,3 +496,77 @@ test('marker sizing stays 44 CSS pixels through first paint, hidden resize, zoom
   expect(await page.locator('[data-pin-id="sized-pin"]').getAttribute('transform')).toBe('translate(580 274.5)');
   await page.close();
 });
+
+test('durable human triage corrections preserve evidence, reject concurrent overwrites, and retain replay at the history cap',async()=>{
+  const page=await freshPage();
+  const result=await page.evaluate(async()=>{
+    const a=await window.field.createFieldStore(), b=await window.field.createFieldStore();
+    const seed=(await a.getRecords())[0]!;
+    const inference:InferenceResult={data:{...seed,title:'Local assessment',severity:'medium',trade:'electrical',
+      codeCategory:'Specific model category',safetyAction:'Specific model advice',reasoning:'Original explanation',confidence:.72},
+      source:'browser-model',modelLabel:'Model fixture',latencyMs:7};
+    const raw={siteId:'mechanical' as const,position:{x:.234,y:.567},note:'Photograph of the observed cover',measurement:'2 mm',
+      photos:[new File([new Uint8Array([0,255,7,42])],'original.png',{type:'image/png'})]};
+    const created=await a.saveCapture(raw,inference), id=created.id;
+    const at=new Date().toISOString(),reportId='correction-fixture';
+    const receipt:CloudReceipt={reportId,userId:'fixture',acknowledgedAt:at,defectIds:[id],revisions:{[id]:1}};
+    await a.queue([id]);
+    await a.saveReport({id:reportId,siteId:raw.siteId,createdAt:at,source:'firebase-cloud',modelLabel:'Fixture',title:'Recorded',
+      summary:'Fixture',correlations:[],limitations:[],evidenceRevisions:{[id]:1},remediations:[{defectIds:[id],priority:'medium',trade:'electrical',
+        action:'Review',costLow:1,costHigh:2}]});
+    await a.markSynced(receipt);
+    const left={correctionId:crypto.randomUUID(),expectedRevision:1,severity:'high' as const,trade:'structural' as const,reason:'  Site inspection A  '};
+    const right={correctionId:crypto.randomUUID(),expectedRevision:1,severity:'low' as const,trade:'plumbing' as const,reason:'  Site inspection B  '};
+    const outcomes=await Promise.allSettled([a.correctTriage(id,left),b.correctTriage(id,right)]);
+    const read=async()=>(await b.getRecords()).find(r=>r.id===id)!;
+    const first=await read();
+    const input=first.severity==='high' ? left : right;
+    await a.markSynced(receipt);
+    const afterOldReceipt=await read();
+    const identical={...input,correctionId:input.correctionId.toUpperCase(),reason:input.reason.trim()};
+    const initialReplay=await b.correctTriage(id,identical);
+    const mismatched=await a.correctTriage(id,{...input,reason:'Different'}).then(()=>false,error=>String(error).includes('another review'));
+    const second={correctionId:crypto.randomUUID(),expectedRevision:2,severity:'critical' as const,trade:'electrical' as const,reason:'Identified contact hazard'};
+    const badReason=await b.correctTriage(id,{...second,reason:'   '}).then(()=>false,()=>true);
+    const longReason=await b.correctTriage(id,{...second,reason:'x'.repeat(501)}).then(()=>false,()=>true);
+    const noChange=await b.correctTriage(id,{...second,severity:first.severity,trade:first.trade}).then(()=>false,()=>true);
+    // Simulate a real transaction abort after the corrected record is scheduled to be written.
+    const put=IDBObjectStore.prototype.put;
+    let aborted=false;
+    try {
+      IDBObjectStore.prototype.put=function(value:unknown,key?:IDBValidKey){
+        const request=key===undefined ? put.call(this,value) : put.call(this,value,key);
+        if (this.name==='records') this.transaction.abort();
+        return request;
+      };
+      aborted=await a.correctTriage(id,second).then(()=>false,()=>true);
+    } finally { IDBObjectStore.prototype.put=put; }
+    const rolledBack=JSON.stringify(await read())===JSON.stringify(first);
+    let record=await a.correctTriage(id,second);
+    const afterLater=await a.correctTriage(id,identical);
+    for (let index=2;index<32;index++) {
+      record=await a.correctTriage(id,{correctionId:crypto.randomUUID(),expectedRevision:record.revision,
+        severity:record.severity==='high'?'medium':'high',trade:record.trade,reason:'Supervisor follow-up '+index});
+    }
+    const atCap=await b.correctTriage(id,identical);
+    const capped=await b.correctTriage(id,{...second,correctionId:crypto.randomUUID(),expectedRevision:atCap.revision,
+      severity:'critical',reason:'Further review'}).then(()=>false,error=>String(error).includes('32 corrections'));
+    const final=await read();
+    const bytes=new Uint8Array(await (await b.getPhoto(final.photoIds[0]!))!.arrayBuffer());
+    a.close();b.close();
+    return {winnerCount:outcomes.filter(r=>r.status==='fulfilled').length,firstRevision:first.revision,original:first.triageReview?.original,
+      normalized:first.triageReview?.changes[0]?.reason===input.reason.trim(),prior:afterOldReceipt.syncState,reviewed:first.reviewed,
+      initialReplay:initialReplay.revision,mismatched,badReason,longReason,noChange,aborted,rolledBack,laterReplay:afterLater.revision,
+      capReplay:atCap.revision,capped,finalRevision:final.revision,changes:final.triageReview?.changes.length,
+      sameOriginal:JSON.stringify(first.triageReview?.original)===JSON.stringify(final.triageReview?.original),
+      sameRaw:final.rawNote===raw.note && final.measurement===raw.measurement && final.reasoning===inference.data.reasoning &&
+        final.confidence===inference.data.confidence && JSON.stringify(final.position)===JSON.stringify(raw.position) &&
+        final.source===inference.source && final.modelLabel===inference.modelLabel && final.latencyMs===inference.latencyMs &&
+        final.photoIds[0]===created.photoIds[0],bytes:[...bytes]};
+  });
+  expect(result).toEqual({winnerCount:1,firstRevision:2,original:{severity:'medium',trade:'electrical',codeCategory:'Specific model category',
+    safetyAction:'Specific model advice'},normalized:true,prior:'QUEUED_CLOUD',reviewed:true,initialReplay:2,mismatched:true,
+    badReason:true,longReason:true,noChange:true,aborted:true,rolledBack:true,laterReplay:3,capReplay:33,capped:true,
+    finalRevision:33,changes:32,sameOriginal:true,sameRaw:true,bytes:[0,255,7,42]});
+  await page.close();
+});

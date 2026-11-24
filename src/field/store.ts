@@ -1,3 +1,5 @@
+import { severities, trades, triageFields } from '../ai/triage';
+import { triageReviewLimits, type TriageCorrectionInput } from '../types';
 import { matchesReportRevisions } from '../firebase/coordination';
 import type { CaptureInput, CloudReceipt, DefectRecord, InferenceResult, InspectionReport, SiteId } from '../types';
 import { sampleRecords } from './samples';
@@ -9,6 +11,7 @@ export interface ExportSnapshot {
 }
 
 export interface FieldStore {
+  correctTriage(id:string, input:TriageCorrectionInput):Promise<DefectRecord>;
   getExportSnapshot(siteId: SiteId): Promise<ExportSnapshot>;
   getRecords(): Promise<DefectRecord[]>;
   saveCapture(input: CaptureInput, inference: InferenceResult, captureId?: string): Promise<DefectRecord>;
@@ -93,6 +96,40 @@ function edit(tx: IDBTransaction, ids: string[], change: Edit, fail: (message: s
 
 const captureConflict='This capture ID already belongs to different field evidence.';
 const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function normalizeCorrection(input:TriageCorrectionInput):TriageCorrectionInput {
+  const correctionId=input.correctionId.trim().toLowerCase();
+  const reason=input.reason.trim();
+  const {severity,trade,expectedRevision}=input;
+  if (!uuidPattern.test(correctionId)) throw new Error('A correction ID must be a UUID.');
+  if (!Number.isSafeInteger(expectedRevision) || expectedRevision<1) throw new Error('A valid prior revision is required.');
+  if (!severities.includes(severity) || !trades.includes(trade)) throw new Error('Choose a valid severity and trade.');
+  if (!reason || reason.length>triageReviewLimits.reason) throw new Error('Enter a reason of 1–'+triageReviewLimits.reason+' characters.');
+  return {correctionId,expectedRevision,severity,trade,reason};
+}
+
+function applyCorrection(record:DefectRecord,input:TriageCorrectionInput):boolean {
+  const history=record.triageReview?.changes ?? [];
+  const prior=history.find(c=>c.correctionId===input.correctionId);
+  if (prior) {
+    if (prior.expectedRevision!==input.expectedRevision || prior.severity!==input.severity ||
+        prior.trade!==input.trade || prior.reason!==input.reason) throw new Error('This correction ID already belongs to another review.');
+    return false;
+  }
+  if (record.revision!==input.expectedRevision) throw new Error('This observation has changed. Reopen the review to see its current revision.');
+  if (record.severity===input.severity && record.trade===input.trade) throw new Error('Change the severity or trade, or use Mark reviewed to confirm the current values.');
+  if (history.length>=triageReviewLimits.changes) throw new Error('This observation already has '+triageReviewLimits.changes+' corrections. Its full review history is preserved.');
+  const original=record.triageReview?.original ?? {
+    severity:record.severity,trade:record.trade,codeCategory:record.codeCategory,safetyAction:record.safetyAction,
+  };
+  const effective=triageFields(input.severity,input.trade);
+  record.triageReview={original,changes:[...history,{...input,...effective,appliedAt:timestamp()}]};
+  Object.assign(record,effective);
+  record.revision++;
+  record.reviewed=true;
+  if (record.syncState==='SYNCED_FIRESTORE') record.syncState='QUEUED_CLOUD';
+  return true;
+}
 
 function matchesDraft(record:DefectRecord, draft:CaptureInput):boolean {
   return record.siteId===draft.siteId && record.rawNote===draft.note && record.measurement===draft.measurement &&
@@ -237,6 +274,16 @@ export async function createFieldStore(): Promise<FieldStore> {
         return true;
       }, fail);
     }),
+    async correctTriage(id,input) {
+      const correction=normalizeCorrection(input);
+      return transact<DefectRecord>(db,[recordTable],'readwrite',(tx,set,fail)=>{
+        edit(tx,[id],record=>{
+          const changed=applyCorrection(record,correction);
+          set(record);
+          return changed;
+        },fail);
+      });
+    },
     markReviewed: id => transact(db, [recordTable], 'readwrite', (tx, _set, fail) => {
       edit(tx, [id], record => {
         if (record.reviewed) return false;
