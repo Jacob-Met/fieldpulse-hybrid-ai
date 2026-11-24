@@ -130,7 +130,14 @@ describe('preliminary reports', () => {
   test('unconfigured installation never creates a Firebase receipt', async () => {
     // This test must never contact a configured project.
     if (getRouteStatus().label !== 'Local hybrid demo') return;
-    const result = await escalateInspection(records, plan);
+    const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'indexedDB');
+    let databaseAccess = 0;
+    Object.defineProperty(globalThis, 'indexedDB', { configurable: true, get() { databaseAccess++; throw new Error('Unexpected database access'); } });
+    const result = await escalateInspection(records, plan).finally(() => {
+      if (descriptor) Object.defineProperty(globalThis, 'indexedDB', descriptor);
+      else Reflect.deleteProperty(globalThis, 'indexedDB');
+    });
+    expect(databaseAccess).toBe(0);
     expect(result.report.source).toBe('local-demo');
     expect(result.receipt).toBeUndefined();
     expect(result.report.correlations[0]?.defectIds).toEqual(['A', 'B']);
