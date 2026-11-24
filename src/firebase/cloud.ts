@@ -1,11 +1,12 @@
 import { getApps, initializeApp } from 'firebase/app';
 import { getAuth, signInAnonymously } from 'firebase/auth';
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, InferenceSource, Schema } from 'firebase/ai';
-import { doc, getDoc, getFirestore, writeBatch } from 'firebase/firestore/lite';
+import { doc, getDoc, getFirestore, runTransaction } from 'firebase/firestore/lite';
 import { config } from '../config';
 import { cloudSetup } from './setup';
+import { mayWriteRevision, ReportInProgress, withReportLock } from './coordination';
 import type { DefectRecord, EscalationResult, InspectionReport, SitePlan } from '../types';
-import { cloudEvidence, maxCloudBatch, readReport, reportLimits, snapshotId } from '../ai/report';
+import { cloudEvidence, defectRevision, maxCloudBatch, readReport, reportLimits, snapshotId } from '../ai/report';
 import { severities, trades } from '../ai/triage';
 
 // https://firebase.google.com/docs/app-check/web/recaptcha-provider
@@ -25,6 +26,8 @@ async function initialize() {
 }
 
 let client: ReturnType<typeof initialize> | undefined;
+// Keep recent validated generations only until their writes succeed or this tab closes.
+const uncommittedReports = new Map<string, InspectionReport>();
 
 async function reportModel(app: Awaited<ReturnType<typeof initialize>>['app']) {
   const fallback = config.model;
@@ -64,6 +67,10 @@ function outputSchema(ids: string[]) {
 
 export async function cloudReport(records: DefectRecord[], plan: SitePlan): Promise<EscalationResult> {
   const reportId = await snapshotId(records, plan);
+  return withReportLock(config.projectId + '-' + reportId, needsServerLock => submit(records, plan, reportId, needsServerLock));
+}
+
+async function submit(records: DefectRecord[], plan: SitePlan, reportId: string, needsServerLock: boolean): Promise<EscalationResult> {
   client ??= initialize().catch(error => { client = undefined; throw error; });
   const { app, auth, db, verifyApp } = await client;
   await verifyApp();
@@ -71,40 +78,80 @@ export async function cloudReport(records: DefectRecord[], plan: SitePlan): Prom
   const user = auth.currentUser ?? (await signInAnonymously(auth)).user;
   const uid = user.uid;
   const reportRef = doc(db, 'users', uid, 'reports', reportId);
-  const saved = await getDoc(reportRef);
-  const ids = records.map(record => record.id);
-  let report: InspectionReport;
-  if (saved.exists()) {
-    const stored = saved.data();
-    if (stored.source !== 'firebase-cloud' || stored.siteId !== plan.id || typeof stored.createdAt !== 'string' || typeof stored.modelLabel !== 'string') {
-      throw new Error('The existing report could not be verified.');
+  const cached = uncommittedReports.get(reportRef.path);
+  const leaseRef = doc(db, 'users', uid, 'escalations', reportId);
+  const leaseOwner = crypto.randomUUID();
+  // If Web Locks are unavailable, reserve generation atomically within the authenticated project.
+  const saved = needsServerLock ? await runTransaction(db, async tx => {
+    const [report, lease] = await Promise.all([tx.get(reportRef), tx.get(leaseRef)]);
+    if (!report.exists()) {
+      if (lease.exists() && lease.data().expiresAt > Date.now()) throw new ReportInProgress();
+      tx.set(leaseRef, { owner: leaseOwner, expiresAt: Date.now() + 600_000 });
     }
-    report = { ...readReport(stored, records), id: reportId, siteId: plan.id, source: 'firebase-cloud',
-      createdAt: stored.createdAt, modelLabel: stored.modelLabel.slice(0, 150), limitations: [...reportLimits] };
-  } else {
-    const name = await reportModel(app);
-    // https://firebase.google.com/docs/reference/js/ai#inferencemode
-    const model = getGenerativeModel(getAI(app, { backend: new GoogleAIBackend() }), {
-      mode: InferenceMode.ONLY_IN_CLOUD, inCloudParams: { model: name, systemInstruction: reportInstruction,
-        generationConfig: { responseMimeType: 'application/json', responseSchema: outputSchema(ids), temperature: 0.2, maxOutputTokens: 16000 } }
-    }, { timeout: 75000 });
-    const payload = { site: plan.shortName, drawing: plan.drawingNumber, revision: plan.revision, observations: records.map(cloudEvidence) };
-    const { response } = await model.generateContent(JSON.stringify(payload));
-    if (response.inferenceSource !== InferenceSource.IN_CLOUD) throw new Error('Cloud generation was not confirmed.');
-    const raw = response.text();
-    if (raw.length > 120_000) throw new Error('Report exceeded its size limit.');
-    report = { ...readReport(JSON.parse(raw), records), id: reportId, siteId: plan.id, createdAt: new Date().toISOString(),
-      source: 'firebase-cloud', modelLabel: 'Firebase AI Logic · ' + name, limitations: [...reportLimits] };
+    return report;
+  }) : await getDoc(reportRef);
+  const leased = needsServerLock && !saved.exists();
+  try {
+    const ids = records.map(record => record.id);
+    const revisions = Object.fromEntries(records.map(record => [record.id, defectRevision(record.revision)]));
+    let report: InspectionReport;
+    if (saved.exists()) {
+      const stored = saved.data();
+      if (stored.id !== reportId || stored.source !== 'firebase-cloud' || stored.siteId !== plan.id || typeof stored.createdAt !== 'string' ||
+          !Number.isFinite(Date.parse(stored.createdAt)) || typeof stored.modelLabel !== 'string') {
+        throw new Error('The existing report could not be verified.');
+      }
+      report = { ...readReport(stored, records), id: reportId, siteId: plan.id, source: 'firebase-cloud',
+        createdAt: stored.createdAt, modelLabel: stored.modelLabel.slice(0, 150), limitations: [...reportLimits] };
+    } else if (cached) {
+      report = cached;
+    } else {
+      const name = await reportModel(app);
+      // https://firebase.google.com/docs/reference/js/ai#inferencemode
+      const model = getGenerativeModel(getAI(app, { backend: new GoogleAIBackend() }), {
+        mode: InferenceMode.ONLY_IN_CLOUD, inCloudParams: { model: name, systemInstruction: reportInstruction,
+          generationConfig: { responseMimeType: 'application/json', responseSchema: outputSchema(ids), temperature: 0.2, maxOutputTokens: 16000 } }
+      }, { timeout: 75000 });
+      const payload = { site: plan.shortName, drawing: plan.drawingNumber, revision: plan.revision, observations: records.map(cloudEvidence) };
+      const { response } = await model.generateContent(JSON.stringify(payload));
+      if (response.inferenceSource !== InferenceSource.IN_CLOUD) throw new Error('Cloud generation was not confirmed.');
+      const raw = response.text();
+      if (raw.length > 120_000) throw new Error('Report exceeded its size limit.');
+      report = { ...readReport(JSON.parse(raw), records), id: reportId, siteId: plan.id, createdAt: new Date().toISOString(),
+        source: 'firebase-cloud', modelLabel: 'Firebase AI Logic · ' + name, limitations: [...reportLimits] };
+      if (uncommittedReports.size >= 4) {
+        const oldest = uncommittedReports.keys().next().value;
+        if (oldest) uncommittedReports.delete(oldest);
+      }
+      uncommittedReports.set(reportRef.path, report);
+    }
+    const entries = records.map(record => ({ ref: doc(db, 'users', uid, 'defects', record.id), data: cloudEvidence(record) }));
+    // A different snapshot or browser can commit a later review during inference. The Lite
+    // transaction compares remote revisions and commits the report atomically with defect writes.
+    await runTransaction(db, async tx => {
+      if (leased) {
+        const lease = await tx.get(leaseRef);
+        if (!lease.exists() || lease.data().owner !== leaseOwner) throw new ReportInProgress();
+      }
+      const existing = await Promise.all(entries.map(entry => tx.get(entry.ref)));
+      entries.forEach((entry, index) => {
+        const remoteRevision = existing[index]!.data()?.revision;
+        if (mayWriteRevision(remoteRevision, entry.data.revision)) tx.set(entry.ref, { ...entry.data, reportId });
+      });
+      tx.set(reportRef, { ...report, revisions });
+      if (leased) tx.delete(leaseRef);
+    });
+    uncommittedReports.delete(reportRef.path);
+    return { report, receipt: { userId: uid, reportId, acknowledgedAt: new Date().toISOString(), defectIds: ids, revisions },
+      message: 'Firebase acknowledged the report and ' + ids.length + ' defect record' + (ids.length === 1 ? '.' : 's.') };
+  } catch (error) {
+    if (leased) {
+      // A crashed tab's lease expires; a resumed tab must never clear its successor's lease.
+      void runTransaction(db, async tx => {
+        const lease = await tx.get(leaseRef);
+        if (lease.exists() && lease.data().owner === leaseOwner) tx.delete(leaseRef);
+      }).catch(() => {});
+    }
+    throw error;
   }
-  const batch = writeBatch(db);
-  for (const record of records) {
-    batch.set(doc(db, 'users', uid, 'defects', record.id), { ...cloudEvidence(record),
-      reasoning: record.reasoning.slice(0, 650), safetyAction: record.safetyAction.slice(0, 600),
-      confidence: record.confidence, modelLabel: record.modelLabel.slice(0, 150), latencyMs: record.latencyMs, reportId });
-  }
-  batch.set(reportRef, report);
-  // Firestore Lite has no offline write queue. This promise resolves only on a successful remote commit.
-  await batch.commit();
-  return { report, receipt: { userId: uid, reportId, acknowledgedAt: new Date().toISOString(), defectIds: ids },
-    message: 'Firebase acknowledged the report and ' + ids.length + ' defect record' + (ids.length === 1 ? '.' : 's.') };
 }

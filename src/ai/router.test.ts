@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import type { CaptureInput, DefectRecord, SitePlan } from '../types';
 import { escalateInspection, getRouteStatus, structureDefect } from './index';
-import { demoReport, readReport, snapshotId } from './report';
+import { cloudEvidence, demoReport, readReport, snapshotId } from './report';
 import { rulesTriage } from './triage';
 import { cloudSetup } from '../firebase/setup';
+import { mayWriteRevision } from '../firebase/coordination';
 
 const input: CaptureInput = { note: 'Arcing at exposed live conductors.', measurement: '', siteId: 'mechanical', position: { x: 0.3, y: 0.5 }, photos: [] };
 const plan: SitePlan = { id: 'mechanical', name: 'Mechanical room', shortName: 'Mechanical', drawingNumber: 'M-01', revision: 'B',
@@ -11,7 +12,7 @@ const plan: SitePlan = { id: 'mechanical', name: 'Mechanical room', shortName: '
 function defect(id: string, number: number, note: string): DefectRecord {
   return { ...rulesTriage({ ...input, note }), id, number, rawNote: note, siteId: plan.id, measurement: '', position: { ...input.position }, photoIds: [],
     createdAt: '2026-01-01T10:00:00Z', updatedAt: '2026-01-01T10:00:00Z', source: 'rules', latencyMs: 0.3, modelLabel: 'Local rules',
-    syncState: 'QUEUED_CLOUD', reviewed: false, attempts: 0 };
+    syncState: 'QUEUED_CLOUD', reviewed: false, attempts: 0, revision: 1 };
 }
 const records = [defect('A', 1, input.note), defect('B', 2, 'Water leaking from a valve.')];
 const generated = JSON.stringify({ title: 'Observed damage', severity: 'low', trade: 'electrical', reasoning: 'Visible damage at panel.' });
@@ -84,6 +85,19 @@ describe('only-on-device capture (capability doubles)', () => {
     expect(severity('No guard on belt drive.')).toBe('high');
     expect(severity('No sparking. Exposed live terminals at the enclosure.')).toBe('critical');
   });
+  test('hung or throwing availability probes fall back locally without a network call', async () => {
+    const originalFetch = globalThis.fetch;
+    let requests = 0;
+    const blockedFetch = Object.assign(async () => { requests++; throw new Error('Unexpected network'); }, originalFetch);
+    globalThis.fetch = blockedFetch;
+    try {
+      setWindow({ FieldPulseNative: { availability: () => new Promise(() => {}) } });
+      expect((await structureDefect(input)).source).toBe('rules');
+      setWindow({ LanguageModel: { availability: () => { throw new Error('Blocked by policy'); } } });
+      expect((await structureDefect(input)).source).toBe('rules');
+      expect(requests).toBe(0);
+    } finally { globalThis.fetch = originalFetch; }
+  });
   test('invalid device output gives honest local fallback', async () => {
     setWindow({ FieldPulseNative: { availability: async () => 'available', generate: async () => '{"trade":"engineering"}' } });
     expect((await structureDefect(input)).source).toBe('rules');
@@ -134,9 +148,24 @@ describe('preliminary reports', () => {
     expect(() => readReport({ ...valid, remediations: valid.remediations.slice(1) }, records)).toThrow();
     expect(() => readReport({ ...valid, remediations: valid.remediations.map(r => ({ ...r, costHigh: 1 })) }, records)).toThrow();
   });
+  test('cloud snapshots retain review revisions and refuse an older remote write', async () => {
+    const original = records[0]!;
+    expect(cloudEvidence(original).revision).toBe(1);
+    expect(cloudEvidence({ ...original, revision: 2 }).revision).toBe(2);
+    expect(await snapshotId([original], plan)).not.toBe(await snapshotId([{ ...original, revision: 2 }], plan));
+    expect(mayWriteRevision(undefined, 1)).toBe(true);
+    expect(mayWriteRevision(1, 1)).toBe(false);
+    expect(mayWriteRevision(1, 2)).toBe(true);
+    expect(() => mayWriteRevision(3, 2)).toThrow('newer defect revision');
+    expect(() => mayWriteRevision('3', 2)).toThrow('Invalid defect revision');
+    expect(() => mayWriteRevision(1, 0)).toThrow('Invalid defect revision');
+  });
   test('report identity survives reorder and queue retries, and changes with evidence', async () => {
     const first = await snapshotId(records, plan);
     expect(await snapshotId([...records].reverse().map(r => ({ ...r, attempts: 8, updatedAt: new Date().toISOString() })), plan)).toBe(first);
     expect(await snapshotId([{ ...records[0]!, rawNote: 'New field evidence' }, records[1]!], plan)).not.toBe(first);
+    const long = 'a'.repeat(3300);
+    expect(await snapshotId([{ ...records[0]!, rawNote: long + 'A' }], plan))
+      .not.toBe(await snapshotId([{ ...records[0]!, rawNote: long + 'B' }], plan));
   });
 });
