@@ -67,6 +67,7 @@ export function readReport(value: unknown, records: DefectRecord[]) {
     if (!hasFields(item)) throw new Error('Invalid correlation.');
     return { title: readText(item.title, 140), detail: readText(item.detail, 650), defectIds: references(item.defectIds, 2) };
   });
+  const critical = new Set(records.filter(record => record.severity === 'critical').map(record => record.id));
   const covered = new Set<string>();
   const remediations: Remediation[] = value.remediations.map((item: unknown) => {
     if (!hasFields(item)) throw new Error('Invalid remediation.');
@@ -76,6 +77,7 @@ export function readReport(value: unknown, records: DefectRecord[]) {
     const costLow = cost(item.costLow);
     const costHigh = cost(item.costHigh);
     if (!priority || !trade || costHigh <= costLow) throw new Error('Invalid remediation priority, trade or range.');
+    if (priority !== 'critical' && defectIds.some(id => critical.has(id))) throw new Error('Report downgraded a critical observation.');
     defectIds.forEach(id => covered.add(id));
     return { defectIds, priority, trade, costLow, costHigh, action: readText(item.action, 600) };
   }).sort((a, b) => severities.indexOf(a.priority) - severities.indexOf(b.priority));

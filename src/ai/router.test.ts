@@ -3,6 +3,7 @@ import type { CaptureInput, DefectRecord, SitePlan } from '../types';
 import { escalateInspection, getRouteStatus, structureDefect } from './index';
 import { demoReport, readReport, snapshotId } from './report';
 import { rulesTriage } from './triage';
+import { cloudSetup } from '../firebase/setup';
 
 const input: CaptureInput = { note: 'Arcing at exposed live conductors.', measurement: '', siteId: 'mechanical', position: { x: 0.3, y: 0.5 }, photos: [] };
 const plan: SitePlan = { id: 'mechanical', name: 'Mechanical room', shortName: 'Mechanical', drawingNumber: 'M-01', revision: 'B',
@@ -37,6 +38,52 @@ describe('only-on-device capture (capability doubles)', () => {
     expect((await structureDefect(input)).source).toBe('rules');
     expect(calls).toBe(0);
   });
+  test('unavailable native and browser capabilities never generate', async () => {
+    const unavailable = async () => 'unavailable';
+    let calls = 0;
+    setWindow({ FieldPulseNative: { availability: unavailable, generate: () => calls++ },
+      LanguageModel: { availability: unavailable, create: () => calls++ } });
+    expect((await structureDefect(input)).source).toBe('rules');
+    expect(calls).toBe(0);
+  });
+  test('slow browser inference aborts, releases the session and returns an honest fallback', async () => {
+    let aborted = false;
+    let closed = false;
+    setWindow({ LanguageModel: { availability: async () => 'available', create: async () => ({
+      prompt: (_: string, { signal }: { signal: AbortSignal }) => new Promise<string>((_resolve, reject) => {
+        signal.addEventListener('abort', () => { aborted = true; reject(new Error('aborted')); }, { once: true });
+      }), destroy: () => { closed = true; }
+    }) } });
+    const result = await structureDefect(input);
+    expect(result.source).toBe('rules');
+    expect(result.latencyMs).toBeLessThan(300);
+    expect(aborted).toBe(true);
+    expect(closed).toBe(true);
+  });
+  test('timed-out native work cannot overlap subsequent generations', async () => {
+    let calls = 0;
+    let finish!: (value: string) => void;
+    const hanging = new Promise<string>(resolve => { finish = resolve; });
+    setWindow({ FieldPulseNative: { availability: async () => 'available', generate: () => { calls++; return hanging; } } });
+    try {
+      const first = await structureDefect(input);
+      expect(first.source).toBe('rules');
+      expect(first.latencyMs).toBeLessThan(300);
+      expect((await structureDefect(input)).source).toBe('rules');
+      expect(calls).toBe(1);
+    } finally { finish(generated); }
+    await hanging;
+    expect((await structureDefect(input)).source).toBe('native-model');
+    expect(calls).toBe(2);
+  });
+  test('explicitly negated hazards preserve independent observations and missing guards', () => {
+    const severity = (note: string) => rulesTriage({ ...input, note }).severity;
+    expect(severity('No arcing or sparking observed at panel.')).toBe('medium');
+    expect(severity('No signs of gas odor. Arcing was not observed.')).toBe('medium');
+    expect(severity('No arcing, but sparking at the second panel.')).toBe('critical');
+    expect(severity('No guard on belt drive.')).toBe('high');
+    expect(severity('No sparking. Exposed live terminals at the enclosure.')).toBe('critical');
+  });
   test('invalid device output gives honest local fallback', async () => {
     setWindow({ FieldPulseNative: { availability: async () => 'available', generate: async () => '{"trade":"engineering"}' } });
     expect((await structureDefect(input)).source).toBe('rules');
@@ -58,9 +105,17 @@ describe('only-on-device capture (capability doubles)', () => {
 });
 
 describe('preliminary reports', () => {
+  test('App Check and complete project settings gate live escalation', () => {
+    const empty = { apiKey: '', projectId: '', appId: '', appCheckSiteKey: '', authDomain: '', storageBucket: '', messagingSenderId: '' };
+    const project = { ...empty, apiKey: 'key', projectId: 'test-project', appId: 'test-app' };
+    expect(cloudSetup(empty).kind).toBe('demo');
+    expect(cloudSetup({ ...empty, projectId: 'partial' }).kind).toBe('incomplete');
+    expect(cloudSetup(project).label).toContain('FIREBASE_APPCHECK_SITE_KEY');
+    expect(cloudSetup({ ...project, appCheckSiteKey: 'test-site-key' }).kind).toBe('ready');
+  });
   test('unconfigured installation never creates a Firebase receipt', async () => {
     // This test must never contact a configured project.
-    if (getRouteStatus().cloudReady) return;
+    if (getRouteStatus().label !== 'Local hybrid demo') return;
     const result = await escalateInspection(records, plan);
     expect(result.report.source).toBe('local-demo');
     expect(result.receipt).toBeUndefined();
@@ -74,6 +129,7 @@ describe('preliminary reports', () => {
   test('rejects invented references, incomplete coverage and inverted cost ranges', () => {
     const valid = demoReport(records, plan);
     expect(readReport(valid, records).remediations).toHaveLength(2);
+    expect(() => readReport({ ...valid, remediations: valid.remediations.map(r => ({ ...r, priority: 'low' })) }, records)).toThrow('critical');
     expect(() => readReport({ ...valid, correlations: [{ title: 'Shared', detail: 'Adjacent', defectIds: ['A', 'C'] }] }, records)).toThrow();
     expect(() => readReport({ ...valid, remediations: valid.remediations.slice(1) }, records)).toThrow();
     expect(() => readReport({ ...valid, remediations: valid.remediations.map(r => ({ ...r, costHigh: 1 })) }, records)).toThrow();
