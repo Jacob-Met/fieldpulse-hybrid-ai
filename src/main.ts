@@ -158,7 +158,17 @@ const actions:UIActions={
 const ui=createUI(root,actions);
 const board=createPinboard(ui.blueprint,{
   onPin(position){if(!state.storageReady||state.busy)return;captureId=null;state.position=position;state.selectedId=null;state.selectionIds=[];state.captureOpen=true;state.notice='Observation located. Record what you can see and measure.';render();},
-  onSelect:actions.onSelect
+  onSelect:actions.onSelect,
+  onSelectGroup(ids){
+    if(!state.storageReady||state.busy)return;
+    const available=new Set(state.records.filter(record=>(state.filter==='all'||record.severity===state.filter)&&(state.tradeFilter==='all'||record.trade===state.tradeFilter)).map(record=>record.id));
+    const choices=[...new Set(ids)].filter(id=>available.has(id));
+    if(choices.length===1){actions.onSelect(choices[0]!);return;}
+    if(choices.length<2)return;
+    state.selectionIds=choices;state.selectedId=null;state.position=null;
+    state.notice=`Choose one of ${choices.length} observations near this point.`;
+    render();ui.revealSelection();
+  }
 });
 function render(){
   ui.render(state);
