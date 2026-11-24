@@ -21,7 +21,7 @@ Open `http://localhost:4175`. No API credentials are needed for the local demo. 
 3. Save. Success waits for the IndexedDB transaction containing the record and every photo Blob. After the application shell is cached, reload offline to reopen your observations and original photos.
 4. Select a pin or register entry to review the evidence and suggested triage. Mark reviewed to record human review.
 5. Reconnect. Configured installations start the current drawing's next cloud batch on reconnect; **Escalate** also starts a batch. Without configuration, escalation produces an honest local demo report and leaves records queued.
-6. Export JSON, CSV or print-ready HTML, or choose **Evidence ZIP** to include the original photo bytes. The ZIP contains the versioned ledger, print report and a manifest mapping photo IDs and original filenames to safe archive paths. A missing attachment rejects the export visibly. All four exports work offline.
+6. Export JSON, CSV or print-ready HTML, or choose **Evidence ZIP** to include the original photo bytes. The ZIP contains the versioned ledger, an annotated SVG drawing, a print report and a manifest mapping photo IDs and original filenames to safe archive paths and SHA-256 digests. A missing attachment rejects the export visibly. All four exports work offline.
 
 Drag to pan, pinch or scroll to zoom, and toggle equipment, services and grid layers. Scale bars are calibrated to the sample geometry, not a surveyed real site. `1`–`3` switch drawings, `O` toggles dead-zone mode, `N` opens capture. Focus the drawing, move with arrows and press Enter to place a pin.
 
@@ -43,6 +43,8 @@ The app never labels rules as Gemini Nano or guesses a model generation. A model
 `LOCAL_ONLY → QUEUED_CLOUD → SYNCED_FIRESTORE`
 
 Only an acknowledged Firestore transaction can issue a receipt. Demo output, a model response alone, failed writes and stale revisions cannot mark current evidence synced. Human review increments the revision; a late receipt leaves newer review data queued. Repeated acknowledgments are idempotent.
+
+Each new report records the submitted observation revisions. The interface and exports compare that snapshot with the current drawing's register. Additional observations, changed review revisions or missing records are shown as coverage differences. A bounded cloud batch can cover only part of the register; records outside that batch are not described as reviewed by it. Older reports without snapshot metadata show unknown coverage.
 
 Each capture draft keeps one UUID through failed save attempts. The store serializes identical retries, returns the original record and refuses conflicting evidence for an existing UUID. Confirmations use the persisted record's model label and timing.
 
