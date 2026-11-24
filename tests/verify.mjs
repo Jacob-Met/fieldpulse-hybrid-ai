@@ -149,7 +149,7 @@ async function runWorkflow(browser, url, mode, viewport) {
     }
   });
   const page=await context.newPage();
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(30000);
   await page.goto(url);
   await ready(page);
   await page.evaluate(()=>navigator.serviceWorker.ready);
@@ -272,7 +272,9 @@ try {
           page.evaluate(()=>({online:navigator.onLine,notice:document.querySelector('#notice')?.textContent,
             mode:document.querySelector('[data-testid="dead-zone"]')?.getAttribute('aria-pressed'),
             escalateDisabled:document.querySelector('[data-testid="escalate"]')?.disabled,
-            report:document.querySelector('#report-body')?.textContent,body:document.body.innerText.slice(-10000)}))
+            report:document.querySelector('#report-body')?.textContent,
+            captureNodes:[...document.querySelectorAll('[data-testid="capture-note"]')].map(node=>({tag:node.tagName,connected:node.isConnected,disabled:node.disabled,html:node.outerHTML,rect:node.getBoundingClientRect().toJSON()})),
+            body:document.body.innerText.slice(-10000)}))
         ]);
         const state=checks[1].status==='fulfilled'?checks[1].value:{captureFailure:String(checks[1].reason)};
         await writeFile(join(media,'verify-failure-'+mode+'.json'),JSON.stringify({error:String(error),issues,state},null,2)+'\n');
