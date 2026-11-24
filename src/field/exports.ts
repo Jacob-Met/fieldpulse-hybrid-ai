@@ -1,0 +1,71 @@
+import type { DefectRecord, ExportFormat, InspectionReport, SitePlan } from '../types';
+
+const advisory = 'Engineering observations and suggested actions require qualified review. Any cost ranges are preliminary estimates.';
+const escapeHTML = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, char => ({
+  '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;',
+}[char]!));
+function csvCell(value: unknown) {
+  let text=String(value ?? '');
+  if (typeof value==='string' && /^(?:[\t\r\n]|\s*[=+@-])/.test(text)) text="'"+text;
+  return '"'+text.replace(/"/g,'""')+'"';
+}
+function csv(records: DefectRecord[], plan: SitePlan, report: InspectionReport | null) {
+  const header=['id','number','site','drawing','revision','sample','createdAt','updatedAt','x','y','title','severity','trade','rawNote',
+    'measurement','codeCategory','safetyAction','reasoning','reviewed','source','modelLabel','latencyMs','confidence','photoCount',
+    'photoIds','syncState','failedAttempts','lastError','reportId','reportSource','reportSummary','relatedCorrelations','relatedRemediations','limitations'];
+  const rows=records.map(r=>[r.id,r.number,plan.name,plan.drawingNumber,plan.revision,Boolean(r.sample),r.createdAt,r.updatedAt,
+    r.position.x,r.position.y,r.title,r.severity,r.trade,r.rawNote,r.measurement,r.codeCategory,r.safetyAction,r.reasoning,
+    r.reviewed,r.source,r.modelLabel,r.latencyMs,r.confidence,r.photoIds.length,r.photoIds.join(' '),r.syncState,r.attempts,r.lastError,
+    report?.id,report?.source,report?.summary,report?.correlations.filter(c=>c.defectIds.includes(r.id)).map(c=>c.title+' — '+c.detail).join('\n'),
+    report?.remediations.filter(m=>m.defectIds.includes(r.id)).map(m=>m.priority+' · '+m.action+' · estimated '+m.costLow+'–'+m.costHigh).join('\n'),
+    [advisory,...(report?.limitations ?? [])].join('\n')]);
+  return '\uFEFF'+[header,...rows].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
+}
+function printDocument(records: DefectRecord[],plan: SitePlan,report: InspectionReport | null,at: string) {
+  const h=escapeHTML;
+  const fields=(items: [string, unknown][])=>'<dl>'+items.filter(([,v])=>v!==undefined && v!=='').map(([k,v])=>'<dt>'+h(k)+'</dt><dd>'+h(v)+'</dd>').join('')+'</dl>';
+  const numberFor=new Map(records.map(r=>[r.id,'#'+r.number]));
+  const refs=(ids:string[])=>ids.map(id=>numberFor.get(id) ?? id).join(', ');
+  const observations=records.map(r=>'<article><div class="kicker">#'+h(r.number)+' · '+h(r.severity)+' · '+h(r.trade)+(r.sample?' · TRAINING SAMPLE':'')+
+    '</div><h3>'+h(r.title)+'</h3><p class="note">'+h(r.rawNote)+'</p>'+fields([
+      ['Measurement',r.measurement],['Sheet coordinates',r.position.x.toFixed(4)+', '+r.position.y.toFixed(4)+' (normalized)'],
+      ['Review category',r.codeCategory],['Immediate action',r.safetyAction],['Assessment',r.reasoning],
+      ['Field review',r.reviewed?'Reviewed':'Pending'],['Synchronization',r.syncState],['Triage source',r.modelLabel],
+      ['Local photos',r.photoIds.length],['Recorded at',r.createdAt],['Record ID',r.id]])+'</article>').join('');
+  const review=report ? '<section><div class="kicker">'+h(report.source)+' · '+h(report.createdAt)+'</div><h2>'+h(report.title)+'</h2><p>'+h(report.summary)+'</p>'+
+    (report.correlations.length ? '<h3>Cross-defect findings</h3><ul>'+report.correlations.map(c=>'<li><strong>'+h(c.title)+'</strong> ('+h(refs(c.defectIds))+') · '+h(c.detail)+'</li>').join('')+'</ul>':'')+
+    (report.remediations.length ? '<h3>Remediation estimates</h3><ul>'+report.remediations.map(m=>'<li>'+h(m.priority)+' · '+h(m.trade)+' · '+h(refs(m.defectIds))+'<br>'+h(m.action)+'<br>Estimated range '+h(m.costLow)+'–'+h(m.costHigh)+'</li>').join('')+'</ul>':'')+
+    (report.limitations.length ? '<h3>Limitations</h3><ul>'+report.limitations.map(v=>'<li>'+h(v)+'</li>').join('')+'</ul>':'')+'</section>' : '';
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
+    '<title>FieldPulse · '+h(plan.drawingNumber)+' inspection report</title><style>'+
+    '@page{margin:16mm}*{box-sizing:border-box}body{max-width:800px;margin:32px auto;padding:0 20px;color:#18252a;font:15px/1.52 system-ui,sans-serif;overflow-wrap:anywhere}'+
+    'header{border-top:5px solid #243c40;padding-top:16px}h1,h2,h3{line-height:1.2}h1{font-size:30px;margin:.35em 0}h2{font-size:22px}h3{font-size:17px;margin:.35em 0}'+
+    '.kicker,dt{font:600 11px/1.5 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.05em}.note,p,dd,li{white-space:pre-wrap}'+
+    'dl{display:grid;grid-template-columns:10em 1fr;gap:4px 12px;margin:12px 0}dd{margin:0}article,section,footer{border-top:1px solid #839595;margin-top:18px;padding-top:14px}'+
+    'footer{font-size:12px}li{margin:.5em 0}@media print{body{margin:0;max-width:none;padding:0}article,li{break-inside:avoid}h1,h2,h3{break-after:avoid}}</style></head><body>'+
+    '<header><div class="kicker">FieldPulse / Field inspection report</div><h1>'+h(plan.name)+'</h1>'+
+    fields([['Training drawing',plan.drawingNumber+' / revision '+plan.revision],['Exported at',at],['Observations',records.length]])+'</header>'+
+    review+'<section><h2>Observation ledger</h2>'+ (observations || '<p>No observations recorded.</p>') +'</section><footer>'+h(advisory)+'</footer></body></html>';
+}
+
+export function serializeRecords(format: ExportFormat, records: DefectRecord[], plan: SitePlan, report: InspectionReport | null, at = new Date().toISOString()) {
+  const ledger=records.filter(r=>r.siteId===plan.id).sort((a,b)=>a.number-b.number);
+  const siteReport=report?.siteId===plan.id ? report : null;
+  if (format==='csv') return csv(ledger,plan,siteReport);
+  if (format==='html') return printDocument(ledger,plan,siteReport,at);
+  return JSON.stringify({schemaVersion:1,exportedAt:at,site:{id:plan.id,name:plan.name,drawingNumber:plan.drawingNumber,revision:plan.revision},
+    coordinateSystem:'Normalized from top-left, 0 to 1',advisory,records:ledger,report:siteReport},null,2);
+}
+
+export function exportRecords(format: ExportFormat, records: DefectRecord[], plan: SitePlan, report: InspectionReport | null): void {
+  const at=new Date().toISOString();
+  const mime={csv:'text/csv;charset=utf-8',json:'application/json',html:'text/html;charset=utf-8'}[format];
+  const url=URL.createObjectURL(new Blob([serializeRecords(format,records,plan,report,at)],{type:mime}));
+  const link=document.createElement('a');
+  link.href=url;
+  link.download='FieldPulse-'+plan.drawingNumber+'-'+at.slice(0,10)+'.'+format;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60_000);
+}
