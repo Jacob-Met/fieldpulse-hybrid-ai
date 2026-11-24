@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import type { CaptureInput, DefectRecord, SitePlan } from '../types';
-import { escalateInspection, getRouteStatus, structureDefect } from './index';
+import { escalateInspection, getRouteStatus, reportFreshness, structureDefect } from './index';
 import { cloudEvidence, demoReport, readReport, snapshotId } from './report';
 import { rulesTriage } from './triage';
 import { cloudSetup } from '../firebase/setup';
+import { clearAcknowledged, pendingOrGenerate } from '../firebase/pending';
 import { CloudWaitExpired, matchesReportRevisions, mayWriteRevision, waitForCloud } from '../firebase/coordination';
 
 const input: CaptureInput = { note: 'Arcing at exposed live conductors.', measurement: '', siteId: 'mechanical', position: { x: 0.3, y: 0.5 }, photos: [] };
@@ -176,6 +177,45 @@ describe('preliminary reports', () => {
       { A: 1, B: 1 }, { A: 1.25, B: 2 }, { A: 0, B: 2 }, { A: '1', B: 2 }]) {
       expect(matchesReportRevisions(invalid, expected)).toBe(false);
     }
+  });
+  test('freshness compares submitted revisions with all current records on the report site', () => {
+    const report = demoReport(records, plan);
+    expect(report.evidenceRevisions).toEqual({ A: 1, B: 1 });
+    const unrelated = { ...records[0]!, siteId: 'solar' as const, revision: 9 };
+    expect(reportFreshness(report, [unrelated, ...records].reverse()))
+      .toEqual({ status: 'current', added: 0, changed: 0, removed: 0 });
+    expect(reportFreshness(report, records.map(record => ({ ...record, attempts: 3, updatedAt: 'later' }))))
+      .toEqual({ status: 'current', added: 0, changed: 0, removed: 0 });
+    expect(reportFreshness(report, [unrelated, { ...records[1]!, reviewed: true, revision: 2 }, { ...records[0]!, id: 'new' }]))
+      .toEqual({ status: 'stale', added: 1, changed: 1, removed: 1 });
+    expect(reportFreshness(demoReport([records[0]!], plan), records))
+      .toEqual({ status: 'stale', added: 1, changed: 0, removed: 0 });
+  });
+  test('legacy or incomplete provenance is unknown and model-authored maps cannot supply freshness', () => {
+    const { evidenceRevisions: _old, ...legacy } = demoReport(records, plan);
+    expect(reportFreshness(legacy, records)).toEqual({ status: 'unknown' });
+    for (const map of [{ A: 1 }, { A: 1, C: 1 }, { A: 0, B: 1 }, { A: 1, B: 1, C: 1 }]) {
+      expect(reportFreshness({ ...legacy, evidenceRevisions: map as Record<string, number> }, records)).toEqual({ status: 'unknown' });
+    }
+    const submitted = [{ ...records[0]!, revision: 4 }, records[1]!];
+    expect(readReport({ ...legacy, evidenceRevisions: { bogus: 99 } }, submitted).evidenceRevisions).toEqual({ A: 4, B: 1 });
+  });
+  test('new and restored pending reports carry the same client-authored evidence snapshot', async () => {
+    const request = { projectId: 'fixture-project', uid: 'fixture-uid', reportId: 'freshness-test', siteId: plan.id, model: 'test', policy: 'v1' };
+    const submitted = [{ ...records[0]!, revision: 3 }, records[1]!];
+    let calls = 0;
+    const generate = async () => {
+      calls++;
+      return { ...demoReport(submitted, plan), id: request.reportId, modelLabel: 'Firebase AI Logic · test', source: 'firebase-cloud' as const,
+        evidenceRevisions: { forged: 100 } };
+    };
+    try {
+      const first = await pendingOrGenerate(request, submitted, generate);
+      const second = await pendingOrGenerate(request, submitted, generate);
+      expect(calls).toBe(1);
+      expect(reportFreshness(first, submitted).status).toBe('current');
+      expect(reportFreshness(second, records)).toEqual({ status: 'stale', added: 0, changed: 1, removed: 0 });
+    } finally { await clearAcknowledged(request); }
   });
   test('cloud snapshots retain review revisions and refuse an older remote write', async () => {
     const original = records[0]!;

@@ -8,7 +8,7 @@ import { cloudSetup } from './setup';
 import { nativeAttestation, prepareNativeAppCheck } from './native';
 import { CloudWaitExpired, matchesReportRevisions, mayWriteRevision, ReportInProgress, waitForCloud, withReportLock } from './coordination';
 import type { DefectRecord, EscalationResult, InspectionReport, SitePlan } from '../types';
-import { cloudEvidence, defectRevision, fingerprint, maxCloudBatch, readReport, reportLimits, snapshotId } from '../ai/report';
+import { cloudEvidence, evidenceRevisions, fingerprint, maxCloudBatch, readReport, reportLimits, snapshotId } from '../ai/report';
 import { severities, trades } from '../ai/triage';
 
 // https://firebase.google.com/docs/app-check/web/recaptcha-provider
@@ -112,11 +112,12 @@ async function submit(records: DefectRecord[], plan: SitePlan, reportId: string,
   const leased = needsServerLock && !saved.exists();
   try {
     const ids = records.map(record => record.id);
-    const revisions = Object.fromEntries(records.map(record => [record.id, defectRevision(record.revision)]));
+    const revisions = evidenceRevisions(records);
     let report: InspectionReport;
     if (saved.exists()) {
       const stored = saved.data();
-      if (!matchesReportRevisions(stored.revisions, revisions) || stored.id !== reportId || stored.source !== 'firebase-cloud' || stored.siteId !== plan.id || typeof stored.createdAt !== 'string' ||
+      if (!matchesReportRevisions(stored.revisions, revisions) ||
+          (stored.evidenceRevisions !== undefined && !matchesReportRevisions(stored.evidenceRevisions, revisions)) || stored.id !== reportId || stored.source !== 'firebase-cloud' || stored.siteId !== plan.id || typeof stored.createdAt !== 'string' ||
           !Number.isFinite(Date.parse(stored.createdAt)) || typeof stored.modelLabel !== 'string') {
         throw new Error('The existing report could not be verified.');
       }
