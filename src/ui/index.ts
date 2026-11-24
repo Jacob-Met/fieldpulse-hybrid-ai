@@ -1,13 +1,16 @@
 import type { AppState, ExportFormat, SiteId, UIActions } from '../types';
 import { icon } from './icons';
+import { createPhotoGallery } from './photos';
 import { layout } from './layout';
 import { esc, pad, registerRow, detail, reportBody } from './records';
 import './styles.css';
 
 const siteNames: Record<SiteId, string> = { mechanical: 'Mechanical room', solar: 'Rooftop solar array', parking: 'Parking deck' };
-export function createUI(root: HTMLElement, actions: UIActions) {
+export function createUI(root: HTMLElement, actions: UIActions & { onGetPhoto?(id: string): Promise<Blob | null>; onLayer?(layer: 'equipment' | 'services' | 'grid', visible: boolean): void }) {
   root.innerHTML = layout;
   const el = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
+  el<HTMLDetailsElement>('.map-layers').hidden = !actions.onLayer;
+  const gallery = createPhotoGallery(root, actions.onGetPhoto);
   const blueprint = el('#blueprint');
   const dialog = el<HTMLDialogElement>('#capture-dialog');
   const form = el<HTMLFormElement>('#capture-form');
@@ -57,6 +60,7 @@ export function createUI(root: HTMLElement, actions: UIActions) {
     if (d.close !== undefined) actions.onCloseCapture();
   };
   const change = (event: Event) => {
+    if (event.target instanceof HTMLInputElement && event.target.dataset.layer) actions.onLayer?.(event.target.dataset.layer as 'equipment' | 'services' | 'grid', event.target.checked);
     if (event.target === severity) actions.onFilter(severity.value as AppState['filter']);
     if (event.target === trade) actions.onTradeFilter(trade.value as AppState['tradeFilter']);
     if (event.target === mobileSite) actions.onSite(mobileSite.value as SiteId);
@@ -94,6 +98,7 @@ export function createUI(root: HTMLElement, actions: UIActions) {
     txt('#connection', next.deadZone ? 'Dead zone active' : next.online ? 'Network online' : 'Network offline');
     el('#connection').classList.toggle('offline', offline);
     txt('#route-label', next.routeLabel || (next.cloudReady ? 'Firebase configured' : 'Local hybrid demo'));
+    txt('#mobile-route', next.cloudReady ? 'Firebase configured' : 'Local hybrid demo');
     txt('#store-label', next.storageReady ? 'Local storage ready' : 'Local storage unavailable');
     html('#site-list', next.sites.map(site => `<button class="site-link" data-site="${site.id}" aria-pressed="${site.id === next.siteId}">${icon(site.id)}<span>${esc(siteNames[site.id])}<small>${esc(site.drawingNumber)}</small></span></button>`).join(''));
     html('#mobile-site', next.sites.map(site => `<option value="${site.id}">${esc(siteNames[site.id])} · ${esc(site.drawingNumber)}</option>`).join(''));
@@ -106,6 +111,7 @@ export function createUI(root: HTMLElement, actions: UIActions) {
     html('#records', filtered.length ? filtered.map(item => registerRow(item, next.selectedId)).join('') : '<div class="empty"><b>No matching defects</b><p>Log an observation or change the filters.</p></div>');
     txt('#list-foot', `${filtered.length} of ${all.length} defects on this drawing`);
     html('#selected-detail', selected ? detail(selected) : '<div class="panel-kicker"><i></i> Record detail</div><h2>Selected defect</h2><p>Select a numbered pin or register entry to inspect the observation and its triage.</p>');
+    gallery.render(root.querySelector('[data-evidence]'), selected?.photoIds ?? []);
     html('#report-body', reportBody(next.report));
     html('#activity', next.activity.slice(0, 4).map(item => `<li><time>${esc(new Date(item.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))}</time><span>${esc(item.text)}</span></li>`).join('') || '<li>No activity yet.</li>');
     txt('#notice', next.notice); txt('#capture-notice', next.notice);
@@ -117,5 +123,5 @@ export function createUI(root: HTMLElement, actions: UIActions) {
     if (next.captureOpen && !dialog.open) { previousFocus = document.activeElement as HTMLElement; dialog.showModal(); note.focus({ preventScroll: true }); }
     if (!next.captureOpen && dialog.open) { dialog.close(); (previousFocus?.isConnected ? previousFocus : newDefect)?.focus({ preventScroll: true }); }
   }
-  return { blueprint, render, destroy() { root.removeEventListener('click', click); root.removeEventListener('change', change); note.removeEventListener('input', input); form.removeEventListener('submit', submit); dialog.removeEventListener('cancel', cancel); dialog.close(); root.replaceChildren(); } };
+  return { blueprint, render, destroy() { gallery.destroy(); root.removeEventListener('click', click); root.removeEventListener('change', change); note.removeEventListener('input', input); form.removeEventListener('submit', submit); dialog.removeEventListener('cancel', cancel); dialog.close(); root.replaceChildren(); } };
 }

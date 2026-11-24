@@ -1,0 +1,195 @@
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { once } from 'node:events';
+import { chromium } from 'playwright';
+
+const root = resolve(import.meta.dirname, '..');
+const media = resolve(process.env.FP_VERIFY_MEDIA || join(root, 'media'));
+await mkdir(media, { recursive: true });
+const sizes = { desktop: {width:1920,height:1080}, mobile: {width:390,height:844} };
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAIAAADZF8uwAAAAKUlEQVQY02N8udKJgRBgIqiCgYGBBULZ9PzAKn2khINYk4a3IkaqhTgA5oUGwUFOCiUAAAAASUVORK5CYII=', 'base64');
+const hash = createHash('sha256').update(png).digest('hex');
+let server;
+let browser;
+const issues = [];
+const evidence = { browser: '', renderer: '', frames: {}, workflows: {}, screenshots: [], errors: issues };
+async function serve() {
+  if (process.env.FP_VERIFY_URL) return process.env.FP_VERIFY_URL;
+  const build = spawnSync('bun', ['run', 'build'], {cwd:root,stdio:'inherit'});
+  assert.equal(build.status, 0, 'Production build must succeed');
+  server = spawn('bun', ['scripts/serve.ts'], {cwd:root,env:{...process.env, PORT:'0'},stdio:['ignore','pipe','inherit']});
+  let output = '';
+  const ready = new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.once('exit', code => reject(new Error('Server exited with ' + code)));
+    server.stdout.on('data', chunk => {
+      output += chunk;
+      const url = output.match(/http:\/\/localhost:\d+/);
+      if (url) resolve(url[0].replace('localhost','127.0.0.1'));
+    });
+  });
+  return await Promise.race([ready, new Promise((_, reject) => { const t=setTimeout(() => reject(new Error('Server startup timeout')),15000); t.unref(); })]);
+}
+async function snapshot(page, name) {
+  await page.screenshot({path:join(media, name + '.png'), animations:'disabled',timeout:60000});
+  evidence.screenshots.push(name + '.png');
+  const overflow = await page.evaluate(() => Math.max(document.body.scrollWidth, document.documentElement.scrollWidth) - innerWidth);
+  assert.ok(overflow <= 1, name + ': horizontal clipping ' + overflow + 'px');
+}
+async function ready(page) {
+  await page.waitForFunction(() => !!document.querySelector('#blueprint svg') && document.querySelector('[data-testid="new-defect"]')?.disabled === false);
+}
+async function place(page, x, y) {
+  const svg = page.locator('#blueprint > svg');
+  await svg.scrollIntoViewIfNeeded();
+  const at = await svg.evaluate((node, [x,y]) => {
+    const v = node.viewBox.baseVal;
+    const p = new DOMPoint(v.x + v.width*x, v.y + v.height*y).matrixTransform(node.getScreenCTM());
+    return {x:p.x,y:p.y};
+  },[x,y]);
+  await page.mouse.click(at.x, at.y);
+  await page.locator('#capture-dialog[open]').waitFor();
+}
+async function stored(page, rawNote) {
+  return await page.evaluate(async key => {
+    const result = req => new Promise((res, rej) => { req.onsuccess=()=>res(req.result); req.onerror=()=>rej(req.error); });
+    const db = await result(indexedDB.open('fieldpulse-field-log'));
+    try {
+      const records = await result(db.transaction('records').objectStore('records').getAll());
+      const record = records.find(item => item.rawNote === key);
+      if (!record) return null;
+      const photo = record.photoIds.length ? await result(db.transaction('photos').objectStore('photos').get(record.photoIds[0])) : null;
+      const digest = photo instanceof Blob ? Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await photo.arrayBuffer())), b=>b.toString(16).padStart(2,'0')).join('') : null;
+      return {record,digest};
+    } finally { db.close(); }
+  }, rawNote);
+}
+async function downloadText(page, format) {
+  const pending = page.waitForEvent('download');
+  await page.locator('[data-export="' + format + '"]').click();
+  const download = await pending;
+  assert.ok(download.suggestedFilename().endsWith('.' + format));
+  const text = await readFile(await download.path(), 'utf8');
+  await download.delete();
+  return text;
+}
+async function frameSample(page) {
+  return await page.evaluate(async () => {
+    const values=[];
+    const buttons = ['in','out'].map(dir=>document.querySelector('button[data-zoom="'+dir+'"]'));
+    for(let i=0;i<32;i++){
+      await new Promise(requestAnimationFrame);
+      const start=performance.now();
+      buttons[i%2].click();
+      document.querySelector('#blueprint svg').getBoundingClientRect();
+      values.push(performance.now()-start);
+    }
+    document.querySelector('button[data-zoom="fit"]').click();
+    values.sort((a,b)=>a-b);
+    return {samples:values.length, interaction:'synchronous zoom handler and layout, per animation frame',medianMs:values[16],p95Ms:values[30],webglDrawCalls:window.__fpDrawCount, gpuMs:null, gpuNote:'SVG rendering has no application GPU timer queries.'};
+  });
+}
+async function runWorkflow(browser, url, mode, viewport) {
+  const context = await browser.newContext({viewport,deviceScaleFactor:1,serviceWorkers:'allow',acceptDownloads:true,isMobile:mode==='mobile',hasTouch:mode==='mobile'});
+  context.on('console', m => { if(m.type()==='error') issues.push(mode + ' console: ' + m.text()); });
+  context.on('weberror', error => issues.push(mode + ' JS: ' + error.error().message));
+  await context.addInitScript(() => {
+    window.__fpDrawCount=0;
+    for (const ctor of [window.WebGLRenderingContext,window.WebGL2RenderingContext]) {
+      if (!ctor) continue;
+      for (const name of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']) {
+        const fn=ctor.prototype[name];
+        if(typeof fn==='function') ctor.prototype[name]=function(...args){ window.__fpDrawCount++; return fn.apply(this,args); };
+      }
+    }
+  });
+  const page=await context.newPage();
+  page.setDefaultTimeout(10000);
+  await page.goto(url);
+  await ready(page);
+  await page.evaluate(()=>navigator.serviceWorker.ready);
+  await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  const switchSite=async site=>{
+    if(mode==='desktop') await page.locator('[data-site="'+site+'"]').click();
+    else await page.locator('#mobile-site').selectOption(site);
+    await page.waitForFunction(site=>document.querySelector('#mobile-site')?.value===site && !!document.querySelector('#blueprint svg'),site);
+  };
+  for(const site of ['mechanical','solar','parking']){
+    await switchSite(site);
+    await page.evaluate(()=>window.scrollTo(0,0));
+    await snapshot(page,mode+'-'+site);
+  }
+  await switchSite('mechanical');
+  evidence.frames[mode]=await frameSample(page);
+  const toggle=page.getByTestId('dead-zone');
+  if(await toggle.getAttribute('aria-pressed')!=='true') await toggle.click();
+  assert.equal(await toggle.getAttribute('aria-pressed'),'true');
+  await context.setOffline(true);
+  await page.waitForFunction(()=>!navigator.onLine);
+  const rawNote='Exposed live conductor at the pump enclosure. A technician observed arcing under load.';
+  await place(page,.364,.428);
+  await page.getByTestId('capture-note').fill(rawNote);
+  await page.locator('#reading').fill('230 V');
+  await page.locator('#photos').setInputFiles({name:'field-observation.png',mimeType:'image/png',buffer:png});
+  await snapshot(page,mode+'-capture');
+  await page.getByTestId('save-defect').click();
+  await page.locator('#capture-dialog').waitFor({state:'hidden'});
+  const first=await stored(page,rawNote);
+  assert.ok(first?.record && first.record.syncState==='LOCAL_ONLY');
+  assert.ok(Math.abs(first.record.position.x-.364)<.01 && Math.abs(first.record.position.y-.428)<.01);
+  assert.equal(first.record.measurement,'230 V');assert.equal(first.digest,hash);
+  assert.ok(first.record.title && first.record.trade && first.record.severity && first.record.safetyAction && first.record.modelLabel);
+  await page.reload();await ready(page);
+  assert.deepEqual((await stored(page,rawNote)).record,first.record);
+  assert.equal((await stored(page,rawNote)).digest,hash);
+  const secondNote='Water leaking from a corroded pipe beside the pump power panel.';
+  await page.getByTestId('new-defect').click();
+  await page.getByTestId('capture-note').fill(secondNote);
+  await page.getByTestId('save-defect').click();
+  await page.locator('#capture-dialog').waitFor({state:'hidden'});
+  const second=await stored(page,secondNote);assert.ok(second?.record);
+  assert.equal(await page.getByTestId('escalate').isDisabled(),true);
+  await context.setOffline(false);
+  await page.waitForFunction(()=>navigator.onLine);
+  await toggle.click();
+  await page.getByTestId('escalate').click();
+  await page.locator('.report-source').filter({hasText:'Local demo report'}).waitFor();
+  const queued=await stored(page,rawNote);
+  assert.equal(queued.record.syncState,'QUEUED_CLOUD');assert.equal((await stored(page,secondNote)).record.syncState,'QUEUED_CLOUD');
+  assert.ok((await page.locator('#report-body').innerText()).includes('Remediation'));
+  await page.locator('#report').evaluate(el=>el.scrollIntoView({block:'start'}));
+  await snapshot(page,mode+'-report');
+  const json=JSON.parse(await downloadText(page,'json'));
+  assert.equal(json.report.source,'local-demo');assert.equal(json.site.id,'mechanical');
+  assert.ok(json.records.some(r=>r.id===first.record.id && r.rawNote===rawNote && r.syncState==='QUEUED_CLOUD'));
+  assert.ok(json.records.some(r=>r.id===second.record.id));
+  const csv=await downloadText(page,'csv');assert.ok(csv.includes(rawNote) && csv.includes('QUEUED_CLOUD'));
+  const html=await downloadText(page,'html');assert.ok(html.includes(rawNote) && /@media print/.test(html));
+  evidence.workflows[mode]={viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:2};
+  if(!evidence.renderer) evidence.renderer=await page.evaluate(()=>{
+    const gl=document.createElement('canvas').getContext('webgl2');
+    if(!gl) return 'WebGL2 unavailable';
+    const extension=gl.getExtension('WEBGL_debug_renderer_info');
+    return gl.getParameter(extension ? extension.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+  });
+  await context.close();
+}
+try {
+  const url=await serve();
+  const systemChromium=process.env.CHROMIUM_PATH || '/usr/bin/chromium';
+  const packaged=process.env.FIELDPULSE_CHROMIUM_MODULE ? (await import(process.env.FIELDPULSE_CHROMIUM_MODULE)).default : null;
+  const executablePath=packaged ? await packaged.executablePath() : await access(systemChromium).then(()=>systemChromium,()=>undefined);
+  const args=[...new Set([...(packaged?.args ?? []),'--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required'])];
+  browser=await chromium.launch({executablePath,headless:true,args});
+  evidence.browser=browser.version();
+  for(const [mode,viewport] of Object.entries(sizes)) await runWorkflow(browser,url,mode,viewport);
+  assert.deepEqual(issues,[]);
+  await writeFile(join(media,'verification.json'),JSON.stringify(evidence,null,2)+'\n');
+  console.log(JSON.stringify(evidence,null,2));
+} finally {
+  await browser?.close();
+  if(server && server.exitCode===null){const closed=once(server,'exit');server.kill();await closed;}
+}
