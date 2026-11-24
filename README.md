@@ -1,0 +1,86 @@
+# FieldPulse
+
+An offline-first inspection instrument: locate a defect on a drawing, capture evidence without a connection, then prepare an engineering review when back online.
+
+![Mechanical drawing and inspection register](media/desktop-mechanical.png)
+
+## Run
+
+```sh
+bun install --frozen-lockfile
+bun run build
+bun run start
+```
+
+Open `http://localhost:4175`. No API credentials are needed for the local demo. In this workspace, source `/workspace/env.sh` first; the isolated checkout is `/workspace/fieldpulse/app`. The existing `/workspace/app` project was left in place.
+
+## Field workflow
+
+1. Select Commercial Mechanical Room, Rooftop Solar Array or Structural Parking Deck. These original schematic training drawings include seven explicitly labeled sample records.
+2. Leave **Dead zone** active. Tap the plan, record an observation and reading, and attach up to four images: 10 MiB each, 24 MiB combined.
+3. Save. Success waits for the IndexedDB transaction containing the record and every photo Blob. After the application shell is cached, reload offline to reopen your observations and original photos.
+4. Select a pin or register entry to review the evidence and suggested triage. Mark reviewed to record human review.
+5. Reconnect. Configured installations start the current drawing's next cloud batch on reconnect; **Escalate** also starts a batch. Without configuration, escalation produces an honest local demo report and leaves records queued.
+6. Export JSON, CSV or print-ready HTML. These exports preserve observations, coordinates, revisions and provenance. Photo IDs are included; original image bytes remain in local storage.
+
+Drag to pan, pinch or scroll to zoom, and toggle equipment, services and grid layers. Scale bars are calibrated to the sample geometry, not a surveyed real site. `1`–`3` switch drawings, `O` toggles dead-zone mode, `N` opens capture. Focus the drawing, move with arrows and press Enter to place a pin.
+
+## Implementation and proof
+
+| Path | Implementation | Evidence here |
+|---|---|---|
+| Offline capture | TypeScript, IndexedDB, original photo Blobs, service-worker cache | Actual Chromium offline/reload and concurrent-store tests |
+| Local structuring | Ready browser/native model within a 200 ms budget; explicitly labeled local rules fallback | Rules measured in Chromium; model branches tested with declared capability doubles |
+| Cloud report | `firebase/ai`, `InferenceMode.ONLY_IN_CLOUD`, schema-validated Gemini output | Typechecked; live inference requires project configuration |
+| Cloud sync | Auth, App Check, Remote Config, Firestore Lite transactions and revision receipts | State/adapter guards tested; live service write unverified |
+| Android bridge | Capacitor + ML Kit GenAI Prompt | Generated project and native source wired; device build not run |
+| iOS bridge | Capacitor + guarded Apple Foundation Models | Generated project/source wired; Xcode/device build not run |
+
+The app never labels rules as Gemini Nano or guesses a model generation. A model must already be available; offline capture does not download one. Photo pixels are retained as evidence and are not analyzed by the current text model. Code categories identify review topics, and cost ranges are preliminary USD planning allowances.
+
+## Durable queue
+
+`LOCAL_ONLY → QUEUED_CLOUD → SYNCED_FIRESTORE`
+
+Only an acknowledged Firestore transaction can issue a receipt. Demo output, a model response alone, failed writes and stale revisions cannot mark current evidence synced. Human review increments the revision; a late receipt leaves newer review data queued. Repeated acknowledgments are idempotent.
+
+Cloud batches contain at most 24 records. Content-addressed report IDs, cross-tab coordination and a server lease fallback prevent overlapping snapshot generation. Committed reports can be reused after a lost local receipt. A validated generated report can be reused after a failed write in the same tab. The original local observations remain available on failure.
+
+Browser eviction or profile deletion can remove local storage. Export before clearing site data. Anonymous cloud identity also depends on the browser profile; account recovery and cross-device account linking are not implemented in this preview.
+
+## Verify
+
+```sh
+bunx tsc --noEmit
+bun test
+bun run build
+bun run verify
+bun test --timeout 30000 ./src/field/field.browser.ts
+```
+
+The verifier starts a disposable production server and writes ten screenshots plus `media/verification.json`. It tests 1920×1080 and 390×844, real offline capture/reload, original photo bytes and decoding, keyboard placement, three layers, reconnect, queued demo output, all exports, console/page errors and horizontal clipping. Separate field browser tests cover rollback, simultaneous writers and delayed revision receipts. Fixture receipts are explicitly test data, not live Firebase proof.
+
+Install a browser with `bunx playwright install chromium`. The standard download is blocked here, and system Chromium cannot create its process socket. A working alternative was installed with Bun outside the project. Reproduce this workspace's actual Chromium 158 tests with:
+
+```sh
+. /workspace/env.sh
+export FIELDPULSE_CHROMIUM_MODULE=/workspace/toolchains/fieldpulse-browser/node_modules/@sparticuz/chromium/build/index.js
+bun run verify
+bun test --timeout 30000 ./src/field/field.browser.ts
+```
+
+These runs use SwiftShader software rendering. Zoom/layout samples are not physical GPU benchmarks, and measured rules latency does not establish native model timing.
+
+## Android and iOS
+
+```sh
+bun run build
+bun mobile/install.ts
+bunx cap sync
+```
+
+The bridge installer is idempotent. Android requires JDK 21, SDK 36 and a compatible device. Set the SDK location outside Git, then run `cd android && ./gradlew assembleDebug`. ML Kit is called only when its feature status is available. iOS requires Xcode with the Foundation Models SDK; open `ios/App/App.xcodeproj`, resolve SPM dependencies, configure signing and run on a device. Foundation Models is availability-guarded for iOS 26; unavailable models use local rules.
+
+Android SDK/device compilation and Xcode/device validation remain open gates. The cloud adapter currently uses the web Firebase SDK inside the shared application. Production native App Check requires a device-provider integration and validation; a WebView hostname is not sufficient proof. A mobile browser screenshot is not a native binary.
+
+See [FIREBASE_SETUP.md](FIREBASE_SETUP.md), [ARCHITECTURE.md](ARCHITECTURE.md) and [DEVPOST_SUBMISSION.md](DEVPOST_SUBMISSION.md). Original [SPEC.md](SPEC.md) and Apache-2.0 [LICENSE](LICENSE) are preserved.

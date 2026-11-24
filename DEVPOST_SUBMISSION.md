@@ -1,0 +1,31 @@
+# FieldPulse — submission draft
+
+Status: private development preview, not submitted. The target contest/date come from the supplied SPEC; current organizer rules and eligibility have not been independently verified here.
+
+## Pitch
+
+FieldPulse turns a phone or field tablet into a durable inspection register: capture a defect on a drawing in a dead zone, then escalate the evidence for a joined-up engineering review.
+
+Field recording cannot depend on reception. The local path preserves raw notes, readings, photos and coordinates first, uses a ready device model where available and otherwise identifies its fast rules fallback. The cloud path handles cross-observation synthesis, priorities and preliminary remediation allowances. Evidence and generated output remain distinguishable through the register and exports.
+
+Built with Bun, strict TypeScript, native DOM/CSS, SVG, IndexedDB, service workers, Capacitor, Firebase AI Logic, App Check, Auth, Remote Config and Firestore Lite. Local native bridges use ML Kit GenAI Prompt and guarded Apple Foundation Models.
+
+## Two-minute demo
+
+| Time | Screen action and narration |
+|---|---|
+| 0:00–0:15 | Show the mechanical drawing: “An inspection starts with a location and evidence. These are training drawings; every sample record is labeled.” |
+| 0:15–0:40 | Enable Dead zone, disconnect the browser, place a pin, record an observation/reading and attach a photo: “Capture stays on this device. The processing route and measured time are visible.” |
+| 0:40–0:55 | Save, reload offline and reopen the photo: “Success waits for the observation and photo to commit to local storage.” |
+| 0:55–1:10 | Switch drawings, toggle layers, zoom and review a record: “One register supports these engineering layouts and human review.” |
+| 1:10–1:35 | Reconnect and prepare a report. Without configuration say “This is a local demo report; records remain queued.” Only after separate live proof show and describe actual Firebase acknowledgment. |
+| 1:35–1:50 | Show correlations and priorities: “Findings refer to submitted observations. Costs are planning ranges and the report does not certify compliance.” |
+| 1:50–2:00 | Export JSON/CSV/HTML and show the phone layout: “The field evidence stays useful from the dead zone to the review desk.” |
+
+## Evidence and claim boundaries
+
+The `media/` screenshots and verification JSON document both requested viewports, actual offline capture/reload, original photo bytes/viewing, drawing layers, keyboard placement and exports. Browser integration tests exercise concurrent storage and revision-aware receipt guards. Model capability doubles and native JavaScript transport stubs are explicitly identified in tests.
+
+Do not claim a named Nano generation, measured sub-300 ms native inference, live Firebase success, compiled native binaries or competition bonus eligibility from this preview. Android/iOS project wiring exists; hardware, SDK and production native App Check validation remain. Local rules latency is measured separately from model performance.
+
+No contest submission, public release, video upload or paid cloud deployment has been performed.

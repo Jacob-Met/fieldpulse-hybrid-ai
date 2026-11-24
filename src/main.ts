@@ -70,6 +70,10 @@ const actions:UIActions={
       await store.saveReport(result.report);
       if(result.receipt)await store.markSynced(result.receipt);
       await refresh();state.notice=result.message;
+      if(result.receipt){
+        const current=state.records.filter(r=>ids.includes(r.id)&&r.syncState==='SYNCED_FIRESTORE').length;
+        state.notice=`Firebase acknowledged ${ids.length} submitted records. ${current} current revisions synced${current<ids.length?'; newer reviews remain queued':''}.`;
+      }
       event(result.receipt?`${ids.length} defects acknowledged by Firestore`:`Local report prepared · ${ids.length} defects remain queued`,'sync');changed();
     }catch(e){
       const message=errorText(e);

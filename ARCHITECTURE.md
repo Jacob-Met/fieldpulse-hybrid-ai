@@ -45,3 +45,11 @@ Build graphite/ivory precision instrumentation with amber/offline, red/critical 
 Build emits versioned assets and PWA precache. `bun run verify` launches a local server if needed and real Playwright Chromium with service workers enabled. Capture all 1920×1080 and 390×844 views under `media/`. Test genuine browser network offline + reload + photo persistence, resume, demo escalation remaining queued, and exported content. Count console/page errors. Cloud live tests require actual config; never simulate a receipt and call it Firebase proof. Model route tests may explicitly identify stubs. Native source is scaffolding until compiled and run on compatible hardware. No release claims <300ms AI or native bonus without measurement.
 
 Deployment and credentials are distinct from local publication. GitHub push is authorized; public hosting deployment, spending and contest submission are not requested. Root rules scope Firestore to authenticated users. App Check secrets and project credentials stay out of source control.
+
+## Integrated revision and drawing extensions
+
+Each defect has an integer evidence `revision`; legacy data normalizes to 1. Human review increments it. Receipts include an exact ID-to-revision map; newer local revisions remain queued. Receipt IDs must exactly match a stored cloud report's remediation coverage. Cloud transactions reject stale remote overwrites. Queue/retry bookkeeping does not change evidence revisions.
+
+Pinboard now supports `setLayer('equipment'|'services'|'grid', visible)` with calibrated sample scale bars. UIActions optionally exposes `onLayer` and `onGetPhoto`; the composition root supplies both. Photo thumbnails and the viewer revoke object URLs when no longer needed. AppState.records contains only the currently selected drawing.
+
+Native bridge installation is idempotent and generated projects remain under android/ and ios/. Compilation and device validation are separate gates; production native App Check attestation remains to be integrated. The web cloud path requires a valid App Check token, not merely an API key.

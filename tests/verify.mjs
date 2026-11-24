@@ -15,7 +15,8 @@ const hash = createHash('sha256').update(png).digest('hex');
 let server;
 let browser;
 const issues = [];
-const evidence = { browser: '', renderer: '', frames: {}, workflows: {}, screenshots: [], errors: issues };
+const git = (...args) => spawnSync('git', args, {cwd:root,encoding:'utf8'}).stdout?.trim() || '';
+const evidence = { source: {commit:git('rev-parse','HEAD'), tree:git('rev-parse','HEAD^{tree}'), trackedChanges:git('status','--porcelain','--untracked-files=no')}, testedAt:new Date().toISOString(), browser: '', renderer: '', frames: {}, workflows: {}, screenshots: [], errors: issues };
 async function serve() {
   if (process.env.FP_VERIFY_URL) return process.env.FP_VERIFY_URL;
   const build = spawnSync('bun', ['run', 'build'], {cwd:root,stdio:'inherit'});
