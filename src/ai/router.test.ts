@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, test, vi } from 'bun:test';
 import type { CaptureInput, DefectRecord, SitePlan } from '../types';
 import { escalateInspection, getRouteStatus, reportFreshness, selectEscalationBatch, structureDefect } from './index';
 import { cloudEvidence, demoReport, readReport, snapshotId } from './report';
@@ -23,6 +23,24 @@ afterEach(() => {
   if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow);
   else Reflect.deleteProperty(globalThis, 'window');
 });
+
+async function captureAtDeadline(started: Promise<void>) {
+  vi.useFakeTimers({ now: 0 });
+  try {
+    const monotonic = vi.spyOn(performance, 'now').mockImplementation(() => Date.now());
+    try {
+      const pending = structureDefect(input);
+      await started;
+      vi.advanceTimersByTime(199);
+      expect(vi.getTimerCount()).toBe(1);
+      vi.advanceTimersByTime(1);
+      expect(vi.getTimerCount()).toBe(0);
+      const result = await pending;
+      expect(result.latencyMs).toBe(200);
+      return result;
+    } finally { monotonic.mockRestore(); }
+  } finally { vi.useRealTimers(); }
+}
 
 describe('only-on-device capture (capability doubles)', () => {
   test('cold capture labels rules and identifies immediate electrical risk', async () => {
@@ -49,28 +67,31 @@ describe('only-on-device capture (capability doubles)', () => {
     expect(calls).toBe(0);
   });
   test('slow browser inference aborts, releases the session and returns an honest fallback', async () => {
+    let markStarted!: () => void;
+    const started = new Promise<void>(resolve => { markStarted = resolve; });
     let aborted = false;
     let closed = false;
     setWindow({ LanguageModel: { availability: async () => 'available', create: async () => ({
       prompt: (_: string, { signal }: { signal: AbortSignal }) => new Promise<string>((_resolve, reject) => {
         signal.addEventListener('abort', () => { aborted = true; reject(new Error('aborted')); }, { once: true });
+        markStarted();
       }), destroy: () => { closed = true; }
     }) } });
-    const result = await structureDefect(input);
+    const result = await captureAtDeadline(started);
     expect(result.source).toBe('rules');
-    expect(result.latencyMs).toBeLessThan(300);
     expect(aborted).toBe(true);
     expect(closed).toBe(true);
   });
   test('timed-out native work cannot overlap subsequent generations', async () => {
     let calls = 0;
     let finish!: (value: string) => void;
+    let markStarted!: () => void;
+    const started = new Promise<void>(resolve => { markStarted = resolve; });
     const hanging = new Promise<string>(resolve => { finish = resolve; });
-    setWindow({ FieldPulseNative: { availability: async () => 'available', generate: () => { calls++; return hanging; } } });
+    setWindow({ FieldPulseNative: { availability: async () => 'available', generate: () => { calls++; markStarted(); return hanging; } } });
     try {
-      const first = await structureDefect(input);
+      const first = await captureAtDeadline(started);
       expect(first.source).toBe('rules');
-      expect(first.latencyMs).toBeLessThan(300);
       expect((await structureDefect(input)).source).toBe('rules');
       expect(calls).toBe(1);
     } finally { finish(generated); }
