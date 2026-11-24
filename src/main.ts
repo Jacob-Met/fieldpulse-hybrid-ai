@@ -8,7 +8,7 @@ const saved=(key:string,fallback:string)=>{try{return localStorage.getItem(key)?
 const remember=(key:string,value:string)=>{try{localStorage.setItem(key,value);}catch{/* Records use IndexedDB. */}};
 const initialSite=saved('fieldpulse.site','mechanical');
 const route=getRouteStatus();
-const state:AppState={siteId:sitePlans.some(p=>p.id===initialSite)?initialSite as SiteId:'mechanical',sites:sitePlans,records:[],selectedId:null,position:null,deadZone:saved('fieldpulse.deadZone','true')==='true',online:navigator.onLine,busy:false,activity:[],notice:'Opening the local inspection register…',report:null,lastInference:null,filter:'all',tradeFilter:'all',storageReady:false,cloudReady:route.cloudReady,routeLabel:route.label,captureOpen:false};
+const state:AppState={siteId:sitePlans.some(p=>p.id===initialSite)?initialSite as SiteId:'mechanical',sites:sitePlans,records:[],selectedId:null,selectionIds:[],position:null,deadZone:saved('fieldpulse.deadZone','true')==='true',online:navigator.onLine,busy:false,activity:[],notice:'Opening the local inspection register…',report:null,lastInference:null,filter:'all',tradeFilter:'all',storageReady:false,cloudReady:route.cloudReady,routeLabel:route.label,captureOpen:false};
 let store:Awaited<ReturnType<typeof createFieldStore>>|null=null;
 let allRecords:DefectRecord[]=[];
 let refreshSequence=0;
@@ -42,7 +42,7 @@ function finishOperation(){
 const actions:UIActions={
   onSite(id){
     if(state.busy||state.captureOpen||!sitePlans.some(p=>p.id===id))return;
-    captureId=null;state.siteId=id;state.selectedId=null;state.position=null;state.filter='all';state.tradeFilter='all';
+    captureId=null;state.siteId=id;state.selectedId=null;state.selectionIds=[];state.position=null;state.filter='all';state.tradeFilter='all';
     state.records=allRecords.filter(r=>r.siteId===id);state.report=null;state.notice='Tap the drawing to locate a field observation.';
     remember('fieldpulse.site',id);render();void refresh().then(render).catch(e=>{state.notice=errorText(e);render();});
   },
@@ -69,15 +69,15 @@ const actions:UIActions={
       allRecords=[record,...allRecords.filter(item=>item.id!==record.id)];
       state.records=allRecords.filter(item=>item.siteId===state.siteId);
       state.lastInference={data:record,source:record.source,modelLabel:record.modelLabel,latencyMs:record.latencyMs};
-      state.selectedId=record.id;state.captureOpen=false;state.routeLabel=record.modelLabel;
+      state.selectedId=record.id;state.selectionIds=[];state.captureOpen=false;state.routeLabel=record.modelLabel;
       state.notice=`FP-${String(record.number).padStart(3,'0')} saved locally. ${record.modelLabel} · ${Math.round(record.latencyMs)} ms. Review the suggested severity.`;
       event(`FP-${String(record.number).padStart(3,'0')} captured · ${record.severity}`,'capture');changed();
       try{await refresh();}catch{state.notice+=' Other register updates could not be refreshed. This observation is saved.';}
     }catch(e){state.notice=`Not saved. ${errorText(e)} Your draft remains open.`;}finally{finishOperation();}
   },
-  onSelect(id){const r=state.records.find(r=>r.id===id);if(!r||state.busy)return;state.selectedId=id;state.position={...r.position};state.notice=`FP-${String(r.number).padStart(3,'0')} · ${r.codeCategory}`;render();},
-  onFilter(value){state.filter=value;render();},
-  onTradeFilter(value){state.tradeFilter=value;render();},
+  onSelect(id){const r=state.records.find(r=>r.id===id);if(!r||state.busy)return;state.selectedId=id;state.selectionIds=[];state.position={...r.position};state.notice=`FP-${String(r.number).padStart(3,'0')} · ${r.codeCategory}`;render();},
+  onFilter(value){state.filter=value;state.selectionIds=[];render();},
+  onTradeFilter(value){state.tradeFilter=value;state.selectionIds=[];render();},
   async onEscalate(){
     if(!store||state.busy)return;
     if(state.deadZone||!state.online){state.notice='Reconnect or turn off dead-zone mode to prepare the inspection report.';render();return;}
@@ -130,7 +130,7 @@ const actions:UIActions={
   },
   onNewCapture(){
     if(!state.storageReady||state.busy)return;
-    const centered=!state.position;state.position??={x:0.5,y:0.5};state.captureOpen=true;
+    const centered=!state.position;state.position??={x:0.5,y:0.5};state.selectionIds=[];state.captureOpen=true;
     state.notice=centered?'New observation at the drawing center. Close and tap the drawing to use another location.':'New observation at the selected drawing position.';render();
   },
   onCloseCapture(){if(!state.busy){captureId=null;state.captureOpen=false;render();}},
@@ -157,7 +157,7 @@ const actions:UIActions={
 };
 const ui=createUI(root,actions);
 const board=createPinboard(ui.blueprint,{
-  onPin(position){if(!state.storageReady||state.busy)return;captureId=null;state.position=position;state.selectedId=null;state.captureOpen=true;state.notice='Observation located. Record what you can see and measure.';render();},
+  onPin(position){if(!state.storageReady||state.busy)return;captureId=null;state.position=position;state.selectedId=null;state.selectionIds=[];state.captureOpen=true;state.notice='Observation located. Record what you can see and measure.';render();},
   onSelect:actions.onSelect
 });
 function render(){

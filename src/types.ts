@@ -34,7 +34,7 @@ export interface CloudReceipt { userId: string; reportId: string; acknowledgedAt
 export interface EscalationResult { report: InspectionReport; receipt?: CloudReceipt; message: string }
 export interface Activity { id: string; at: string; text: string; kind: 'capture' | 'sync' | 'system' }
 export interface AppState {
-  siteId: SiteId; sites: readonly SitePlan[]; records: DefectRecord[]; selectedId: string | null;
+  siteId: SiteId; sites: readonly SitePlan[]; records: DefectRecord[]; selectedId: string | null; selectionIds: string[];
   position: Position | null; deadZone: boolean; online: boolean; busy: boolean; activity: Activity[];
   notice: string; report: InspectionReport | null; lastInference: InferenceResult | null;
   filter: Severity | 'all'; tradeFilter: Trade | 'all'; storageReady: boolean; cloudReady: boolean;
@@ -43,7 +43,7 @@ export interface AppState {
 export interface UIActions {
   onSite(id: SiteId): void; onToggleDeadZone(): void; onCapture(draft: NoteDraft): Promise<void>;
   onSelect(id: string): void; onFilter(value: Severity | 'all'): void; onTradeFilter(value: Trade | 'all'): void;
-  onEscalate(): Promise<void>; onExport(format: ExportFormat): void; onNewCapture(): void;
+  onEscalate(): Promise<void>; onExport(format: ExportFormat): Promise<void>; onNewCapture(): void;
   onCloseCapture(): void; onMarkReviewed(id: string): Promise<void>; onZoom(direction: 'in' | 'out' | 'fit'): void;
   onGetPhoto?(id: string): Promise<Blob | null>;
   onEvidenceBundle?(): Promise<void>;
