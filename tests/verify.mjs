@@ -226,6 +226,8 @@ async function runWorkflow(browser, url, mode, viewport) {
   assert.ok(json.records.some(r=>r.id===second.record.id));
   const csv=await downloadText(page,'csv');assert.ok(csv.includes(rawNote) && csv.includes('QUEUED_CLOUD'));
   const html=await downloadText(page,'html');assert.ok(html.includes(rawNote) && /@media print/.test(html));
+  await context.setOffline(true);
+  await page.waitForFunction(()=>!navigator.onLine);
   const evidenceBundle=await inspectEvidenceBundle(page,queued.record,hash,rawNote);
   evidence.workflows[mode]={evidenceBundle,viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:2,photoViewer:true,keyboardCapture:true,drawingLayers:3};
   if(!evidence.renderer) evidence.renderer=await page.evaluate(()=>{
