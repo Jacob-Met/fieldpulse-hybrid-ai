@@ -1,3 +1,4 @@
+import { inspectionDrawing } from './drawing';
 import type { DefectRecord, ExportFormat, InspectionReport, SitePlan } from '../types';
 
 const advisory = 'Engineering observations and suggested actions require qualified review. Any cost ranges are preliminary estimates.';
@@ -42,10 +43,10 @@ function printDocument(records: DefectRecord[],plan: SitePlan,report: Inspection
     'header{border-top:5px solid #243c40;padding-top:16px}h1,h2,h3{line-height:1.2}h1{font-size:30px;margin:.35em 0}h2{font-size:22px}h3{font-size:17px;margin:.35em 0}'+
     '.kicker,dt{font:600 11px/1.5 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.05em}.note,p,dd,li{white-space:pre-wrap}'+
     'dl{display:grid;grid-template-columns:10em 1fr;gap:4px 12px;margin:12px 0}dd{margin:0}article,section,footer{border-top:1px solid #839595;margin-top:18px;padding-top:14px}'+
-    'footer{font-size:12px}li{margin:.5em 0}@media print{body{margin:0;max-width:none;padding:0}article,li{break-inside:avoid}h1,h2,h3{break-after:avoid}}</style></head><body>'+
+    'figure{margin:22px 0;break-inside:avoid}figure svg{display:block;width:100%;height:auto}footer{font-size:12px}li{margin:.5em 0}@media print{body{margin:0;max-width:none;padding:0}article,li{break-inside:avoid}h1,h2,h3{break-after:avoid}}</style></head><body>'+
     '<header><div class="kicker">FieldPulse / Field inspection report</div><h1>'+h(plan.name)+'</h1>'+
     fields([['Training drawing',plan.drawingNumber+' / revision '+plan.revision],['Exported at',at],['Observations',records.length]])+'</header>'+
-    review+'<section><h2>Observation ledger</h2>'+ (observations || '<p>No observations recorded.</p>') +'</section><footer>'+h(advisory)+'</footer></body></html>';
+    '<figure>'+inspectionDrawing(records,plan)+'</figure>'+review+'<section><h2>Observation ledger</h2>'+ (observations || '<p>No observations recorded.</p>') +'</section><footer>'+h(advisory)+'</footer></body></html>';
 }
 
 export function serializeRecords(format: ExportFormat, records: DefectRecord[], plan: SitePlan, report: InspectionReport | null, at = new Date().toISOString()) {
