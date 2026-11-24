@@ -20,7 +20,7 @@ export function sampleRecords(): DefectRecord[] {
       id: 'sample-' + siteId + '-' + number, number, siteId, position: { x, y }, title, severity, trade,
       rawNote, measurement, codeCategory, safetyAction, reasoning: 'Training observation supplied with the sample drawing.',
       confidence: 0, photoIds: [], createdAt, updatedAt: createdAt, syncState: 'LOCAL_ONLY',
-      source: 'rules', latencyMs: 0, modelLabel: 'Training fixture', reviewed: false, sample: true, attempts: 0,
+      source: 'rules', latencyMs: 0, modelLabel: 'Training fixture', reviewed: false, sample: true, attempts: 0, revision: 1,
     };
   });
 }
