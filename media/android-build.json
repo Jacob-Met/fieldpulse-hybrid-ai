@@ -1,0 +1,111 @@
+{
+  "format": 1,
+  "product": "FieldPulse",
+  "release": "1.1.0",
+  "buildVariant": "debug",
+  "source": {
+    "commit": "148f8d80201e8f66f987c1b03d7f32fc24568bb8",
+    "tree": "cfff9e359ab9a0706237a3342a2e0925339085a5",
+    "gitInputsMatchedAtVerification": true,
+    "publishedCommit": "fb515c4b755e9657f63a236f1cc8d11f3dc8f614"
+  },
+  "built": {
+    "startedUTC": "2026-11-24T21:51:36Z",
+    "completedUTC": "2026-11-24T21:52:22Z",
+    "task": ":app:assembleDebug",
+    "finalBuild": "offline incremental following a successful cold compile",
+    "result": "BUILD SUCCESSFUL in 45s",
+    "taskSummary": "76 actionable tasks: 28 executed, 48 up-to-date"
+  },
+  "apk": {
+    "path": "/workspace/media/fieldpulse-v1.1.0-debug.apk",
+    "generatedPath": "/workspace/fieldpulse/app/android/app/build/outputs/apk/debug/app-debug.apk",
+    "bytes": 7368364,
+    "sha256": "5b6a43bcfb1e134ca2c916b54b1f49c0f8a19e616b89654d7e084029787fe539",
+    "applicationId": "app.fieldpulse.inspector",
+    "versionName": "1.1.0",
+    "versionCode": 1001000,
+    "minimumAPI": 26,
+    "targetAPI": 36,
+    "compileAPI": 36,
+    "signature": "APK Signature Scheme v2 verified; one debug signer"
+  },
+  "toolchain": {
+    "gradle": "8.14.3",
+    "androidGradlePlugin": "8.13.2",
+    "kotlinGradlePlugin": "2.3.21",
+    "jdk": "javac 21.0.13",
+    "sdkPlatform": "android-36 revision 2",
+    "buildToolsSelectedByAGP": "35.0.0",
+    "inspectionTools": "36.0.0 aapt and apksigner",
+    "capacitorAndroid": "8.6.2"
+  },
+  "debugRuntimeDependencies": {
+    "firebaseBoM": "35.2.0",
+    "firebaseAppCheck": "20.1.0",
+    "firebasePlayIntegrityProvider": "20.1.0",
+    "playIntegrity": "1.4.0",
+    "mlKitPrompt": "1.0.0-beta4"
+  },
+  "packageVerification": {
+    "nativePlugin": "app.fieldpulse.inspector.FieldPulseInferencePlugin",
+    "dexEntry": "classes6.dex",
+    "compiledMethods": [
+      "availability",
+      "generate",
+      "appCheckToken"
+    ],
+    "webCache": "fieldpulse-1iba7wzcjipam",
+    "webPayloadFilesComparedByteForByte": [
+      {
+        "path": "index.html",
+        "sha256": "45165c409e92f74367f952bbe2af638694da41e2e965e8010cd37b09cad925be"
+      },
+      {
+        "path": "mobile/bridge.js",
+        "sha256": "c8161ae8296c978b168127b87fecd13c50f9e2ecf519582afa5cdfd3d584830a"
+      },
+      {
+        "path": "sw.js",
+        "sha256": "1955d2f6103f3c186d60243eb4dc932eff57b3909b67ea125d5759b1ae7103ea"
+      },
+      {
+        "path": "manifest.webmanifest",
+        "sha256": "0bff92a810628a987db10a4cd38c64c477b577121f5f5090be3a5fe46e293caa"
+      },
+      {
+        "path": "icon.svg",
+        "sha256": "b075090767556a8b217cfe82c79bce83836fecffa569bfd8ac9e66652b16dcb9"
+      },
+      {
+        "path": "build.json",
+        "sha256": "68f10ba82f3c7f7911dd63a3f1f0f67716a6b2ae56d926f28ecb813730b8396a"
+      },
+      {
+        "path": "main-h5e3mbfb.js",
+        "sha256": "4e67843a53478b70c7b30daa6b1dfd13dc03b006d190fdbdbf71dcf214792cb7"
+      },
+      {
+        "path": "chunk-4gnkh7ze.js",
+        "sha256": "0b0c04140d00feb5a7897e426425133a9396905adb354b84c4f7d827dc4bfa3a"
+      },
+      {
+        "path": "chunk-kygpw81a.js",
+        "sha256": "f1aaa1c4c84df2af32886861b0ed15b468c6744bf95ac5b3f6c772f93a04cbe2"
+      },
+      {
+        "path": "chunk-a3zhs1c5.js",
+        "sha256": "7af94f51c32664f9e23923a17a72405d1df95820f4a60774fe80c83e97d2cb74"
+      },
+      {
+        "path": "chunk-k7h65kc0.js",
+        "sha256": "54f7b3829f9dd27ab2fb0ffa2f966bb29ac77e09ed0f525fbda47fa164725a6e"
+      },
+      {
+        "path": "main-bz8bxv19.css",
+        "sha256": "6a2d8ec06c74420883c4cfc643f42a20cd746ee06d49d6a5eb9fde15130b9733"
+      }
+    ]
+  },
+  "scope": "Verified Android compilation, dex and manifest contents, debug signature, and packaged production web assets. Physical-device offline inference, Play Integrity token acquisition, Firebase Auth/AI/Firestore traffic and iOS compilation require separate verification."
+}
