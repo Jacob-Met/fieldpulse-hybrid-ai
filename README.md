@@ -33,7 +33,7 @@ Drag to pan, pinch or scroll to zoom, and toggle equipment, services and grid la
 | Local structuring | Ready browser/native model within a 200 ms budget; explicitly labeled local rules fallback | Rules measured in Chromium; model branches tested with declared capability doubles |
 | Cloud report | `firebase/ai`, `InferenceMode.ONLY_IN_CLOUD`, schema-validated Gemini output | Typechecked; live inference requires project configuration |
 | Cloud sync | Auth, web/native App Check, Remote Config, Firestore Lite transactions and revision receipts | State/adapter/transport guards tested; live service write unverified |
-| Android bridge | Capacitor + ML Kit GenAI Prompt | Generated project and native source wired; device build not run |
+| Android bridge | Capacitor + ML Kit GenAI Prompt + Play Integrity | Real SDK 36 debug compile; physical-device inference/attestation unverified |
 | iOS bridge | Capacitor + guarded Apple Foundation Models | Generated project/source wired; Xcode/device build not run |
 
 The app never labels rules as Gemini Nano or guesses a model generation. A model must already be available; offline capture does not download one. Photo pixels are retained as evidence and are not analyzed by the current text model. Code categories identify review topics, and cost ranges are preliminary USD planning allowances.
@@ -58,7 +58,7 @@ bun run verify
 bun test --timeout 30000 ./src/field/field.browser.ts
 ```
 
-The verifier starts a disposable production server and writes screenshots plus `media/verification.json`. It tests 1920×1080 and 390×844, actual offline capture/reload, original photo bytes and decoding, keyboard placement, three layers, reconnect, queued demo output, all four exports, itemized cost totals/source pins, console/page errors and horizontal clipping. The evidence ZIP is independently parsed and its recovered photo hash checked. Separate field browser tests cover rollback, simultaneous writers and delayed revision receipts. Fixture receipts are explicitly test data, not live Firebase proof.
+The verifier starts a disposable production server and writes screenshots plus `media/verification.json`. It tests 1920×1080 and 390×844, actual offline capture/reload, original photo bytes and decoding, keyboard placement, three layers, reconnect, queued demo output, all four exports, itemized cost totals/source pins, console/page errors and horizontal clipping. An injected post-commit read failure checks that a saved record remains visible with an accurate success notice. The evidence ZIP is independently parsed and its recovered photo hash checked. Separate field browser tests cover rollback, simultaneous writers and delayed revision receipts. Fixture receipts are explicitly test data, not live Firebase proof.
 
 Install a browser with `bunx playwright install chromium`. The standard download is blocked here, and system Chromium cannot create its process socket. A working alternative was installed with Bun outside the project. Reproduce this workspace's actual Chromium 158 tests with:
 
@@ -81,6 +81,6 @@ bunx cap sync
 
 The bridge installer is idempotent. Android requires JDK 21, SDK 36 and a compatible device. Set the SDK location outside Git, then run `cd android && ./gradlew assembleDebug`. ML Kit is called only when its feature status is available. iOS requires Xcode with the Foundation Models SDK; open `ios/App/App.xcodeproj`, resolve SPM dependencies, configure signing and run on a device. Foundation Models is availability-guarded for iOS 26; unavailable models use local rules.
 
-The shared cloud adapter uses Firebase's CustomProvider with the native SDK attestation token in Capacitor: Android Play Integrity, and Apple App Attest with DeviceCheck fallback. Registration and provisioning instructions are in [mobile/APP_CHECK.md](mobile/APP_CHECK.md). A missing or mismatched native configuration fails clearly. Android SDK/device compilation, Xcode/device validation and live attestation remain open gates. A mobile browser screenshot is not a native binary.
+The shared cloud adapter uses Firebase's CustomProvider with the native SDK attestation token in Capacitor: Android Play Integrity, and Apple App Attest with DeviceCheck fallback. Registration and provisioning instructions are in [mobile/APP_CHECK.md](mobile/APP_CHECK.md). A missing or mismatched native configuration fails clearly. Android compiled against the actual ML Kit and Firebase SDKs; physical-device inference, Xcode/device validation and live attestation remain open gates. A debug compile does not establish hardware model availability or production signing.
 
 See [FIREBASE_SETUP.md](FIREBASE_SETUP.md), [ARCHITECTURE.md](ARCHITECTURE.md) and [DEVPOST_SUBMISSION.md](DEVPOST_SUBMISSION.md). Original [SPEC.md](SPEC.md) and Apache-2.0 [LICENSE](LICENSE) are preserved.

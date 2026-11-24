@@ -10,6 +10,7 @@ tmp/
 !.env.example
 .DS_Store
 android/.gradle/
+android/.kotlin/
 android/local.properties
 android/**/build/
 ios/App/Pods/

@@ -1,5 +1,15 @@
 # FieldPulse release notes
 
+## 1.1.0 — Portable evidence and native attestation
+
+Evidence ZIP exports now package the original photos, a versioned attachment manifest, ledger JSON and print-ready report while disconnected. CRC and extraction tests verify exact photo bytes; missing evidence produces an explicit failure. A structured remediation schedule adds preliminary USD totals and accessible links to its source pins on desktop and mobile.
+
+Android Play Integrity and Apple App Attest/DeviceCheck tokens now reach Firebase JavaScript through a platform-bound CustomProvider. The installer wires the native dependencies and registered app identity checks. The Android debug project compiled against SDK 36 with real ML Kit Prompt and Firebase libraries. Physical-device inference/attestation, Xcode compilation and live Firebase acknowledgment remain unverified.
+
+Capture now displays the committed record immediately. If a subsequent register read fails, it retains the record and reports that the observation is saved. The verifier injects this failure in both viewports.
+
+Validation: strict TypeScript, 32 unit tests (201 assertions), seven actual Chromium field integration tests (20 assertions), and the full production workflow at 1920×1080 and 390×844. Twelve screenshots were visually reviewed. Browser network-offline ZIP export, reload, photo viewing, report source pins/totals and existing exports passed with zero console/page errors or horizontal clipping. Timing and clean source provenance are recorded in `media/verification.json`; model capability doubles and local demo output remain clearly labeled.
+
 ## 1.0.0 — Web preview and native project wiring
 
 Three original engineering plans, normalized pins, pan/zoom, drawing layers and calibrated sample scale bars. Notes, readings and original photos commit atomically. The register supports photo viewing, human review, filters, revision-aware sync states, and JSON/CSV/print-ready HTML export.
