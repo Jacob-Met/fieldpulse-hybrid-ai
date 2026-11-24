@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { once } from 'node:events';
 import { chromium } from 'playwright';
 import { inspectEvidenceBundle } from './evidence-zip.mjs';
+import { abortCaptureOnce, confirmCaptureRetry } from './capture-retry.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const media = resolve(process.env.FP_VERIFY_MEDIA || join(root, 'media'));
@@ -178,6 +179,7 @@ async function runWorkflow(browser, url, mode, viewport) {
   await page.locator('#reading').fill('230 V');
   await page.locator('#photos').setInputFiles({name:'field-observation.png',mimeType:'image/png',buffer:png});
   await snapshot(page,mode+'-capture');
+  const rollback=await abortCaptureOnce(page,rawNote,hash);
   await page.evaluate(() => {
     const original=IDBIndex.prototype.getAll;
     window.__fpPostCommitReadFailures=0;
@@ -194,6 +196,7 @@ async function runWorkflow(browser, url, mode, viewport) {
   await page.locator('#capture-dialog').waitFor({state:'hidden'});
   const first=await stored(page,rawNote);
   assert.ok(first?.record && first.record.syncState==='LOCAL_ONLY');
+  await confirmCaptureRetry(page,rollback,first.record);
   assert.equal(await page.evaluate(()=>window.__fpPostCommitReadFailures),1);
   await page.locator('[data-defect-id="'+first.record.id+'"]').waitFor();
   assert.match(await page.locator('#app').innerText(),/This observation is saved\./);
@@ -245,7 +248,7 @@ async function runWorkflow(browser, url, mode, viewport) {
   await context.setOffline(true);
   await page.waitForFunction(()=>!navigator.onLine);
   const evidenceBundle=await inspectEvidenceBundle(page,queued.record,hash,rawNote);
-  evidence.workflows[mode]={evidenceBundle,viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:2,photoViewer:true,keyboardCapture:true,drawingLayers:3,postCommitRefreshFailurePreservesCapture:true};
+  evidence.workflows[mode]={evidenceBundle,viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:2,photoViewer:true,keyboardCapture:true,drawingLayers:3,postCommitRefreshFailurePreservesCapture:true,failedCommitDraftRetained:true,stableCaptureRetry:true,orphanPhotosAfterAbort:0,verifiedLocalCaptureApiCostUSD:0};
   if(!evidence.renderer) evidence.renderer=await page.evaluate(()=>{
     const gl=document.createElement('canvas').getContext('webgl2');
     if(!gl) return 'WebGL2 unavailable';
