@@ -6,11 +6,14 @@ import { esc, pad, registerRow, detail, reportBody } from './records';
 import './styles.css';
 
 const siteNames: Record<SiteId, string> = { mechanical: 'Mechanical room', solar: 'Rooftop solar array', parking: 'Parking deck' };
-export function createUI(root: HTMLElement, actions: UIActions & { onGetPhoto?(id: string): Promise<Blob | null>; onLayer?(layer: 'equipment' | 'services' | 'grid', visible: boolean): void }) {
+export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBundle?(): Promise<void> }) {
   root.innerHTML = layout;
   const el = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   el<HTMLDetailsElement>('.map-layers').hidden = !actions.onLayer;
   const gallery = createPhotoGallery(root, actions.onGetPhoto);
+  const bundle = el<HTMLButtonElement>('[data-testid="evidence-bundle"]');
+  bundle.hidden = !actions.onEvidenceBundle;
+  let exportingBundle = false;
   const blueprint = el('#blueprint');
   const dialog = el<HTMLDialogElement>('#capture-dialog');
   const form = el<HTMLFormElement>('#capture-form');
@@ -54,7 +57,14 @@ export function createUI(root: HTMLElement, actions: UIActions & { onGetPhoto?(i
     if (d.testid === 'new-defect') actions.onNewCapture();
     if (d.testid === 'escalate') void actions.onEscalate();
     if (d.zoom) actions.onZoom(d.zoom as 'in' | 'out' | 'fit');
-    if (d.defectId) { actions.onSelect(d.defectId); el('#selected-detail').scrollIntoView({ block: 'nearest' }); }
+    const recordId = d.defectId ?? d.sourceId;
+    if (recordId) { actions.onSelect(recordId); el('#selected-detail').scrollIntoView({ block: 'nearest' }); }
+    if (d.testid === 'evidence-bundle' && actions.onEvidenceBundle && !exportingBundle) {
+      exportingBundle = true; bundle.disabled = true;
+      void actions.onEvidenceBundle().catch(() => txt('#notice', 'Evidence export failed. Your field records remain on this device.')).finally(() => {
+        exportingBundle = false; bundle.disabled = !state?.storageReady || state.busy;
+      });
+    }
     if (d.review) void actions.onMarkReviewed(d.review);
     if (d.export) actions.onExport(d.export as ExportFormat);
     if (d.close !== undefined) actions.onCloseCapture();
@@ -112,11 +122,12 @@ export function createUI(root: HTMLElement, actions: UIActions & { onGetPhoto?(i
     txt('#list-foot', `${filtered.length} of ${all.length} defects on this drawing`);
     html('#selected-detail', selected ? detail(selected) : '<div class="panel-kicker"><i></i> Record detail</div><h2>Selected defect</h2><p>Select a numbered pin or register entry to inspect the observation and its triage.</p>');
     gallery.render(root.querySelector('[data-evidence]'), selected?.photoIds ?? []);
-    html('#report-body', reportBody(next.report));
+    html('#report-body', reportBody(next.report, all));
     html('#activity', next.activity.slice(0, 4).map(item => `<li><time>${esc(new Date(item.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))}</time><span>${esc(item.text)}</span></li>`).join('') || '<li>No activity yet.</li>');
     txt('#notice', next.notice); txt('#capture-notice', next.notice);
     txt('#capture-site', `${plan.shortName} · ${plan.drawingNumber}`); txt('#capture-position', next.position ? `X ${next.position.x.toFixed(3)} / Y ${next.position.y.toFixed(3)}` : 'Place a pin on the drawing');
     newDefect.disabled = !next.storageReady || next.busy; save.disabled = submitPending || next.busy || !next.storageReady;
+    bundle.disabled = exportingBundle || !next.storageReady || next.busy;
     escalate.disabled = offline || next.busy || !all.length;
     escalate.title = offline ? 'Reconnect to escalate' : 'Escalate drawing defects';
     root.querySelectorAll<HTMLButtonElement>('[data-close]').forEach(button => { button.disabled = next.busy; });

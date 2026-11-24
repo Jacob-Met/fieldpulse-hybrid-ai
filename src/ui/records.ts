@@ -13,7 +13,32 @@ export function detail(record: DefectRecord) {
   return `<div class="detail-head"><span class="panel-kicker"><i></i>Selected defect</span><b>FP-${String(record.number).padStart(3,'0')}</b></div><h3>${esc(record.title)}</h3>
     <p>${esc(record.rawNote)}</p><dl class="detail-data"><dt>Category</dt><dd>${esc(record.codeCategory)}</dd><dt>Location</dt><dd>X ${record.position.x.toFixed(3)} / Y ${record.position.y.toFixed(3)}</dd>${record.measurement ? `<dt>Reading</dt><dd>${esc(record.measurement)}</dd>` : ''}<dt>Evidence</dt><dd>${record.photoIds.length} photo${record.photoIds.length === 1 ? '' : 's'}</dd><dt>Triage</dt><dd>${esc(record.modelLabel)} · ${Math.round(record.latencyMs)} ms</dd><dt>Sync</dt><dd>${esc(stages[record.syncState])}</dd></dl>${record.photoIds.length ? '<div class="photo-grid" data-evidence></div>' : ''}<p><b>Immediate action</b><br>${esc(record.safetyAction)}</p><p>${esc(record.reasoning)}</p>${record.lastError ? `<p class="inline-alert">${esc(record.lastError)}</p>` : ''}<button class="secondary" data-review="${esc(record.id)}" ${record.reviewed ? 'disabled' : ''}>${icon('check')}${record.reviewed ? 'Reviewed' : 'Mark reviewed'}</button>`;
 }
-export function reportBody(report: InspectionReport | null) {
+function sourcePins(ids: string[], records: Map<string, DefectRecord>) {
+  return [...new Set(ids)].map(id => {
+    const record = records.get(id);
+    if (!record) return `<span class="unknown-pin">${esc(id)}</span>`;
+    const label = 'FP-' + String(record.number).padStart(3, '0');
+    return `<button type="button" class="source-pin" data-source-id="${esc(id)}" aria-label="Inspect ${label}${record.sample ? ', sample record' : ''}">${label}${record.sample ? '<small>Sample</small>' : ''}</button>`;
+  }).join(' ');
+}
+function costSchedule(report: InspectionReport, records: Map<string, DefectRecord>) {
+  if (!report.remediations.length) return '';
+  const rows = report.remediations.map(item => `<tr role="row">
+    <td role="cell" class="cost-priority">${mark(item.priority)}</td>
+    <td role="cell" class="cost-action"><b>${esc(titleCase(item.trade))}</b>${esc(item.action)}</td>
+    <td role="cell" class="cost-pins"><span class="mobile-cell-label">Source pins</span><div>${sourcePins(item.defectIds, records)}</div></td>
+    <td role="cell" class="cost-number"><span class="mobile-cell-label">Low USD</span>${amount.format(item.costLow)}</td>
+    <td role="cell" class="cost-number"><span class="mobile-cell-label">High USD</span>${amount.format(item.costHigh)}</td>
+  </tr>`).join('');
+  const total = report.remediations.reduce((sum,row) => ({ low: sum.low + row.costLow, high: sum.high + row.costHigh }), { low:0, high:0 });
+  return `<table role="table" class="cost-schedule" aria-describedby="estimate-note"><caption>Remediation priorities</caption>
+    <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Priority</th><th role="columnheader" scope="col">Trade / action</th><th role="columnheader" scope="col">Source pins</th><th role="columnheader" scope="col">Low USD</th><th role="columnheader" scope="col">High USD</th></tr></thead>
+    <tbody role="rowgroup">${rows}</tbody><tfoot role="rowgroup"><tr role="row"><th role="rowheader" scope="row" colspan="3">Total range</th><td role="cell" class="cost-number"><span class="mobile-cell-label">Low USD</span>${amount.format(total.low)}</td><td role="cell" class="cost-number"><span class="mobile-cell-label">High USD</span>${amount.format(total.high)}</td></tr></tfoot></table>
+    <p id="estimate-note">Preliminary USD estimates. The total adds the listed ranges. Shared work may overlap. Confirm quantities and pricing on site.</p>`;
+}
+export function reportBody(report: InspectionReport | null, records: DefectRecord[]) {
   if (!report) return '<p class="report-empty">Escalate the current drawing’s defects to review correlations, priorities and estimated remediation costs.</p>';
-  return `<div class="report-source"><i></i>${report.source === 'local-demo' ? 'Local demo report' : 'Firebase cloud report'} · ${esc(report.modelLabel)}</div><h3>${esc(report.title)}</h3><p>${esc(report.summary)}</p>${report.correlations.length ? '<h4>Correlations</h4><ul>' + report.correlations.map(item => `<li><b>${esc(item.title)}</b> — ${esc(item.detail)}</li>`).join('') + '</ul>' : ''}${report.remediations.length ? '<h4>Remediation priorities</h4><ul>' + report.remediations.map(item => `<li>${mark(item.priority)} ${esc(item.action)} <small>${esc(titleCase(item.trade))} · ${amount.format(item.costLow)}–${amount.format(item.costHigh)}</small></li>`).join('') + '</ul>' : ''}${report.limitations.length ? '<h4>Limitations</h4><ul>' + report.limitations.map(text => `<li>${esc(text)}</li>`).join('') + '</ul>' : ''}`;
+  const byId = new Map(records.map(record => [record.id,record]));
+  const related = report.correlations.map(item => `<li><b>${esc(item.title)}</b> — ${esc(item.detail)}<div class="correlation-pins"><span>Source pins</span>${sourcePins(item.defectIds,byId)}</div></li>`).join('');
+  return `<div class="report-source"><i></i>${report.source === 'local-demo' ? 'Local demo report' : 'Firebase cloud report'} · ${esc(report.modelLabel)}</div><h3>${esc(report.title)}</h3><p>${esc(report.summary)}</p>${related ? '<h4>Correlations</h4><ul>' + related + '</ul>' : ''}${costSchedule(report,byId)}${report.limitations.length ? '<h4>Limitations</h4><ul>' + report.limitations.map(text => `<li>${esc(text)}</li>`).join('') + '</ul>' : ''}`;
 }
