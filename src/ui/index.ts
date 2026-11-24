@@ -15,6 +15,10 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
   bundle.hidden = !actions.onEvidenceBundle;
   let exportingBundle = false;
   const blueprint = el('#blueprint');
+  // The drawing interprets touch through pointer events. A compatibility click after
+  // revealing the chooser can otherwise activate a control that scrolled beneath the tap.
+  const drawingTouchStart = (event: TouchEvent) => event.preventDefault();
+  blueprint.addEventListener('touchstart', drawingTouchStart, { passive: false });
   const dialog = el<HTMLDialogElement>('#capture-dialog');
   const form = el<HTMLFormElement>('#capture-form');
   const note = el<HTMLTextAreaElement>('#capture-note');
@@ -151,5 +155,5 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
     if (next.captureOpen && !dialog.open) { previousFocus = document.activeElement as HTMLElement; dialog.showModal(); note.focus({ preventScroll: true }); }
     if (!next.captureOpen && dialog.open) { dialog.close(); (previousFocus?.isConnected ? previousFocus : newDefect)?.focus({ preventScroll: true }); }
   }
-  return { blueprint, render, revealSelection, destroy() { gallery.destroy(); root.removeEventListener('click', click); root.removeEventListener('change', change); note.removeEventListener('input', input); form.removeEventListener('submit', submit); dialog.removeEventListener('cancel', cancel); dialog.close(); root.replaceChildren(); } };
+  return { blueprint, render, revealSelection, destroy() { blueprint.removeEventListener('touchstart', drawingTouchStart); gallery.destroy(); root.removeEventListener('click', click); root.removeEventListener('change', change); note.removeEventListener('input', input); form.removeEventListener('submit', submit); dialog.removeEventListener('cancel', cancel); dialog.close(); root.replaceChildren(); } };
 }
