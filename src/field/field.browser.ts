@@ -8,6 +8,7 @@ declare global {
     field: typeof field;
     pinPosition?: Position;
     pinSelection?: string;
+    pinGroups?: string[][];
     board: field.Pinboard;
   }
 }
@@ -377,5 +378,118 @@ test('same draft UUID across connections replays its first capture and rejects c
   });
   expect(result).toEqual({stable:true,idMatches:true,replayed:'First model',reviewed:true,revision:2,
     allConflicts:true,invalid:true,number:8,next:9,count:2,total:9,lastByte:17});
+  await page.close();
+});
+
+test('overlapping pin taps use screen distance at each zoom and keyboard activation chooses one record',async () => {
+  const page=await freshPage();
+  async function setup(groups:boolean,showNearby:boolean) {
+    await page.evaluate(async ({groups,showNearby})=>{
+      window.board?.destroy();
+      const store=await window.field.createFieldStore();
+      const site=window.field.sitePlans[0]!;
+      const sample=(await store.getRecords()).find(r=>r.siteId===site.id)!;
+      store.close();
+      window.pinGroups=[];
+      delete window.pinPosition;delete window.pinSelection;
+      const same=Object.freeze({x:.5,y:.5});
+      const ledger=[
+        {...sample,id:'newer',number:9,position:same},
+        {...sample,id:'other-site',number:1,siteId:'solar' as const,position:same},
+        {...sample,id:'older',number:2,position:same},
+        {...sample,id:'nearby',number:5,position:Object.freeze({x:.53,y:.5})},
+      ];
+      window.board=window.field.createPinboard(document.querySelector<HTMLElement>('#drawing')!,{
+        onSelect:id=>{window.pinSelection=id;},
+        onPin:p=>{window.pinPosition=p;},
+        onSelectGroup:groups ? ids=>window.pinGroups!.push(ids) : undefined,
+      });
+      window.board.render(site,ledger.filter(r=>showNearby || r.id!=='nearby'),null,null);
+    },{groups,showNearby});
+  }
+  async function tap(x:number) {
+    const point=await page.evaluate(x=>{
+      const matrix=document.querySelector<SVGSVGElement>('#drawing svg')!.getScreenCTM()!;
+      const p=new DOMPoint(x,305).matrixTransform(matrix);
+      return {x:p.x,y:p.y};
+    },x);
+    await page.mouse.click(point.x,point.y);
+  }
+  await setup(true,true);
+  await tap(500);
+  expect(await page.evaluate(()=>window.pinGroups)).toEqual([['older','nearby','newer']]);
+  expect(await page.evaluate(()=>window.pinSelection)).toBeUndefined();
+  await page.evaluate(()=>window.board.zoom('in'));
+  await tap(500);
+  expect(await page.evaluate(()=>window.pinGroups?.at(-1))).toEqual(['older','newer']);
+  await tap(530);
+  expect(await page.evaluate(()=>window.pinSelection)).toBe('nearby');
+  expect(await page.evaluate(()=>window.pinPosition)).toBeUndefined();
+  for (const [id,key] of [['older','Enter'],['newer','Space']] as const) {
+    await page.locator('[data-pin-id="'+id+'"]').focus();
+    await page.keyboard.press(key);
+    expect(await page.evaluate(()=>window.pinSelection)).toBe(id);
+  }
+  expect(await page.evaluate(()=>window.pinGroups?.length)).toBe(2);
+  expect(await page.locator('[data-pin-id="nearby"]').getAttribute('transform')).toBe('translate(530 305)');
+  await setup(true,false);
+  await tap(500);
+  expect(await page.evaluate(()=>window.pinGroups)).toEqual([['older','newer']]);
+  await setup(false,false);
+  await tap(500);
+  expect(await page.evaluate(()=>window.pinSelection)).toBe('older');
+  expect(await page.evaluate(()=>window.pinGroups)).toEqual([]);
+  await page.close();
+});
+
+test('marker sizing stays 44 CSS pixels through first paint, hidden resize, zoom and pan',async()=>{
+  const page=await freshPage();
+  const initial=await page.evaluate(async()=>{
+    const store=await window.field.createFieldStore();
+    const sample=(await store.getRecords()).find(r=>r.siteId==='mechanical')!;
+    store.close();
+    const surface=document.querySelector<HTMLElement>('#drawing')!;
+    surface.style.width='820.5px';surface.style.height='282.5px';
+    window.board=window.field.createPinboard(surface,{onSelect:id=>{window.pinSelection=id;},onPin:p=>{window.pinPosition=p;}});
+    window.board.render(window.field.sitePlans[0]!,[{...sample,id:'sized-pin',position:Object.freeze({x:.58,y:.45})}],null,null);
+    // Measure synchronously before ResizeObserver has delivered its initial entry.
+    const box=surface.querySelector('circle[fill="transparent"]')!.getBoundingClientRect();
+    return {w:box.width,h:box.height};
+  });
+  expect(initial.w).toBeCloseTo(44,4);expect(initial.h).toBeCloseTo(44,4);
+  const target=page.locator('[data-pin-id="sized-pin"] circle[fill="transparent"]');
+  const measure=()=>target.evaluate(el=>{
+    const box=el.getBoundingClientRect();
+    const svg=el.closest('svg')!;
+    const desired=new DOMPoint(580,274.5).matrixTransform(svg.getScreenCTM()!);
+    return {w:box.width,h:box.height,dx:box.x+box.width/2-desired.x,dy:box.y+box.height/2-desired.y};
+  });
+  async function checkSizeAndPlacement() {
+    const box=await measure();
+    expect(box.w).toBeCloseTo(44,3);expect(box.h).toBeCloseTo(44,3);
+    expect(box.dx).toBeCloseTo(0,3);expect(box.dy).toBeCloseTo(0,3);
+  }
+  await page.evaluate(async()=>{
+    const frame=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
+    const surface=document.querySelector<HTMLElement>('#drawing')!;
+    surface.style.display='none';await frame();await frame();
+    window.board.zoom('in');
+    surface.style.width='330.25px';surface.style.height='563.75px';surface.style.display='';
+    await frame();await frame();
+  });
+  await checkSizeAndPlacement();
+  await page.evaluate(()=>window.board.zoom('in'));
+  await checkSizeAndPlacement();
+  const before=await page.locator('#drawing svg').getAttribute('viewBox');
+  await page.evaluate(()=>{
+    const marker=document.querySelector<SVGGElement>('[data-marker-symbol]')!;
+    const observer=new MutationObserver(records=>{if(records.length)marker.dataset.rewritten='true';});
+    observer.observe(marker,{attributes:true,attributeFilter:['transform']});
+  });
+  await page.mouse.move(150,275);await page.mouse.down();await page.mouse.move(170,280,{steps:6});await page.mouse.up();
+  expect(await page.locator('#drawing svg').getAttribute('viewBox')).not.toBe(before);
+  await checkSizeAndPlacement();
+  expect(await page.locator('[data-marker-symbol]').getAttribute('data-rewritten')).toBeNull();
+  expect(await page.locator('[data-pin-id="sized-pin"]').getAttribute('transform')).toBe('translate(580 274.5)');
   await page.close();
 });
