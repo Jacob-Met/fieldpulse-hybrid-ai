@@ -219,8 +219,10 @@ describe('preliminary reports', () => {
       expect(selectEscalationBatch([...original, { ...fresh, syncState: 'SYNCED_FIRESTORE' }, other], plan.id, mode)).toBeNull();
     }
   });
-  test('large sites drain pending captures oldest first, then select high-priority context with stable ID tie breaks', () => {
-    const waiting = Array.from({ length: 26 }, (_, i) => defect('p-' + String(i).padStart(2, '0'), i + 1, 'Check labeling'));
+  test('large sites order pending medium and low together by capture number and ID before adding synced context', () => {
+    const waiting: DefectRecord[] = Array.from({ length: 26 }, (_, i) => ({
+      ...defect('p-' + String(i).padStart(2, '0'), i + 1, 'Check labeling'), severity: i % 2 ? 'medium' : 'low'
+    }));
     const ordered = selectEscalationBatch([...waiting].reverse(), plan.id, 'cloud')!;
     expect(ordered.pendingIds).toEqual(waiting.slice(0, 24).map(record => record.id));
     expect(ordered.omitted).toBe(2);
@@ -238,6 +240,19 @@ describe('preliminary reports', () => {
     expect(selectEscalationBatch([...mixed].reverse(), plan.id, 'cloud')).toEqual(selected);
     expect(reportFreshness(demoReport(selected.records, plan), mixed)).toEqual({ status: 'stale', added: 2, changed: 0, removed: 0 });
     expect(selectEscalationBatch(mixed, plan.id, 'demo')!.records).toHaveLength(26);
+  });
+  test('new pending critical and high hazards precede an older low backlog and all synced context', () => {
+    const lows: DefectRecord[] = Array.from({ length: 24 }, (_, i) => ({ ...defect('low-' + i, i + 1, 'Paint scuff'), severity: 'low' }));
+    const high = { ...defect('high', 25, 'Missing guard'), severity: 'high' as const };
+    const critical = { ...defect('critical', 26, 'Active arcing'), severity: 'critical' as const };
+    const synced = { ...critical, id: 'synced-critical', number: 0, syncState: 'SYNCED_FIRESTORE' as const };
+    const site = [synced, ...lows, high, critical];
+    const expected = [critical.id, high.id, ...lows.slice(0, 22).map(record => record.id)];
+    const batch = selectEscalationBatch(site, plan.id, 'cloud')!;
+    expect(batch.pendingIds).toEqual(expected);
+    expect(batch.records.map(record => record.id)).toEqual(expected);
+    expect([batch.siteTotal, batch.omitted]).toEqual([27, 3]);
+    expect(selectEscalationBatch([...site].reverse(), plan.id, 'cloud')).toEqual(batch);
   });
   test('freshness compares submitted revisions with all current records on the report site', () => {
     const report = demoReport(records, plan);
