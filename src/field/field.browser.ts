@@ -252,6 +252,12 @@ test('a delayed adapter receipt leaves a newer human review queued, including le
     await observer.markReviewed(id);
     await store.saveReport(report);
     const badRevision=await store.markSynced({...original,revisions:{[id]:2,[other]:99}}).then(()=>false,()=>true);
+    await store.saveReport({...report,evidenceRevisions:{[id]:1,[other]:1}});
+    // The human review produced v2 locally, but this report describes v1. A receipt
+    // claiming v2 must not acknowledge either record in this batch.
+    const mismatched=await store.markSynced({...original,revisions:{[id]:2,[other]:1}})
+      .then(()=>false,error=>String(error).includes('saved report snapshot'));
+    const untouched=(await get(id)).syncState==='QUEUED_CLOUD' && (await get(other)).syncState==='QUEUED_CLOUD';
     await store.markSynced(original);
     const outstanding=await get(id),acked=await get(other);
     await observer.markReviewed(other);
@@ -259,16 +265,16 @@ test('a delayed adapter receipt leaves a newer human review queued, including le
     const requeued=await get(other);
     await store.markSynced(original);
     const staleReplay=await get(other);
-    const updated={...report,id:'adapter-fixture-2'};
+    const updated={...report,id:'adapter-fixture-2',evidenceRevisions:{[id]:2,[other]:2}};
     await store.saveReport(updated);
     const current={...original,reportId:updated.id,revisions:{[id]:2,[other]:2}};
     await store.markSynced(current);await store.markSynced(current);
     const latest=await get(id);
     store.close();observer.close();
-    return {legacy,badRevision,reviewed:outstanding.reviewed,revision:outstanding.revision,stale:outstanding.syncState,
+    return {legacy,badRevision,mismatched,untouched,reviewed:outstanding.reviewed,revision:outstanding.revision,stale:outstanding.syncState,
       unchanged:acked.syncState,reviewUpdated:requeued.syncState,once:requeued.revision,replay:staleReplay.syncState,latest:latest.syncState};
   });
-  expect(result).toEqual({legacy:1,badRevision:true,reviewed:true,revision:2,stale:'QUEUED_CLOUD',unchanged:'SYNCED_FIRESTORE',
+  expect(result).toEqual({legacy:1,badRevision:true,mismatched:true,untouched:true,reviewed:true,revision:2,stale:'QUEUED_CLOUD',unchanged:'SYNCED_FIRESTORE',
     reviewUpdated:'QUEUED_CLOUD',once:2,replay:'QUEUED_CLOUD',latest:'SYNCED_FIRESTORE'});
   await page.close();
 });
