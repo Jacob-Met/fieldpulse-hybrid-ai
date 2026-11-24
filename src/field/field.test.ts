@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { demoReport } from '../ai/report';
 import { serializeRecords } from './exports';
 import { sampleRecords } from './samples';
 import { sitePlans } from './plans';
@@ -35,4 +36,38 @@ test('each training site has unique numbered fixtures placed within the drawing'
       expect(r.position.y).toBeLessThan(1);
     }
   }
+});
+
+test('print and CSV exports identify evidence coverage for the exported site ledger',()=>{
+  const plan=sitePlans[0]!;
+  const site=sampleRecords().filter(r=>r.siteId===plan.id);
+  const report=demoReport(site,plan);
+  const html=(records=site,snapshot:typeof report|Omit<typeof report,'evidenceRevisions'>=report)=>
+    serializeRecords('html',records,plan,snapshot);
+  const current=html();
+  expect(current).toContain('Local demo report');
+  expect(current).toContain('data-coverage="current"');
+  expect(current).toContain('Every observation in the exported ledger matches');
+  const changed=[{...site[0]!,revision:2},site[1]!,{...site[2]!,id:'added-record'}];
+  const stale=html(changed,{...report,source:'firebase-cloud'});
+  expect(stale).toContain('Firebase cloud report');
+  expect(stale).toContain('data-coverage="stale"');
+  expect(stale).toContain('Only in exported ledger</dt><dd>1');
+  expect(stale).toContain('Different revision</dt><dd>1');
+  expect(stale).toContain('Only in saved report</dt><dd>1');
+  expect(stale.indexOf('data-coverage="stale"')).toBeLessThan(stale.indexOf(report.summary));
+  const {evidenceRevisions:ignored,...legacy}=report;
+  const unknown=html(site,legacy);
+  expect(unknown).toContain('data-coverage="unknown"');
+  expect(unknown).toContain('lacks a verifiable record');
+  expect(unknown).not.toContain('data-coverage="current"');
+  expect(html(site,{...report,evidenceRevisions:{}})).toContain('data-coverage="unknown"');
+  const csv=serializeRecords('csv',changed,plan,report);
+  expect(csv.split('\r\n')[0]).toEndWith('"recordRevision","reportSnapshotStatus","reportedRecordRevision","recordInReport"');
+  expect(csv).toContain('"2","stale","1","true"\r\n');
+  expect(csv).toContain('"1","stale","","false"\r\n');
+  expect(serializeRecords('csv',site,plan,report)).toContain('"1","current","1","true"\r\n');
+  expect(serializeRecords('csv',site,plan,legacy)).toContain('"1","unknown","",""\r\n');
+  expect(serializeRecords('csv',site,plan,{...report,evidenceRevisions:{[site[0]!.id]:7}})).toContain('"1","unknown","",""\r\n');
+  expect(serializeRecords('csv',site,plan,null)).toContain('"1","","",""\r\n');
 });
