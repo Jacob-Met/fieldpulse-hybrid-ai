@@ -62,12 +62,18 @@ test('capture commits photo + ledger, survives reopen, and rejected transactions
       const query=db.transaction('photos').objectStore('photos').count();query.onsuccess=()=>res(query.result);query.onerror=()=>rej(query.error);
     });
     const records=await store.getRecords();
-    const tooMany=await store.saveCapture({...input,photos:Array(5).fill(input.photos[0])},inference).then(()=>false,()=>true);
+    const tooMany=await store.saveCapture({...input,photos:Array(5).fill(input.photos[0])},inference).then(()=>false,error=>String(error).includes('four images'));
+    const mib=1024*1024;
+    const image=new File([new Uint8Array(9*mib)],'nine.jpg',{type:'image/jpeg'});
+    const large=new File([new Uint8Array(10*mib+1)],'large.jpg',{type:'image/jpeg'});
+    const exceedsLimit=(photos:File[], reason:string)=>store.saveCapture({...input,photos},inference).then(()=>false,error=>String(error).includes(reason));
+    const perImage=await exceedsLimit([large],'10 MiB');
+    const aggregate=await exceedsLimit([image,image,image],'24 MiB');
     db.close();store.close();
     return {samples:initial.length,allSample:initial.every(r=>r.sample),photo:await recovered?.text(),increment:b.number-a.number,
-      rejected,tooMany,counts,records:records.length,firstState:a.syncState};
+      rejected,tooMany,perImage,aggregate,counts,records:records.length,firstState:a.syncState};
   });
-  expect(result).toEqual({samples:7,allSample:true,photo:'photo evidence',increment:1,rejected:true,tooMany:true,counts:2,records:9,firstState:'LOCAL_ONLY'});
+  expect(result).toEqual({samples:7,allSample:true,photo:'photo evidence',increment:1,rejected:true,tooMany:true,perImage:true,aggregate:true,counts:2,records:9,firstState:'LOCAL_ONLY'});
   await page.close();
 });
 
