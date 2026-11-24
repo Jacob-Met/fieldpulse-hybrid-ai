@@ -205,7 +205,11 @@ async function failRefreshAfterDemoReportCommit(page) {
       const request=Reflect.apply(put,this,[report,...args]);
       if(this.name==='reports' && report?.source==='local-demo') {
         IDBObjectStore.prototype.put=put;
-        this.transaction.addEventListener('complete',()=>{
+        // Arm the read fault inside the genuine completion handler, before the store
+        // resolves saveReport. A later complete listener can run after its continuation.
+        const transaction=this.transaction;
+        const complete=transaction.oncomplete;
+        transaction.oncomplete=function(event) {
           window.__fpSavedDemoReport={report:structuredClone(report),readFailures:0};
           const read=IDBIndex.prototype.getAll;
           IDBIndex.prototype.getAll=function(...args) {
@@ -216,7 +220,8 @@ async function failRefreshAfterDemoReportCommit(page) {
             }
             return Reflect.apply(read,this,args);
           };
-        },{capture:true,once:true});
+          return complete.call(this,event);
+        };
       }
       return request;
     };
