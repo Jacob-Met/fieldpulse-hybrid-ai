@@ -92,6 +92,46 @@ async function frameSample(page) {
     return {samples:values.length, interaction:'synchronous zoom handler and layout, per animation frame',medianMs:values[16],p95Ms:values[30],webglDrawCalls:window.__fpDrawCount, gpuMs:null, gpuNote:'SVG rendering has no application GPU timer queries.'};
   });
 }
+async function inspectControls(page, mode) {
+  await page.evaluate(()=>window.scrollTo(0,0));
+  if (mode === 'desktop') {
+    const bounds = await page.locator('.sheet').boundingBox();
+    assert.ok(bounds && bounds.y + bounds.height <= 1080, 'The full desktop drawing sheet must be visible');
+  }
+  const trigger = page.getByTestId('new-defect');
+  await trigger.focus(); await page.keyboard.press('Enter');
+  assert.ok(await page.getByTestId('capture-note').evaluate(node => node === document.activeElement));
+  await page.keyboard.press('Escape');
+  assert.ok(await trigger.evaluate(node => node === document.activeElement));
+  const layers = page.locator('.map-layers');
+  await layers.locator('summary').click();
+  const pinCount = await page.locator('#blueprint [data-pin-id]').count();
+  for (const name of ['equipment','services','grid']) {
+    const control = layers.locator('[data-layer="'+name+'"]');
+    const drawing = page.locator('#blueprint [data-drawing-layer="'+name+'"]');
+    assert.ok(await drawing.count() > 0);
+    await control.uncheck();
+    assert.ok(await drawing.evaluateAll(nodes => nodes.every(node => getComputedStyle(node).display === 'none')));
+    assert.equal(await page.locator('#blueprint [data-pin-id]').count(), pinCount);
+    await control.check();
+    assert.ok(await drawing.evaluateAll(nodes => nodes.every(node => getComputedStyle(node).display !== 'none')));
+  }
+  await layers.locator('summary').click();
+}
+async function inspectPhoto(page, record) {
+  await page.locator('[data-defect-id="'+record.id+'"]').click();
+  const thumbnail = page.locator('.photo-grid img');
+  await thumbnail.waitFor();
+  await page.waitForFunction(()=>document.querySelector('.photo-grid img')?.naturalWidth === 12);
+  await thumbnail.click();
+  const modal = page.locator('dialog.photo-view[open]');
+  await modal.waitFor();
+  await page.waitForFunction(()=>document.querySelector('.photo-view img')?.naturalWidth === 12);
+  await modal.getByRole('button',{name:'Close'}).click();
+  await modal.waitFor({state:'hidden'});
+  await page.getByRole('button',{name:'Mark reviewed'}).click();
+  await page.getByRole('button',{name:'Reviewed',exact:true}).waitFor();
+}
 async function runWorkflow(browser, url, mode, viewport) {
   const context = await browser.newContext({viewport,deviceScaleFactor:1,serviceWorkers:'allow',acceptDownloads:true,isMobile:mode==='mobile',hasTouch:mode==='mobile'});
   context.on('console', m => { if(m.type()==='error') issues.push(mode + ' console: ' + m.text()); });
@@ -123,6 +163,7 @@ async function runWorkflow(browser, url, mode, viewport) {
     await snapshot(page,mode+'-'+site);
   }
   await switchSite('mechanical');
+  await inspectControls(page,mode);
   evidence.frames[mode]=await frameSample(page);
   const toggle=page.getByTestId('dead-zone');
   if(await toggle.getAttribute('aria-pressed')!=='true') await toggle.click();
@@ -145,6 +186,8 @@ async function runWorkflow(browser, url, mode, viewport) {
   await page.reload();await ready(page);
   assert.deepEqual((await stored(page,rawNote)).record,first.record);
   assert.equal((await stored(page,rawNote)).digest,hash);
+  await inspectPhoto(page,first.record);
+  assert.equal((await stored(page,rawNote)).record.reviewed,true);
   const secondNote='Water leaking from a corroded pipe beside the pump power panel.';
   await page.getByTestId('new-defect').click();
   await page.getByTestId('capture-note').fill(secondNote);
@@ -168,7 +211,7 @@ async function runWorkflow(browser, url, mode, viewport) {
   assert.ok(json.records.some(r=>r.id===second.record.id));
   const csv=await downloadText(page,'csv');assert.ok(csv.includes(rawNote) && csv.includes('QUEUED_CLOUD'));
   const html=await downloadText(page,'html');assert.ok(html.includes(rawNote) && /@media print/.test(html));
-  evidence.workflows[mode]={viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:2};
+  evidence.workflows[mode]={viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:2,photoViewer:true,keyboardCapture:true,drawingLayers:3};
   if(!evidence.renderer) evidence.renderer=await page.evaluate(()=>{
     const gl=document.createElement('canvas').getContext('webgl2');
     if(!gl) return 'WebGL2 unavailable';
