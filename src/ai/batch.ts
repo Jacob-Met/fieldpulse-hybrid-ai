@@ -1,4 +1,4 @@
-import type { DefectRecord, SiteId } from '../types';
+import type { DefectRecord, Severity, SiteId } from '../types';
 import { maxCloudBatch } from './report';
 import { severities } from './triage';
 
@@ -8,6 +8,8 @@ export interface EscalationBatch {
   siteTotal: number;
   omitted: number;
 }
+
+const pendingTier: Record<Severity, number> = { critical: 0, high: 1, medium: 2, low: 2 };
 
 function captureOrder(a: DefectRecord, b: DefectRecord): number {
   if (a.number !== b.number) return a.number - b.number;
@@ -21,6 +23,7 @@ export function selectEscalationBatch(records: readonly DefectRecord[], siteId: 
 
   let selected = site;
   if (mode === 'cloud' && site.length > maxCloudBatch) {
+    pending.sort((a, b) => pendingTier[a.severity] - pendingTier[b.severity] || captureOrder(a, b));
     selected = pending.slice(0, maxCloudBatch);
     const spaces = maxCloudBatch - selected.length;
     if (spaces) {
