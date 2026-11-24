@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, test, vi } from 'bun:test';
 import type { CaptureInput, DefectRecord, SitePlan } from '../types';
-import { escalateInspection, getRouteStatus, reportFreshness, structureDefect } from './index';
+import { escalateInspection, getRouteStatus, reportFreshness, selectEscalationBatch, structureDefect } from './index';
 import { cloudEvidence, demoReport, readReport, snapshotId } from './report';
 import { rulesTriage } from './triage';
 import { cloudSetup } from '../firebase/setup';
@@ -23,6 +23,24 @@ afterEach(() => {
   if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow);
   else Reflect.deleteProperty(globalThis, 'window');
 });
+
+async function captureAtDeadline(started: Promise<void>) {
+  vi.useFakeTimers({ now: 0 });
+  try {
+    const monotonic = vi.spyOn(performance, 'now').mockImplementation(() => Date.now());
+    try {
+      const pending = structureDefect(input);
+      await started;
+      vi.advanceTimersByTime(199);
+      expect(vi.getTimerCount()).toBe(1);
+      vi.advanceTimersByTime(1);
+      expect(vi.getTimerCount()).toBe(0);
+      const result = await pending;
+      expect(result.latencyMs).toBe(200);
+      return result;
+    } finally { monotonic.mockRestore(); }
+  } finally { vi.useRealTimers(); }
+}
 
 describe('only-on-device capture (capability doubles)', () => {
   test('cold capture labels rules and identifies immediate electrical risk', async () => {
@@ -49,28 +67,31 @@ describe('only-on-device capture (capability doubles)', () => {
     expect(calls).toBe(0);
   });
   test('slow browser inference aborts, releases the session and returns an honest fallback', async () => {
+    let markStarted!: () => void;
+    const started = new Promise<void>(resolve => { markStarted = resolve; });
     let aborted = false;
     let closed = false;
     setWindow({ LanguageModel: { availability: async () => 'available', create: async () => ({
       prompt: (_: string, { signal }: { signal: AbortSignal }) => new Promise<string>((_resolve, reject) => {
         signal.addEventListener('abort', () => { aborted = true; reject(new Error('aborted')); }, { once: true });
+        markStarted();
       }), destroy: () => { closed = true; }
     }) } });
-    const result = await structureDefect(input);
+    const result = await captureAtDeadline(started);
     expect(result.source).toBe('rules');
-    expect(result.latencyMs).toBeLessThan(300);
     expect(aborted).toBe(true);
     expect(closed).toBe(true);
   });
   test('timed-out native work cannot overlap subsequent generations', async () => {
     let calls = 0;
     let finish!: (value: string) => void;
+    let markStarted!: () => void;
+    const started = new Promise<void>(resolve => { markStarted = resolve; });
     const hanging = new Promise<string>(resolve => { finish = resolve; });
-    setWindow({ FieldPulseNative: { availability: async () => 'available', generate: () => { calls++; return hanging; } } });
+    setWindow({ FieldPulseNative: { availability: async () => 'available', generate: () => { calls++; markStarted(); return hanging; } } });
     try {
-      const first = await structureDefect(input);
+      const first = await captureAtDeadline(started);
       expect(first.source).toBe('rules');
-      expect(first.latencyMs).toBeLessThan(300);
       expect((await structureDefect(input)).source).toBe('rules');
       expect(calls).toBe(1);
     } finally { finish(generated); }
@@ -177,6 +198,46 @@ describe('preliminary reports', () => {
       { A: 1, B: 1 }, { A: 1.25, B: 2 }, { A: 0, B: 2 }, { A: '1', B: 2 }]) {
       expect(matchesReportRevisions(invalid, expected)).toBe(false);
     }
+  });
+  test('a new capture includes synced site context and its acknowledged snapshot has no pending retry', async () => {
+    const original = records.map(record => ({ ...record, syncState: 'SYNCED_FIRESTORE' as const }));
+    const fresh = { ...defect('C', 3, 'Cracked flange'), syncState: 'LOCAL_ONLY' as const };
+    const other = { ...fresh, siteId: 'solar' as const, id: 'other-site' };
+    const register = [other, fresh, ...original];
+    for (const mode of ['cloud', 'demo'] as const) {
+      const batch = selectEscalationBatch(register, plan.id, mode)!;
+      expect(batch.records.map(record => record.id)).toEqual(['A', 'B', 'C']);
+      expect(batch.pendingIds).toEqual(['C']);
+      expect([batch.siteTotal, batch.omitted]).toEqual([3, 0]);
+      const report = demoReport(batch.records, plan);
+      expect(reportFreshness(report, register).status).toBe('current');
+      // The actual transaction uses these coverage and revision checks before issuing its receipt.
+      expect(readReport(report, batch.records).evidenceRevisions).toEqual({ A: 1, B: 1, C: 1 });
+      expect(batch.records.filter(record => mayWriteRevision(record.syncState === 'SYNCED_FIRESTORE' ? 1 : undefined, record.revision))
+        .map(record => record.id)).toEqual(['C']);
+      expect(await snapshotId(batch.records, plan)).toBe(await snapshotId(batch.records.map(record => ({ ...record, syncState: 'QUEUED_CLOUD', attempts: 2 })), plan));
+      expect(selectEscalationBatch([...original, { ...fresh, syncState: 'SYNCED_FIRESTORE' }, other], plan.id, mode)).toBeNull();
+    }
+  });
+  test('large sites drain pending captures oldest first, then select high-priority context with stable ID tie breaks', () => {
+    const waiting = Array.from({ length: 26 }, (_, i) => defect('p-' + String(i).padStart(2, '0'), i + 1, 'Check labeling'));
+    const ordered = selectEscalationBatch([...waiting].reverse(), plan.id, 'cloud')!;
+    expect(ordered.pendingIds).toEqual(waiting.slice(0, 24).map(record => record.id));
+    expect(ordered.omitted).toBe(2);
+    const tied = [{ ...waiting[1]!, number: 1 }, waiting[0]!, ...waiting.slice(2)];
+    expect(selectEscalationBatch(tied, plan.id, 'cloud')!.pendingIds).toEqual(ordered.pendingIds);
+
+    const context = waiting.slice(0, 24).map(record => ({ ...record, severity: 'low' as const, syncState: 'SYNCED_FIRESTORE' as const }));
+    const critical = { ...context[23]!, severity: 'critical' as const };
+    const mixed = [...context.slice(0, 23), critical, ...waiting.slice(24)].reverse();
+    const selected = selectEscalationBatch(mixed, plan.id, 'cloud')!;
+    expect(selected.pendingIds).toEqual(['p-24', 'p-25']);
+    expect(selected.records.map(record => record.id)).toEqual(['p-24', 'p-25', 'p-23', ...context.slice(0, 21).map(record => record.id)]);
+    expect(selected.siteTotal).toBe(26);
+    expect(selected.omitted).toBe(2);
+    expect(selectEscalationBatch([...mixed].reverse(), plan.id, 'cloud')).toEqual(selected);
+    expect(reportFreshness(demoReport(selected.records, plan), mixed)).toEqual({ status: 'stale', added: 2, changed: 0, removed: 0 });
+    expect(selectEscalationBatch(mixed, plan.id, 'demo')!.records).toHaveLength(26);
   });
   test('freshness compares submitted revisions with all current records on the report site', () => {
     const report = demoReport(records, plan);
