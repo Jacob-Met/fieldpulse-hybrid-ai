@@ -100,9 +100,13 @@ export function cloudEvidence(record: DefectRecord) {
     source: record.source, reviewed: record.reviewed, sample: Boolean(record.sample), createdAt: record.createdAt };
 }
 
+export async function fingerprint(value: unknown): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(value)));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
 export async function snapshotId(records: DefectRecord[], plan: SitePlan): Promise<string> {
   const data = { version: 3, siteId: plan.id, drawing: plan.drawingNumber, revision: plan.revision,
     records: records.map(cloudEvidence).sort((a, b) => a.id.localeCompare(b.id)) };
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(data)));
-  return Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('');
+  return fingerprint(data);
 }

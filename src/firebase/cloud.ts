@@ -3,11 +3,12 @@ import { getAuth, signInAnonymously } from 'firebase/auth';
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, InferenceSource, Schema } from 'firebase/ai';
 import { doc, getDoc, getFirestore, runTransaction } from 'firebase/firestore/lite';
 import { config } from '../config';
+import { clearAcknowledged, pendingOrGenerate } from './pending';
 import { cloudSetup } from './setup';
 import { nativeAttestation, prepareNativeAppCheck } from './native';
 import { CloudWaitExpired, matchesReportRevisions, mayWriteRevision, ReportInProgress, waitForCloud, withReportLock } from './coordination';
 import type { DefectRecord, EscalationResult, InspectionReport, SitePlan } from '../types';
-import { cloudEvidence, defectRevision, maxCloudBatch, readReport, reportLimits, snapshotId } from '../ai/report';
+import { cloudEvidence, defectRevision, fingerprint, maxCloudBatch, readReport, reportLimits, snapshotId } from '../ai/report';
 import { severities, trades } from '../ai/triage';
 
 // https://firebase.google.com/docs/app-check/web/recaptcha-provider
@@ -31,8 +32,6 @@ async function initialize() {
 }
 
 let client: ReturnType<typeof initialize> | undefined;
-// Keep recent validated generations only until their writes succeed or this tab closes.
-const uncommittedReports = new Map<string, InspectionReport>();
 
 async function reportModel(app: Awaited<ReturnType<typeof initialize>>['app']) {
   const fallback = config.model;
@@ -85,7 +84,7 @@ async function submit(records: DefectRecord[], plan: SitePlan, reportId: string,
   const user = auth.currentUser ?? (await waitForCloud('Anonymous sign-in', signInAnonymously(auth), 12_000)).user;
   const uid = user.uid;
   const reportRef = doc(db, 'users', uid, 'reports', reportId);
-  const cached = uncommittedReports.get(reportRef.path);
+  const snapshot = { projectId: config.projectId, uid, reportId };
   const leaseRef = doc(db, 'users', uid, 'escalations', reportId);
   const leaseOwner = crypto.randomUUID();
   function releaseOwnLease() {
@@ -123,27 +122,22 @@ async function submit(records: DefectRecord[], plan: SitePlan, reportId: string,
       }
       report = { ...readReport(stored, records), id: reportId, siteId: plan.id, source: 'firebase-cloud',
         createdAt: stored.createdAt, modelLabel: stored.modelLabel.slice(0, 150), limitations: [...reportLimits] };
-    } else if (cached) {
-      report = cached;
     } else {
       const name = await waitForCloud('Remote Config settings', reportModel(app), 6000).catch(() => config.model);
-      // https://firebase.google.com/docs/reference/js/ai#inferencemode
-      const model = getGenerativeModel(getAI(app, { backend: new GoogleAIBackend() }), {
-        mode: InferenceMode.ONLY_IN_CLOUD, inCloudParams: { model: name, systemInstruction: reportInstruction,
-          generationConfig: { responseMimeType: 'application/json', responseSchema: outputSchema(ids), temperature: 0.2, maxOutputTokens: 16000 } }
-      }, { timeout: 75000 });
-      const payload = { site: plan.shortName, drawing: plan.drawingNumber, revision: plan.revision, observations: records.map(cloudEvidence) };
-      const { response } = await model.generateContent(JSON.stringify(payload));
-      if (response.inferenceSource !== InferenceSource.IN_CLOUD) throw new Error('Cloud generation was not confirmed.');
-      const raw = response.text();
-      if (raw.length > 120_000) throw new Error('Report exceeded its size limit.');
-      report = { ...readReport(JSON.parse(raw), records), id: reportId, siteId: plan.id, createdAt: new Date().toISOString(),
-        source: 'firebase-cloud', modelLabel: 'Firebase AI Logic · ' + name, limitations: [...reportLimits] };
-      if (uncommittedReports.size >= 4) {
-        const oldest = uncommittedReports.keys().next().value;
-        if (oldest) uncommittedReports.delete(oldest);
-      }
-      uncommittedReports.set(reportRef.path, report);
+      const generationConfig = { responseMimeType: 'application/json', responseSchema: outputSchema([...ids].sort()), temperature: 0.2, maxOutputTokens: 16000 };
+      const parameters = { mode: InferenceMode.ONLY_IN_CLOUD, inCloudParams: { model: name, systemInstruction: reportInstruction, generationConfig } };
+      const policy = await fingerprint({ backend: 'google-ai', appId: app.options.appId, native, configuredModel: config.model, parameters });
+      report = await pendingOrGenerate({ ...snapshot, siteId: plan.id, model: name, policy }, records, async () => {
+        // https://firebase.google.com/docs/reference/js/ai#inferencemode
+        const model = getGenerativeModel(getAI(app, { backend: new GoogleAIBackend() }), parameters, { timeout: 75000 });
+        const payload = { site: plan.shortName, drawing: plan.drawingNumber, revision: plan.revision, observations: records.map(cloudEvidence) };
+        const { response } = await model.generateContent(JSON.stringify(payload));
+        if (response.inferenceSource !== InferenceSource.IN_CLOUD) throw new Error('Cloud generation was not confirmed.');
+        const raw = response.text();
+        if (raw.length > 120_000) throw new Error('Report exceeded its size limit.');
+        return { ...readReport(JSON.parse(raw), records), id: reportId, siteId: plan.id, createdAt: new Date().toISOString(),
+          source: 'firebase-cloud', modelLabel: 'Firebase AI Logic · ' + name, limitations: [...reportLimits] };
+      });
     }
     const entries = records.map(record => ({ ref: doc(db, 'users', uid, 'defects', record.id), data: cloudEvidence(record) }));
     // A different snapshot or browser can commit a later review during inference. The Lite
@@ -161,7 +155,7 @@ async function submit(records: DefectRecord[], plan: SitePlan, reportId: string,
       tx.set(reportRef, { ...report, revisions });
       if (leased) tx.delete(leaseRef);
     });
-    uncommittedReports.delete(reportRef.path);
+    await clearAcknowledged(snapshot);
     return { report, receipt: { userId: uid, reportId, acknowledgedAt: new Date().toISOString(), defectIds: ids, revisions },
       message: 'Firebase acknowledged the report and ' + ids.length + ' defect record' + (ids.length === 1 ? '.' : 's.') };
   } catch (error) {
