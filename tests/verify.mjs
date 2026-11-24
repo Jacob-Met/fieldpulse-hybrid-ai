@@ -64,6 +64,9 @@ async function place(page, x, y) {
 async function inspectCoincidentPins(page,mode,pair) {
   const [first,second]=pair;
   assert.deepEqual(first.position,second.position,'Fixture records occupy precisely the same drawing point');
+  const downloads=[];
+  const trackDownload=download=>downloads.push(download.suggestedFilename());
+  page.on('download',trackDownload);
   const chooser=page.getByRole('region',{name:'Observations near this point'});
   for(const record of pair) {
     const at=await drawingPoint(page,record.position.x,record.position.y);
@@ -83,6 +86,8 @@ async function inspectCoincidentPins(page,mode,pair) {
     await chooser.waitFor({state:'hidden'});
     assert.equal(await page.locator('#selected-detail h3').innerText(),record.title);
     assert.equal(await page.locator('[data-defect-id="'+record.id+'"]').getAttribute('aria-pressed'),'true');
+    assert.equal(await page.locator('#blueprint [data-placement-cursor]').count(),0);
+    assert.equal(await page.locator('#blueprint [data-pin-id]').last().getAttribute('data-pin-id'),record.id);
     await page.getByRole('button',{name:'Return to drawing'}).click();
     assert.ok(await page.locator('#drawing').evaluate(node=>node===document.activeElement));
   }
@@ -91,7 +96,10 @@ async function inspectCoincidentPins(page,mode,pair) {
   assert.equal(await chooser.count(),0);
   assert.equal(await page.locator('#selected-detail h3').innerText(),first.title);
   for(const record of pair) assert.deepEqual((await stored(page,record.rawNote)).record.position,record.position);
-  return {choices:pair.length,hitInput:mode==='mobile'?'touch':'mouse',positionsPreserved:true,keyboardDirect:true};
+  page.off('download',trackDownload);
+  assert.deepEqual(downloads,[],'Selecting a pin must never activate an export control');
+  return {choices:pair.length,hitInput:mode==='mobile'?'touch':'mouse',positionsPreserved:true,keyboardDirect:true,
+    selectedPinOnTop:true,selectionWithoutDraftCursor:true,unintendedDownloads:downloads.length};
 }
 async function stored(page, rawNote) {
   return await page.evaluate(async key => {
