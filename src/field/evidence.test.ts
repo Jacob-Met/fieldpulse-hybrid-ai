@@ -1,4 +1,6 @@
 import { expect, test } from 'bun:test';
+import { createHash } from 'node:crypto';
+import { inspectionDrawing } from './drawing';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -53,6 +55,8 @@ test('missing evidence rejects the bundle and the ZIP writer rejects unsafe or d
 
 test.skipIf(!unzip)('Info-ZIP checks every CRC, restores original bytes, and reads the ledger/manifest/report',async () => {
   const {records,a,b,other,bytes,photo,files}=evidence();
+  a.title='Seal <failure> & bearing\u0000 status';
+  a.position={x:.123456,y:.786543};
   const retrieved:string[]=[];
   const zip=await buildEvidenceBundle(records,plan,null,async id=>{retrieved.push(id);return files.get(id) ?? null;},at);
   expect(zip.type).toBe('application/zip');
@@ -75,13 +79,52 @@ test.skipIf(!unzip)('Info-ZIP checks every CRC, restores original bytes, and rea
     expect(ledger.exportedAt).toBe(at);
     expect(ledger.records.map((r:{id:string})=>r.id)).not.toContain(other.id);
     expect(ledger.records.find((r:{id:string})=>r.id===a.id).photoIds).toEqual(a.photoIds);
-    expect(manifest).toMatchObject({schemaVersion:1,recordCount:3,photoCount:3,siteId:plan.id,ledger:'ledger.json',printReport:'report.html'});
-    expect(manifest.attachments[0]).toEqual({recordId:a.id,recordNumber:a.number,photoId:a.photoIds[0],path:'photos/record-0001/photo-01.png',originalName:photo.name,mediaType:photo.type,bytes:bytes.length});
+    expect(manifest).toMatchObject({schemaVersion:1,recordCount:3,photoCount:3,siteId:plan.id,ledger:'ledger.json',printReport:'report.html',drawing:'drawing.svg'});
+    expect(manifest.attachments[0]).toEqual({recordId:a.id,recordNumber:a.number,photoId:a.photoIds[0],path:'photos/record-0001/photo-01.png',originalName:photo.name,mediaType:photo.type,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')});
     expect(manifest.attachments[1].originalName).toBeNull();
-    expect(listing).toEqual(['ledger.json','report.html','photos/record-0001/photo-01.png','photos/record-0001/photo-02.bin','photos/record-0002/photo-01.png','manifest.json']);
+    expect(listing).toEqual(['ledger.json','report.html','drawing.svg','photos/record-0001/photo-01.png','photos/record-0001/photo-02.bin','photos/record-0002/photo-01.png','manifest.json']);
     expect([...extract(manifest.attachments[0].path)]).toEqual([...bytes]);
     expect([...extract(manifest.attachments[1].path)]).toEqual([3,2,1]);
     expect([...extract(manifest.attachments[2].path)]).toEqual([...bytes]);
-    expect(extract('report.html').toString()).toContain('@media print');
+    for (const item of manifest.attachments) {
+      expect(createHash('sha256').update(extract(item.path)).digest('hex')).toBe(item.sha256);
+    }
+    const svg=extract(manifest.drawing).toString();
+    expect(svg).toContain('TRAINING DRAWING · M-101 · REV C');
+    expect(svg).toContain('<g data-pin-id="'+a.id+'" data-severity="'+a.severity+'" data-normalized-x="'+a.position.x+
+      '" data-normalized-y="'+a.position.y+'" transform="translate('+a.position.x*plan.width+' '+a.position.y*plan.height+')">');
+    expect(svg).toContain('Seal &lt;failure&gt; &amp; bearing\ufffd status');
+    expect(svg.match(/data-pin-id=/g)?.length).toBe(3);
+    expect(svg).not.toContain(other.id);
+    const reportHTML=extract('report.html').toString();
+    expect(reportHTML).toContain('@media print');
+    expect(reportHTML).toContain(svg);
   } finally { await rm(dir,{recursive:true,force:true}); }
+});
+
+test('drawings preserve their engineering geometry and pin placement at both sheet edges across all sites',()=>{
+  const sample=sampleRecords()[0]!;
+  for (const plan of sitePlans) {
+    const atOrigin={...sample,siteId:plan.id,id:'first"><script> &',title:'A & B',position:{x:0,y:0}};
+    const atFarCorner={...sample,siteId:plan.id,id:'second',number:99,severity:'critical' as const,position:{x:1,y:1}};
+    const svg=inspectionDrawing([atOrigin,atFarCorner],plan);
+    expect(svg).toContain('data-pin-id="first&quot;&gt;&lt;script&gt; &amp;"');
+    expect(svg).toContain('data-normalized-y="0" transform="translate(0 0)"');
+    expect(svg).toContain('data-normalized-y="1" transform="translate('+plan.width+' '+plan.height+')"');
+    expect(svg).toContain('99</text>');
+    expect(svg).toContain('TRAINING DRAWING · '+plan.drawingNumber+' · REV '+plan.revision);
+    expect(svg).toContain('data-drawing-layer="equipment"');
+    expect(svg).toContain('data-drawing-layer="services"');
+    expect(svg).not.toContain('<script');
+    expect(svg).not.toMatch(/(?:href|src)\s*=/i);
+    expect(()=>inspectionDrawing([{...atOrigin,position:{x:NaN,y:0}}],plan)).toThrow('invalid sheet coordinates');
+  }
+});
+
+test('over-limit attachments reject before the evidence digest reads their contents',async()=>{
+  const records=sampleRecords();
+  records[0]!.photoIds=['oversize'];
+  const large=new Blob([new Uint8Array(10*1024*1024+1)]);
+  large.arrayBuffer=()=>{ throw new Error('Oversized file unexpectedly materialized'); };
+  await expect(buildEvidenceBundle(records,plan,null,async()=>large,at)).rejects.toThrow('10 MiB');
 });

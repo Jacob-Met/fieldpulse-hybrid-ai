@@ -1,5 +1,6 @@
 import type { DefectRecord, Position, SitePlan } from '../types';
 
+import { pinColors } from './drawing';
 import type { DrawingLayer } from './plans';
 
 export interface Pinboard {
@@ -16,7 +17,7 @@ function element<K extends keyof SVGElementTagNameMap>(name: K, attrs: Record<st
   for (const [key,value] of Object.entries(attrs)) el.setAttribute(key,String(value));
   return el;
 }
-const colors = { critical:'#f0674c', high:'#ffac49', medium:'#efd292', low:'#c0cebf' };
+
 
 export function createPinboard(container: HTMLElement, handlers: Handlers): Pinboard {
   let svg: SVGSVGElement | null = null, overlay: SVGGElement | null = null;
@@ -80,8 +81,8 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
       title.textContent = wrap.getAttribute('aria-label');
       mark.append(title, element('circle',{r:21,fill:'transparent'}));
       if (selected) mark.append(element('circle',{r:18,fill:'none',stroke:'#f6f2dc','stroke-width':1.25,'stroke-dasharray':'5 3'}));
-      mark.append(element('circle',{r:12.5,fill:'#172225',stroke:colors[record.severity],'stroke-width':2.6}));
-      const number = element('text',{y:4.2,'text-anchor':'middle',fill:colors[record.severity],'font-weight':'bold','font-size':record.number>=100?9:12});
+      mark.append(element('circle',{r:12.5,fill:'#172225',stroke:pinColors[record.severity],'stroke-width':2.6}));
+      const number = element('text',{y:4.2,'text-anchor':'middle',fill:pinColors[record.severity],'font-weight':'bold','font-size':record.number>=100?9:12});
       number.textContent = String(record.number).padStart(2,'0');
       mark.append(number);
       if (record.reviewed) mark.append(element('path',{d:'M6 9l3 3 6-7',stroke:'#b8e0ad','stroke-width':2.5,fill:'none'}));
