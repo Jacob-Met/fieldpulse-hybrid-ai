@@ -1,5 +1,5 @@
 import type { DefectRecord, InspectionReport, SiteId } from '../types';
-import { defectRevision, readReport, reportLimits } from '../ai/report';
+import { evidenceRevisions, readReport, reportLimits } from '../ai/report';
 import { hasFields } from '../ai/triage';
 import { matchesReportRevisions } from './coordination';
 
@@ -30,6 +30,7 @@ function validReport(raw: unknown, request: PendingRequest, records: DefectRecor
 function restore(raw: unknown, request: PendingRequest, records: DefectRecord[], revisions: Record<string, number>, now: number) {
   if (!hasFields(raw) || raw.key !== key(request) || raw.policy !== request.policy ||
       !fresh(raw.savedAt, now) || !matchesReportRevisions(raw.revisions, revisions)) return;
+  if (!hasFields(raw.report) || (raw.report.evidenceRevisions !== undefined && !matchesReportRevisions(raw.report.evidenceRevisions, revisions))) return;
   try {
     return { key: key(request), savedAt: raw.savedAt, policy: request.policy, revisions, report: validReport(raw.report, request, records) };
   } catch { return; }
@@ -87,7 +88,7 @@ function prune(store: IDBObjectStore, now: number, removed: string[]) {
 
 export async function pendingOrGenerate(request: PendingRequest, records: DefectRecord[], generate: () => Promise<InspectionReport>) {
   const identity = key(request);
-  const revisions = Object.fromEntries(records.map(record => [record.id, defectRevision(record.revision)]));
+  const revisions = evidenceRevisions(records);
   const now = Date.now();
   for (const [id, row] of memory) if (!fresh(row.savedAt, now)) memory.delete(id);
   let cached: PendingEntry | undefined;

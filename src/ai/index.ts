@@ -5,6 +5,7 @@ import type { DefectRecord, EscalationResult, SitePlan } from '../types';
 import { demoReport, maxCloudBatch } from './report';
 
 export { structureDefect } from './device';
+export { reportFreshness, type ReportFreshness } from './report';
 
 export function getRouteStatus(): { cloudReady: boolean; label: string } {
   const setup = cloudSetup();

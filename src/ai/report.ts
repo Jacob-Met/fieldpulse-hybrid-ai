@@ -1,6 +1,38 @@
 import type { Correlation, DefectRecord, InspectionReport, Remediation, SitePlan, Trade } from '../types';
 import { hasFields, readText, severities, trades } from './triage';
 
+export type EvidenceReport = InspectionReport & { evidenceRevisions: Record<string, number> };
+export type ReportFreshness = { status: 'unknown' } | { status: 'current' | 'stale'; added: number; changed: number; removed: number };
+
+export function evidenceRevisions(records: readonly DefectRecord[]): Record<string, number> {
+  return Object.fromEntries(records.map(record => [record.id, defectRevision(record.revision)]));
+}
+
+// Compare the whole site register with the records submitted for this report. A record outside
+// a bounded cloud batch counts as added even when it predates that batch.
+export function reportFreshness(report: InspectionReport & Partial<Pick<EvidenceReport, 'evidenceRevisions'>>, records: readonly DefectRecord[]): ReportFreshness {
+  const snapshot = report.evidenceRevisions;
+  if (!hasFields(snapshot)) return { status: 'unknown' };
+  const keys = Object.keys(snapshot);
+  const coverage = new Set(report.remediations.flatMap(remediation => remediation.defectIds));
+  if (keys.length !== coverage.size || keys.some(id => !coverage.has(id) || !Number.isSafeInteger(snapshot[id]) || snapshot[id]! < 1)) {
+    return { status: 'unknown' };
+  }
+  const present = new Set<string>();
+  let added = 0;
+  let changed = 0;
+  for (const record of records) {
+    if (record.siteId !== report.siteId) continue;
+    const revision = record.revision ?? 1;
+    if (present.has(record.id) || !Number.isSafeInteger(revision) || revision < 1) return { status: 'unknown' };
+    present.add(record.id);
+    if (!Object.hasOwn(snapshot, record.id)) added++;
+    else if (snapshot[record.id] !== revision) changed++;
+  }
+  const removed = keys.filter(id => !present.has(id)).length;
+  return { status: added || changed || removed ? 'stale' : 'current', added, changed, removed };
+}
+
 export const maxCloudBatch = 24;
 export const reportLimits = [
   'Visual field observations require verification by the responsible qualified professional. Code categories identify topics for review only.',
@@ -12,7 +44,7 @@ const planningAllowance: Record<Trade, [number, number]> = {
   electrical: [250, 2000], structural: [750, 5000], mechanical: [400, 3000], plumbing: [250, 1800], general: [100, 800]
 };
 
-export function demoReport(records: DefectRecord[], plan: SitePlan): InspectionReport {
+export function demoReport(records: DefectRecord[], plan: SitePlan): EvidenceReport {
   const sorted = [...records].sort((a, b) => severities.indexOf(a.severity) - severities.indexOf(b.severity) || a.number - b.number);
   const remediations: Remediation[] = sorted.map(record => {
     const [costLow, costHigh] = planningAllowance[record.trade];
@@ -40,7 +72,7 @@ export function demoReport(records: DefectRecord[], plan: SitePlan): InspectionR
   if (adjacent.size) correlations.push({ title: 'Possible moisture and electrical interface',
     detail: 'Nearby pins warrant a joint location check. Verify actual separation and moisture paths on site.', defectIds: [...adjacent] });
   const first = sorted[0];
-  return { id: crypto.randomUUID(), siteId: plan.id, createdAt: new Date().toISOString(), source: 'local-demo',
+  return { id: crypto.randomUUID(), siteId: plan.id, evidenceRevisions: evidenceRevisions(records), createdAt: new Date().toISOString(), source: 'local-demo',
     title: plan.shortName + ' field review',
     summary: records.length + ' observation' + (records.length === 1 ? '' : 's') + ' reviewed using local rules on drawing ' + plan.drawingNumber + '. ' +
       (first ? 'Highest triage priority: ' + first.severity + ' at pin ' + first.number + '.' : 'No observations available.'),
@@ -82,7 +114,8 @@ export function readReport(value: unknown, records: DefectRecord[]) {
     return { defectIds, priority, trade, costLow, costHigh, action: readText(item.action, 600) };
   }).sort((a, b) => severities.indexOf(a.priority) - severities.indexOf(b.priority));
   if (covered.size !== valid.size) throw new Error('Report does not address every defect.');
-  return { title: readText(value.title, 160), summary: readText(value.summary, 2400), correlations, remediations };
+  // Model-supplied provenance is ignored. Only the submitted records establish their revisions.
+  return { title: readText(value.title, 160), summary: readText(value.summary, 2400), correlations, remediations, evidenceRevisions: evidenceRevisions(records) };
 }
 
 export function defectRevision(value: unknown): number {
