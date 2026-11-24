@@ -2,6 +2,12 @@ import type { SitePlan } from '../types';
 
 // Drafting geometry uses sheet coordinates. Dimensions refer to the sample layout.
 const W = 1000, H = 610;
+export type DrawingLayer = 'equipment' | 'services' | 'grid';
+const layer = (name: DrawingLayer, content: string) => '<g data-drawing-layer="' + name + '">' + content + '</g>';
+// Endpoints 111 and 500 also define the measured dimension on each drawing.
+const dimensionSpan = 500 - 111;
+const spanMillimeters = { mechanical: 9600, solar: 12000, parking: 15000 };
+const dimensionText = (mm:number) => String(mm).replace(/(\d)(\d{3})$/, '$1 $2');
 const line = (d: string, cls = '') => '<path class="' + cls + '" d="' + d + '"/>';
 const rect = (x: number,y: number,w: number,h: number,cls = '') => '<rect class="' + cls + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '"/>';
 const circle = (x: number,y: number,r: number,cls = '') => '<circle class="' + cls + '" cx="' + x + '" cy="' + y + '" r="' + r + '"/>';
@@ -20,7 +26,7 @@ function referenceGrid(xs: number[], ys: number[]) {
 const outline = (d: string) => line(d,'wall') + line(d,'wall-core');
 const column = (x:number,y:number) => rect(x-5,y-5,10,10,'column');
 const xAxes = [111,305,500,695,889];
-const grid = referenceGrid(xAxes,[122,312,497]);
+const grid = layer('grid',referenceGrid(xAxes,[122,312,497]));
 function ahu(x:number,y:number,tag:string) {
   return group(x,y,rect(-7,-7,227,100,'service') + rect(0,0,213,86,'equipment') +
     rect(5,5,203,76,'thin') + rect(10,13,31,60,'filter') +
@@ -40,30 +46,31 @@ function valve(x:number,y:number) {
   return group(x,y,line('M-7-4l14 8v-8l-14 8z M0 0v-10m-4 0h8','valve'));
 }
 function mechanical() {
-  return grid + dimension(111,500,91,'9 600') + dimension(500,889,91,'9 600') +
+  return grid + dimension(111,500,91,dimensionText(spanMillimeters.mechanical)) + dimension(500,889,91,dimensionText(spanMillimeters.mechanical)) +
     outline('M111 122H889V497H580 M520 497H111V122') +
     outline('M732 122V293H889 M732 344V497') +
     line('M520 497v-59a59 59 0 0 1 59 59 M732 293h51a51 51 0 0 1-51 51','door') +
     xAxes.map(x=>column(x,122)+column(x,497)).join('') +
-    ahu(174,185,'AHU-01') + ahu(174,351,'AHU-02') +
+    layer('equipment',ahu(174,185,'AHU-01') + ahu(174,351,'AHU-02')) +
+    layer('services',
     line('M173 205h-30v211h30 M173 246h-13v127h13','duct') +
     line('M147 220q7 2 10 11m-10 174q7-2 10-12','fine') +
     line('M388 204h43v171h-43 M388 235h17v108h-17','duct') +
     series(6,i=>line('M405 '+(248+i*16)+'h26','fine')) +
     line('M141 463h551V162H473v248h-64m-15-197h78m-78 168h78','supply') +
     line('M141 472h563V150H461v250h-52m-15-178h67m-67 168h67','return') +
-    label(551,157,'CHWS / CHWR','pipe-label') +
+    label(551,157,'CHWS / CHWR','pipe-label')) +
     series(3,i=>{
       const x=523+i*65;
-      return line('M'+x+' 162v42m0 75v29h'+(692-x),'supply') + valve(x,193) + pump(x,243,i+1);
+      return layer('services',line('M'+x+' 162v42m0 75v29h'+(692-x),'supply') + valve(x,193)) + layer('equipment',pump(x,243,i+1));
     }) +
-    line('M526 364h108v56H526zM534 371h92v41h-92z','equipment') +
+    layer('equipment',line('M526 364h108v56H526zM534 371h92v41h-92z','equipment') +
     series(10,i=>line('M'+(541+i*8)+' 371v41','fine')) +
     label(580,443,'HX-01','tag') + label(816,150,'SWITCHGEAR','zone') +
     series(3,i=>rect(762+i*37,171,34,69,'equipment') + rect(768+i*37,182,22,14,'thin') + line('M'+(771+i*37)+' 219h16','fine')) +
     label(815,263,'DP-1 · MCC-01','tag') +
     series(2,i=>circle(782+i*62,389,21,'equipment') + circle(782+i*62,389,16,'thin') + line('M'+(779+i*62)+' 389h6m-3-3v6','fine')) +
-    roomLabel(815,447,'EXPANSION','VESSELS ET-1 / ET-2') + roomLabel(279,303,'AIR HANDLING','WEST EQUIPMENT BAY') +
+    roomLabel(815,447,'EXPANSION','VESSELS ET-1 / ET-2')) + roomLabel(279,303,'AIR HANDLING','WEST EQUIPMENT BAY') +
     label(612,337,'HYDRONIC LOOP','zone') + label(550,523,'SERVICE ENTRY','small');
 }
 function arrayBank(x:number,y:number,rows:number,cols:number) {
@@ -76,17 +83,17 @@ function drain(x:number,y:number) {
   return group(x,y,rect(-7,-7,14,14,'equipment') + line('M-4-4l8 8m-8 0 8-8','fine'));
 }
 function solar() {
-  return grid + dimension(111,500,91,'12 000') + dimension(500,889,91,'12 000') +
+  return grid + dimension(111,500,91,dimensionText(spanMillimeters.solar)) + dimension(500,889,91,dimensionText(spanMillimeters.solar)) +
     outline('M111 122H889V497H111Z') + rect(124,135,752,349,'thin') + rect(146,157,706,307,'service') +
-    arrayBank(162,184,2,8) + arrayBank(162,344,2,8) + arrayBank(470,184,2,8) + arrayBank(470,344,2,8) +
+    layer('equipment',arrayBank(162,184,2,8) + arrayBank(162,344,2,8) + arrayBank(470,184,2,8) + arrayBank(470,344,2,8) +
     label(292,173,'STRINGS A1–A2','tag') + label(600,173,'STRINGS B1–B2','tag') +
-    label(292,451,'STRINGS A3–A4','tag') + label(600,451,'STRINGS B3–B4','tag') +
-    line('M156 279h588v-95h57 M156 281v-10m307 10v-10 M156 432h594V202h51 M463 432v-6','supply') +
-    line('M156 289h615v-78h30 M156 289v51 M463 289v51','return') + label(453,318,'CENTRAL ACCESS WALKWAY','zone') +
-    rect(786,162,62,81,'equipment') + series(9,i=>line('M795 '+(176+i*5)+'h43','fine')) +
-    label(817,258,'INV-01','tag') + rect(786,353,64,72,'equipment') + series(9,i=>line('M792 '+(360+i*7)+'h51','thin')) +
+    label(292,451,'STRINGS A3–A4','tag') + label(600,451,'STRINGS B3–B4','tag')) +
+    layer('services',line('M156 279h588v-95h57 M156 281v-10m307 10v-10 M156 432h594V202h51 M463 432v-6','supply') +
+    line('M156 289h615v-78h30 M156 289v51 M463 289v51','return')) + label(453,318,'CENTRAL ACCESS WALKWAY','zone') +
+    layer('equipment',rect(786,162,62,81,'equipment') + series(9,i=>line('M795 '+(176+i*5)+'h43','fine')) +
+    label(817,258,'INV-01','tag')) + rect(786,353,64,72,'equipment') + series(9,i=>line('M792 '+(360+i*7)+'h51','thin')) +
     line('M815 413v-46m-4 6 4-6 4 6','fine') + label(817,445,'ROOF HATCH','tag') +
-    [[139,149],[860,149],[139,470],[860,470]].map(([x,y])=>drain(x!,y!)).join('') + label(500,523,'PARAPET / ROOF EDGE','small');
+    layer('services',[[139,149],[860,149],[139,470],[860,470]].map(([x,y])=>drain(x!,y!)).join('')) + label(500,523,'PARAPET / ROOF EDGE','small');
 }
 function parking() {
   const bays=series(12,i=>{
@@ -94,15 +101,15 @@ function parking() {
     return line('M'+x+' 140v103m0 140v96','stall') + label(x+25,169,String(i+1).padStart(2,'0'),'bay') +
       (i<10 ? label(x+25,463,String(24-i),'bay') : '');
   });
-  return grid + dimension(111,500,91,'15 000') + dimension(500,889,91,'15 000') +
+  return grid + dimension(111,500,91,dimensionText(spanMillimeters.parking)) + dimension(500,889,91,dimensionText(spanMillimeters.parking)) +
     outline('M111 122H889V497H111V366 M111 266V122') + line('M124 136h750v347H124v-99m0-133V136','thin') +
-    bays + line('M771 140v103','stall') + line('M147 246h599m-599 133h556','service') +
-    line('M169 310h116m47 0h117m50 0h116m47 0h90','lane') +
-    series(3,i=>line('M'+(230+i*203)+' 301l16 9-16 9','lane')) + line('M490 138v148l10 14-10 18v161','joint') +
+    layer('equipment',bays + line('M771 140v103','stall')) + line('M147 246h599m-599 133h556','service') +
+    layer('services',line('M169 310h116m47 0h117m50 0h116m47 0h90','lane') +
+    series(3,i=>line('M'+(230+i*203)+' 301l16 9-16 9','lane'))) + line('M490 138v148l10 14-10 18v161','joint') +
     [159,364,567,771].map(x=>rect(x-9,234,18,18,'plinth')+column(x,243)+rect(x-9,373,18,18,'plinth')+column(x,382)).join('') +
     rect(778,140,90,106,'equipment') + series(12,i=>line('M789 '+(147+i*7)+'h66','fine')) +
     line('M820 226v-65m-4 6 4-6 4 6','fine') + label(821,266,'STAIR 02','tag') + rect(747,382,118,97,'hatch') +
-    label(805,369,'ACCESS AISLE','tag') + drain(735,410) + drain(262,399) + roomLabel(396,345,'TRAFFIC AISLE','LEVEL P2 / EAST DECK') +
+    label(805,369,'ACCESS AISLE','tag') + layer('services',drain(735,410) + drain(262,399)) + roomLabel(396,345,'TRAFFIC AISLE','LEVEL P2 / EAST DECK') +
     label(508,219,'EJ-01','tag','start') + label(500,523,'SUSPENDED CONCRETE SLAB','small');
 }
 const styles = `
@@ -133,20 +140,26 @@ const styles = `
   .fp-sheet .joint {stroke:#bdab83;stroke-dasharray:7 3}
   .fp-sheet .lane {stroke:#a8a187;stroke-width:2}
 `;
-function sheet(body:string,meters:number) {
+function scaleBar(dimensionMm:number, meters:number) {
+  const length = dimensionSpan * meters * 1000 / dimensionMm;
+  return '<g data-scale-meters="'+meters+'" data-scale-length="'+length+'" transform="translate(105 558)">'+
+    rect(0,-2,length/2,4,'column') + rect(length/2,-2,length/2,4,'thin') +
+    label(0,18,'0','small') + label(length,18,meters+' m','small') + '</g>';
+}
+function sheet(body:string,dimensionMm:number,meters:number) {
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="100%" height="100%">'+
     '<defs><pattern id="fp-grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="#293638" stroke-width=".7"/></pattern>'+
     '<pattern id="fp-grid-major" width="80" height="80" patternUnits="userSpaceOnUse"><rect width="80" height="80" fill="url(#fp-grid)"/><path d="M80 0H0V80" fill="none" stroke="#334447" stroke-width=".9"/></pattern>'+
     '<pattern id="fp-hatch" width="6" height="6" patternUnits="userSpaceOnUse"><path d="m-1 1 2-2m-2 8 8-8m-2 8 2-2" stroke="#658082" stroke-width="1"/></pattern></defs>'+
-    '<style>'+styles+'</style><rect width="1000" height="610" fill="#1a2629"/><rect width="1000" height="610" fill="url(#fp-grid-major)"/>'+
+    '<style>'+styles+'</style><rect width="1000" height="610" fill="#1a2629"/><rect data-drawing-layer="grid" width="1000" height="610" fill="url(#fp-grid-major)"/>'+
     '<g class="fp-sheet">'+body+group(929,64,line('M0-15l-7 22 7-5 7 5Z','blade')+label(0,-23,'N','gridref'))+
-    group(105,558,line('M0 0h100m-100-4v8m50-8v8m50-8v8','thin')+label(0,18,'0','small')+label(100,18,String(meters)+' m','small'))+'</g></svg>';
+    scaleBar(dimensionMm,meters)+'</g></svg>';
 }
 export const sitePlans: readonly SitePlan[] = [
   { id:'mechanical', name:'Commercial Mechanical Room', shortName:'Mechanical Room', drawingNumber:'M-101', revision:'C',
-    subtitle:'Level 01 · Mechanical services', width:W, height:H, scaleLabel:'1:100', area:'178 m²', svg:sheet(mechanical(),2.5) },
+    subtitle:'Level 01 · Mechanical services', width:W, height:H, scaleLabel:'1:100', area:'178 m²', svg:sheet(mechanical(),spanMillimeters.mechanical,2) },
   { id:'solar', name:'Rooftop Solar Array', shortName:'Rooftop Solar', drawingNumber:'E-204', revision:'B',
-    subtitle:'Roof level · Photovoltaic layout', width:W, height:H, scaleLabel:'1:125', area:'278 m²', svg:sheet(solar(),3.1) },
+    subtitle:'Roof level · Photovoltaic layout', width:W, height:H, scaleLabel:'1:125', area:'278 m²', svg:sheet(solar(),spanMillimeters.solar,2) },
   { id:'parking', name:'Structural Parking Deck', shortName:'Parking Deck', drawingNumber:'S-302', revision:'D',
-    subtitle:'Level P2 · Suspended slab', width:W, height:H, scaleLabel:'1:150', area:'434 m²', svg:sheet(parking(),3.9) },
+    subtitle:'Level P2 · Suspended slab', width:W, height:H, scaleLabel:'1:150', area:'434 m²', svg:sheet(parking(),spanMillimeters.parking,5) },
 ];
