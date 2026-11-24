@@ -12,6 +12,7 @@ const state:AppState={siteId:sitePlans.some(p=>p.id===initialSite)?initialSite a
 let store:Awaited<ReturnType<typeof createFieldStore>>|null=null;
 let allRecords:DefectRecord[]=[];
 let refreshSequence=0;
+let captureId:string|null=null;
 const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('fieldpulse-records'):null;
 const plan=()=>sitePlans.find(p=>p.id===state.siteId)??sitePlans[0]!;
 const errorText=(e:unknown)=>e instanceof Error?e.message.slice(0,240):'The operation could not be completed.';
@@ -27,7 +28,7 @@ async function refresh(){
 const actions:UIActions={
   onSite(id){
     if(state.busy||state.captureOpen||!sitePlans.some(p=>p.id===id))return;
-    state.siteId=id;state.selectedId=null;state.position=null;state.filter='all';state.tradeFilter='all';
+    captureId=null;state.siteId=id;state.selectedId=null;state.position=null;state.filter='all';state.tradeFilter='all';
     state.records=allRecords.filter(r=>r.siteId===id);state.report=null;state.notice='Tap the drawing to locate a field observation.';
     remember('fieldpulse.site',id);render();void refresh().then(render).catch(e=>{state.notice=errorText(e);render();});
   },
@@ -46,13 +47,16 @@ const actions:UIActions={
     state.busy=true;state.notice='Structuring the observation on this device…';render();
     try{
       const input={...draft,note:draft.note.trim(),measurement:draft.measurement.trim().slice(0,200),siteId:state.siteId,position:{...state.position}};
-      const inference=await structureDefect(input),record=await store.saveCapture(input,inference);
+      captureId??=crypto.randomUUID();
+      const inference=await structureDefect(input),record=await store.saveCapture(input,inference,captureId);
+      captureId=null;
       // The transaction already committed. Show its result even if a subsequent read fails.
       ++refreshSequence;
       allRecords=[record,...allRecords.filter(item=>item.id!==record.id)];
       state.records=allRecords.filter(item=>item.siteId===state.siteId);
-      state.lastInference=inference;state.selectedId=record.id;state.captureOpen=false;state.routeLabel=inference.modelLabel;
-      state.notice=`FP-${String(record.number).padStart(3,'0')} saved locally. ${inference.modelLabel} · ${Math.round(inference.latencyMs)} ms. Review the suggested severity.`;
+      state.lastInference={data:record,source:record.source,modelLabel:record.modelLabel,latencyMs:record.latencyMs};
+      state.selectedId=record.id;state.captureOpen=false;state.routeLabel=record.modelLabel;
+      state.notice=`FP-${String(record.number).padStart(3,'0')} saved locally. ${record.modelLabel} · ${Math.round(record.latencyMs)} ms. Review the suggested severity.`;
       event(`FP-${String(record.number).padStart(3,'0')} captured · ${record.severity}`,'capture');changed();
       try{await refresh();}catch{state.notice+=' Other register updates could not be refreshed. This observation is saved.';}
     }catch(e){state.notice=`Not saved. ${errorText(e)} Your draft remains open.`;}finally{state.busy=false;render();}
@@ -95,7 +99,7 @@ const actions:UIActions={
     const centered=!state.position;state.position??={x:0.5,y:0.5};state.captureOpen=true;
     state.notice=centered?'New observation at the drawing center. Close and tap the drawing to use another location.':'New observation at the selected drawing position.';render();
   },
-  onCloseCapture(){if(!state.busy){state.captureOpen=false;render();}},
+  onCloseCapture(){if(!state.busy){captureId=null;state.captureOpen=false;render();}},
   async onMarkReviewed(id){
     if(!store||state.busy)return;
     try{await store.markReviewed(id);await refresh();state.notice='Human review recorded locally.';changed();render();}
@@ -117,7 +121,7 @@ const actions:UIActions={
 };
 const ui=createUI(root,actions);
 const board=createPinboard(ui.blueprint,{
-  onPin(position){if(!state.storageReady||state.busy)return;state.position=position;state.selectedId=null;state.captureOpen=true;state.notice='Observation located. Record what you can see and measure.';render();},
+  onPin(position){if(!state.storageReady||state.busy)return;captureId=null;state.position=position;state.selectedId=null;state.captureOpen=true;state.notice='Observation located. Record what you can see and measure.';render();},
   onSelect:actions.onSelect
 });
 function render(){

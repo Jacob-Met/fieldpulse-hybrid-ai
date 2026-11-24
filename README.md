@@ -44,7 +44,9 @@ The app never labels rules as Gemini Nano or guesses a model generation. A model
 
 Only an acknowledged Firestore transaction can issue a receipt. Demo output, a model response alone, failed writes and stale revisions cannot mark current evidence synced. Human review increments the revision; a late receipt leaves newer review data queued. Repeated acknowledgments are idempotent.
 
-Cloud batches contain at most 24 records. Content-addressed report IDs, cross-tab coordination and a server lease fallback prevent overlapping snapshot generation. Committed reports can be reused after a lost local receipt. A validated generated report can be reused after a failed write in the same tab. The original local observations remain available on failure.
+Each capture draft keeps one UUID through failed save attempts. The store serializes identical retries, returns the original record and refuses conflicting evidence for an existing UUID. Confirmations use the persisted record's model label and timing.
+
+Cloud batches contain at most 24 records. Content-addressed report IDs, cross-tab coordination and a server lease fallback prevent overlapping snapshot generation. Committed reports can be reused after a lost local receipt. Validated responses awaiting Firestore acknowledgment are cached in IndexedDB for up to 24 hours, with at most four entries. After reload, a retry rechecks the project, user, snapshot, revisions, model and generation settings before reusing one. A bounded in-tab copy covers temporary storage failures; a successful disk read remains authoritative for deletion and eviction. Only a successful Firestore transaction issues a receipt. The original observations remain available throughout.
 
 Browser eviction or profile deletion can remove local storage. Export before clearing site data. Anonymous cloud identity also depends on the browser profile; account recovery and cross-device account linking are not implemented in this preview.
 
@@ -56,6 +58,7 @@ bun test
 bun run build
 bun run verify
 bun test --timeout 30000 ./src/field/field.browser.ts
+bun test --timeout 30000 ./src/firebase/pending.browser.ts
 ```
 
 The verifier starts a disposable production server and writes screenshots plus `media/verification.json`. It tests 1920×1080 and 390×844, actual offline capture/reload, original photo bytes and decoding, keyboard placement, three layers, reconnect, queued demo output, all four exports, itemized cost totals/source pins, console/page errors and horizontal clipping. An injected post-commit read failure checks that a saved record remains visible with an accurate success notice. The evidence ZIP is independently parsed and its recovered photo hash checked. Separate field browser tests cover rollback, simultaneous writers and delayed revision receipts. Fixture receipts are explicitly test data, not live Firebase proof.
