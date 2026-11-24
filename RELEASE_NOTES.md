@@ -1,5 +1,17 @@
 # FieldPulse release notes
 
+## 1.4.0 — Complete context and fresh exports
+
+Each export now reads the site's observations and latest report in one IndexedDB transaction. JSON, CSV, printable HTML and the evidence ZIP carry that snapshot's timestamp; photo bytes are read afterward from their immutable IDs. A missed cross-tab notification no longer lets an export silently reuse an older on-screen ledger. Notifications received during a busy operation are also deferred and refreshed afterward.
+
+When pending work exists, reports for sites of up to 24 observations include the complete current site, including previously synced context. Larger cloud batches select older pending observations first and fill remaining slots with synced context. Queue and failure bookkeeping affect pending records only; report coverage and receipts include every submitted observation. This preserves the context needed to correlate a new observation with earlier findings.
+
+A display refresh failure after a report and acknowledgment have committed now leaves the report visible and states that it is saved. It does not turn that success into a pending escalation or increment retry failures. The verifier injects this fault after an actual local-demo report transaction completes. Local-model deadline tests use a controlled clock to test the 200 ms boundary and cleanup without confusing host scheduling delay with router behavior; production timing is unchanged.
+
+Validation: strict TypeScript; 44 unit tests with 332 assertions; eight real field-browser tests with 30 assertions; seven pending-report browser tests with 30 assertions. Desktop and mobile each suppress one peer notification, export six fresh records in all four formats, verify both original photo hashes, and retain three unchanged historical records explicitly seeded as synced test fixtures. Fourteen final screenshots were visually reviewed, with zero browser errors or horizontal overflow. The post-report read fault occurred exactly once in each viewport; both queued records and saved report survived. These fixtures do not establish a live Firebase acknowledgment.
+
+Android 1.4.0 (code 1004000) built offline in 39 seconds, with a verified v2 debug signature, compiled native bridge and all twelve web payload files matching the production build. Final source and hashes are recorded in media/. Physical-device inference, live attestation/cloud traffic and iOS compilation remain unverified. Software zoom/layout p95 was 10.8 ms desktop and 6.8 ms mobile, above the 4 ms target; medians were 1.2 ms and 0.9 ms.
+
 ## 1.3.0 — Evidence drawings and report coverage
 
 Offline evidence ZIPs now include a standalone annotated SVG with the original plan geometry, normalized pin positions, severity legend and training/revision labels. The printable report embeds the same drawing. Each original photo has a SHA-256 digest in the attachment manifest; its bytes remain unchanged.

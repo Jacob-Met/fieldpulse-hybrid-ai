@@ -1,31 +1,31 @@
 {
   "format": 1,
   "product": "FieldPulse",
-  "release": "1.3.0",
+  "release": "1.4.0",
   "buildVariant": "debug",
   "source": {
-    "commit": "2a1a9f5ea3d8f563f82e02bc0868f4583262d90e",
-    "tree": "3575d982180104fb9351830319d9a94870e905c7",
+    "commit": "65954eae60e56a9e35b9b21045c4a4abb1620da9",
+    "tree": "b7517bc52c215a0760d2309efecb16806a5cf022",
     "gitInputsMatchedAtVerification": true,
     "workspaceNote": "Generated screenshots and web verification evidence in media/ changed after this commit. Source, public assets, scripts, mobile installer, native projects, package manifest, lockfile and TypeScript config match the commit.",
-    "publishedCommit": "bb44e75879952b817f9c1d46054bab4aa205af89"
+    "publishedCommit": "1b7e72b898ae7ed3d80a5f375326f2e052dc151c"
   },
   "built": {
-    "startedUTC": "2026-11-24T22:42:22Z",
-    "completedUTC": "2026-11-24T22:46:05Z",
+    "startedUTC": "2026-11-24T23:05:25Z",
+    "completedUTC": "2026-11-24T23:06:05Z",
     "task": ":app:assembleDebug",
     "finalBuild": "offline incremental following a successful cold compile",
-    "result": "BUILD SUCCESSFUL in 3m 43s",
+    "result": "BUILD SUCCESSFUL in 39s",
     "taskSummary": "76 actionable tasks: 28 executed, 48 up-to-date"
   },
   "apk": {
-    "path": "/workspace/media/fieldpulse-v1.3.0-debug.apk",
+    "path": "/workspace/media/fieldpulse-v1.4.0-debug.apk",
     "generatedPath": "/workspace/fieldpulse/app/android/app/build/outputs/apk/debug/app-debug.apk",
-    "bytes": 7372268,
-    "sha256": "064ff96fc691adb059e4aabcca389ea1054d105a0e6124a39b674383855e7f9b",
+    "bytes": 7372972,
+    "sha256": "77d0f24fbaa16e691c6bf517f2a9794c120147ea2513495043c90f24e797ba3a",
     "applicationId": "app.fieldpulse.inspector",
-    "versionName": "1.3.0",
-    "versionCode": 1003000,
+    "versionName": "1.4.0",
+    "versionCode": 1004000,
     "minimumAPI": 26,
     "targetAPI": 36,
     "compileAPI": 36,
@@ -56,11 +56,11 @@
       "generate",
       "appCheckToken"
     ],
-    "webCache": "fieldpulse-13d43m16qquyy",
+    "webCache": "fieldpulse-mk4c29qs3l0n",
     "webPayloadFilesComparedByteForByte": [
       {
         "path": "index.html",
-        "sha256": "1ced4ff11cd9095c93791437ff9473b536612ca0c0ebaccca8ecf036100a5571"
+        "sha256": "f8d232dd53567cf7aa8788007b313b7ae5303f6e0d0371f5b6a65d516d3b54c6"
       },
       {
         "path": "mobile/bridge.js",
@@ -68,7 +68,7 @@
       },
       {
         "path": "sw.js",
-        "sha256": "165125386faa793d58af39add3a1a1607e4fa8afe3292ac8b5d456ea2a6f7863"
+        "sha256": "5df9b897f1a72db1cc9638633ea5db4036c42afef721bb978911a7d6233f66b1"
       },
       {
         "path": "manifest.webmanifest",
@@ -80,27 +80,27 @@
       },
       {
         "path": "build.json",
-        "sha256": "776c3e15e28e0ba29b46edd2543532bf75ffdc93d465cf010dde6796bd8a07fb"
+        "sha256": "283b649d2d24bae116e0ea9d0e80b3af3516a38a7f028cb25d68e73390e090f3"
       },
       {
-        "path": "main-me2jc90e.js",
-        "sha256": "92ebfcfc0de5993b37a3a6b9c8b1811f25e155f8b20c081c3f8cd21c6b67435f"
+        "path": "main-64wswrvc.js",
+        "sha256": "bf22cf210b7278284b156225b41be24a6bef6efacd6f9ae40f6376e4e5f9a50c"
       },
       {
-        "path": "chunk-ha4xgpdc.js",
-        "sha256": "a95bd8090eb37a67b08f699882b8c9b517d699c767d6bb88f244416adefb4c15"
+        "path": "chunk-10txpkz7.js",
+        "sha256": "69126a949aa86983bd092255e848e3c5ecb8527512e237bc693a5cbb48dd0198"
       },
       {
-        "path": "chunk-44n6jc5z.js",
-        "sha256": "141916f157d748ffe59fa5af2a8314b894c30a43f407ab623cbe61de637e8443"
+        "path": "chunk-rtzygzqm.js",
+        "sha256": "978d128a983afea3bb18d2fdf7c001f55c445bd8adaafed0d036495e79230dcc"
       },
       {
-        "path": "chunk-z8qmq2p6.js",
-        "sha256": "3c6b99a98dfd221e076dbd22ad2dc00ccbda4b0c6a586d6622195209e409d747"
+        "path": "chunk-zc8tqkc5.js",
+        "sha256": "c7568adfacfe5fab659fb38921aa3f6dc647d0d06ad23b9f3b74ed37bae15da4"
       },
       {
-        "path": "chunk-zwgjrwcs.js",
-        "sha256": "d6f3d2c1e6f8d42342898ce5253263d599b5a960a62cec2e0734983e56df47b9"
+        "path": "chunk-d02yr6a0.js",
+        "sha256": "1185460135d6411ba4c65d8b5db8ccba46b8f423c3e61c924db6dcb65c6944c7"
       },
       {
         "path": "main-y4krxnq0.css",
