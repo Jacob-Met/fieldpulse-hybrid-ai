@@ -60,6 +60,11 @@ function transact<T>(db: IDBDatabase, stores: string[], mode: IDBTransactionMode
   });
 }
 
+// Databases created before revision-aware sync already contain revision-one records.
+function withRevision(record: DefectRecord): DefectRecord {
+  record.revision ??= 1;
+  return record;
+}
 type Edit = (record: DefectRecord) => boolean;
 function edit(tx: IDBTransaction, ids: string[], change: Edit, fail: (message: string) => void) {
   const records = tx.objectStore(recordTable);
@@ -69,7 +74,7 @@ function edit(tx: IDBTransaction, ids: string[], change: Edit, fail: (message: s
       const record = lookup.result as DefectRecord | undefined;
       if (!record) { fail('Field record no longer exists.'); return; }
       try {
-        if (change(record)) {
+        if (change(withRevision(record))) {
           record.updatedAt = timestamp();
           records.put(record);
         }
@@ -83,7 +88,7 @@ export async function createFieldStore(): Promise<FieldStore> {
   return {
     getRecords: () => transact(db, [recordTable], 'readonly', (tx, set) => {
       const query = tx.objectStore(recordTable).index('number').getAll();
-      query.onsuccess = () => set(query.result.reverse());
+      query.onsuccess = () => set(query.result.reverse().map(withRevision));
     }),
     async saveCapture(input: CaptureInput, inference: InferenceResult) {
       const { x, y } = input.position;
@@ -104,7 +109,7 @@ export async function createFieldStore(): Promise<FieldStore> {
             ...inference.data, id, number, siteId: input.siteId, rawNote: input.note, measurement: input.measurement,
             position: { x, y }, photoIds, createdAt, updatedAt: createdAt, source: inference.source,
             modelLabel: inference.modelLabel, latencyMs: inference.latencyMs, reviewed: false,
-            syncState: 'LOCAL_ONLY', attempts: 0, sample: input.sample === true,
+            syncState: 'LOCAL_ONLY', attempts: 0, revision: 1, sample: input.sample === true,
           };
           tx.objectStore(recordTable).add(record);
           meta.put(number, counter);
@@ -123,13 +128,24 @@ export async function createFieldStore(): Promise<FieldStore> {
       if (!receipt.userId.trim() || !receipt.reportId.trim() || !Number.isFinite(Date.parse(receipt.acknowledgedAt)) || !receipt.defectIds.length) {
         fail('A complete Firestore acknowledgment is required.'); return;
       }
+      const ids=new Set(receipt.defectIds);
+      if (ids.size!==receipt.defectIds.length || Object.keys(receipt.revisions).length!==ids.size ||
+          receipt.defectIds.some(id=>!Object.hasOwn(receipt.revisions,id) || !Number.isSafeInteger(receipt.revisions[id]) || receipt.revisions[id]!<1)) {
+        fail('Receipt must identify the acknowledged revision for every defect.'); return;
+      }
       const lookup = tx.objectStore(reportTable).get(receipt.reportId);
       lookup.onsuccess = () => {
         const report: InspectionReport | undefined = lookup.result;
         if (report?.source !== 'firebase-cloud') { fail('Cloud report acknowledgment does not match a stored Firebase report.'); return; }
+        const covered=new Set(report.remediations.flatMap(item=>item.defectIds));
+        if (covered.size!==ids.size || receipt.defectIds.some(id=>!covered.has(id))) {
+          fail('Receipt does not match the defects covered by the acknowledged report.'); return;
+        }
         edit(tx, receipt.defectIds, record => {
           if (record.siteId !== report.siteId || record.syncState === 'LOCAL_ONLY') throw new Error('Receipt does not match the queued records.');
-          if (record.syncState === 'SYNCED_FIRESTORE') return false;
+          const acknowledged=receipt.revisions[record.id]!;
+          if (acknowledged>record.revision) throw new Error('Receipt cites an unknown defect revision.');
+          if (acknowledged<record.revision || record.syncState==='SYNCED_FIRESTORE') return false;
           record.syncState = 'SYNCED_FIRESTORE';
           delete record.lastError;
           return true;
@@ -148,6 +164,8 @@ export async function createFieldStore(): Promise<FieldStore> {
       edit(tx, [id], record => {
         if (record.reviewed) return false;
         record.reviewed = true;
+        record.revision++;
+        if (record.syncState==='SYNCED_FIRESTORE') record.syncState='QUEUED_CLOUD';
         return true;
       }, fail);
     }),

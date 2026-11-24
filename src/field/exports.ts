@@ -10,10 +10,10 @@ function csvCell(value: unknown) {
   return '"'+text.replace(/"/g,'""')+'"';
 }
 function csv(records: DefectRecord[], plan: SitePlan, report: InspectionReport | null) {
-  const header=['id','number','site','drawing','revision','sample','createdAt','updatedAt','x','y','title','severity','trade','rawNote',
+  const header=['id','number','site','drawing','drawingRevision','recordRevision','sample','createdAt','updatedAt','x','y','title','severity','trade','rawNote',
     'measurement','codeCategory','safetyAction','reasoning','reviewed','source','modelLabel','latencyMs','confidence','photoCount',
     'photoIds','syncState','failedAttempts','lastError','reportId','reportSource','reportSummary','relatedCorrelations','relatedRemediations','limitations'];
-  const rows=records.map(r=>[r.id,r.number,plan.name,plan.drawingNumber,plan.revision,Boolean(r.sample),r.createdAt,r.updatedAt,
+  const rows=records.map(r=>[r.id,r.number,plan.name,plan.drawingNumber,plan.revision,r.revision,Boolean(r.sample),r.createdAt,r.updatedAt,
     r.position.x,r.position.y,r.title,r.severity,r.trade,r.rawNote,r.measurement,r.codeCategory,r.safetyAction,r.reasoning,
     r.reviewed,r.source,r.modelLabel,r.latencyMs,r.confidence,r.photoIds.length,r.photoIds.join(' '),r.syncState,r.attempts,r.lastError,
     report?.id,report?.source,report?.summary,report?.correlations.filter(c=>c.defectIds.includes(r.id)).map(c=>c.title+' — '+c.detail).join('\n'),
@@ -31,7 +31,7 @@ function printDocument(records: DefectRecord[],plan: SitePlan,report: Inspection
       ['Measurement',r.measurement],['Sheet coordinates',r.position.x.toFixed(4)+', '+r.position.y.toFixed(4)+' (normalized)'],
       ['Review category',r.codeCategory],['Immediate action',r.safetyAction],['Assessment',r.reasoning],
       ['Field review',r.reviewed?'Reviewed':'Pending'],['Synchronization',r.syncState],['Triage source',r.modelLabel],
-      ['Local photos',r.photoIds.length],['Recorded at',r.createdAt],['Record ID',r.id]])+'</article>').join('');
+      ['Local photos',r.photoIds.length],['Recorded at',r.createdAt],['Record ID',r.id],['Record revision',r.revision]])+'</article>').join('');
   const review=report ? '<section><div class="kicker">'+h(report.source)+' · '+h(report.createdAt)+'</div><h2>'+h(report.title)+'</h2><p>'+h(report.summary)+'</p>'+
     (report.correlations.length ? '<h3>Cross-defect findings</h3><ul>'+report.correlations.map(c=>'<li><strong>'+h(c.title)+'</strong> ('+h(refs(c.defectIds))+') · '+h(c.detail)+'</li>').join('')+'</ul>':'')+
     (report.remediations.length ? '<h3>Remediation estimates</h3><ul>'+report.remediations.map(m=>'<li>'+h(m.priority)+' · '+h(m.trade)+' · '+h(refs(m.defectIds))+'<br>'+h(m.action)+'<br>Estimated range '+h(m.costLow)+'–'+h(m.costHigh)+'</li>').join('')+'</ul>':'')+

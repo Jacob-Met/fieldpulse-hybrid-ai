@@ -87,23 +87,27 @@ test('demo and partial receipt failures keep a retryable queue, only acknowledge
     const [a,b]=(await store.getRecords()).filter(r=>r.siteId==='mechanical');
     const id=a!.id, other=b!.id;
     const at=new Date().toISOString();
-    const receipt: CloudReceipt={reportId:'report',userId:'acknowledged-test-user',acknowledgedAt:at,defectIds:[id]};
+    const receipt: CloudReceipt={reportId:'report',userId:'acknowledged-test-user',acknowledgedAt:at,defectIds:[id],revisions:{[id]:1}};
     const report: InspectionReport={id:receipt.reportId,siteId:'mechanical',createdAt:at,source:'local-demo',modelLabel:'Test fixture',
-      title:'Review',summary:'Inspection',correlations:[],remediations:[],limitations:[]};
+      title:'Review',summary:'Inspection',correlations:[],remediations:[{defectIds:[id],priority:'high',trade:'mechanical',action:'Review',costLow:1,costHigh:2}],limitations:[]};
     await store.queue([id,id]);await store.queue([id]);await store.saveReport(report);
     const demoRejected=await store.markSynced(receipt).then(()=>false,()=>true);
     await store.recordFailure([id],'Network interruption');
     const retained=(await store.getRecords()).find(r=>r.id===id)!;
     await store.saveReport({...report,source:'firebase-cloud'});
-    const partialRejected=await store.markSynced({...receipt,defectIds:[id,other]}).then(()=>false,()=>true);
+    const both={...receipt,defectIds:[id,other],revisions:{[id]:1,[other]:1}};
+    const uncovered=await store.markSynced(both).then(()=>false,()=>true);
+    await store.saveReport({...report,source:'firebase-cloud',remediations:[{...report.remediations[0]!,defectIds:[id,other]}]});
+    const partialRejected=await store.markSynced(both).then(()=>false,()=>true);
+    await store.saveReport({...report,source:'firebase-cloud'});
     const afterAbort=(await store.getRecords()).find(r=>r.id===id)!.syncState;
     await store.markSynced(receipt);await store.markSynced(receipt);await store.queue([id]);await store.recordFailure([id],'Late failure');
     const final=(await store.getRecords()).find(r=>r.id===id)!;
     const saved=await store.getLatestReport('mechanical');
     store.close();
-    return {demoRejected,retained:retained.syncState,attempts:retained.attempts,partialRejected,afterAbort,final:final.syncState,error:final.lastError ?? null,saved:saved?.id};
+    return {demoRejected,uncovered,retained:retained.syncState,attempts:retained.attempts,partialRejected,afterAbort,final:final.syncState,error:final.lastError ?? null,saved:saved?.id};
   });
-  expect(result).toEqual({demoRejected:true,retained:'QUEUED_CLOUD',attempts:1,partialRejected:true,afterAbort:'QUEUED_CLOUD',final:'SYNCED_FIRESTORE',error:null,saved:'report'});
+  expect(result).toEqual({demoRejected:true,uncovered:true,retained:'QUEUED_CLOUD',attempts:1,partialRejected:true,afterAbort:'QUEUED_CLOUD',final:'SYNCED_FIRESTORE',error:null,saved:'report'});
   await page.close();
 });
 
@@ -207,5 +211,57 @@ test('independent drawing layers preserve reference scale, pins and visibility o
   });
   expect(outcomes.length).toBe(33);
   expect(outcomes.every(Boolean)).toBe(true);
+  await page.close();
+});
+
+test('a delayed adapter receipt leaves a newer human review queued, including legacy records',async () => {
+  const page=await freshPage();
+  const result=await page.evaluate(async () => {
+    const store=await window.field.createFieldStore();
+    const observer=await window.field.createFieldStore();
+    const [one,two]=(await store.getRecords()).filter(r=>r.siteId==='solar');
+    const id=one!.id,other=two!.id;
+    // Simulate the shape actually stored by the first release.
+    const db=await new Promise<IDBDatabase>((res,rej)=>{
+      const query=indexedDB.open('fieldpulse-field-log');
+      query.onsuccess=()=>res(query.result);query.onerror=()=>rej(query.error);
+    });
+    await new Promise<void>((res,rej)=>{
+      const tx=db.transaction('records','readwrite');
+      const rows=tx.objectStore('records');
+      const query=rows.get(id);
+      query.onsuccess=()=>{const legacy=query.result;delete legacy.revision;rows.put(legacy);};
+      tx.oncomplete=()=>res();tx.onabort=()=>rej(tx.error);
+    });
+    db.close();
+    const get=async (key:string)=>(await observer.getRecords()).find(r=>r.id===key)!;
+    const legacy=(await get(id)).revision;
+    await store.queue([id,other]);
+    const at=new Date().toISOString();
+    const report:InspectionReport={id:'adapter-fixture-1',siteId:'solar',createdAt:at,source:'firebase-cloud',modelLabel:'Fixture',
+      title:'Training report',summary:'Revision test',correlations:[],limitations:[],
+      remediations:[{defectIds:[id,other],action:'Review',priority:'high',trade:'electrical',costLow:1,costHigh:2}]};
+    const original:CloudReceipt={userId:'fixture-user',reportId:report.id,defectIds:[id,other],revisions:{[id]:1,[other]:1},acknowledgedAt:at};
+    await observer.markReviewed(id);
+    await store.saveReport(report);
+    const badRevision=await store.markSynced({...original,revisions:{[id]:2,[other]:99}}).then(()=>false,()=>true);
+    await store.markSynced(original);
+    const outstanding=await get(id),acked=await get(other);
+    await observer.markReviewed(other);
+    await observer.markReviewed(other);
+    const requeued=await get(other);
+    await store.markSynced(original);
+    const staleReplay=await get(other);
+    const updated={...report,id:'adapter-fixture-2'};
+    await store.saveReport(updated);
+    const current={...original,reportId:updated.id,revisions:{[id]:2,[other]:2}};
+    await store.markSynced(current);await store.markSynced(current);
+    const latest=await get(id);
+    store.close();observer.close();
+    return {legacy,badRevision,reviewed:outstanding.reviewed,revision:outstanding.revision,stale:outstanding.syncState,
+      unchanged:acked.syncState,reviewUpdated:requeued.syncState,once:requeued.revision,replay:staleReplay.syncState,latest:latest.syncState};
+  });
+  expect(result).toEqual({legacy:1,badRevision:true,reviewed:true,revision:2,stale:'QUEUED_CLOUD',unchanged:'SYNCED_FIRESTORE',
+    reviewUpdated:'QUEUED_CLOUD',once:2,replay:'QUEUED_CLOUD',latest:'SYNCED_FIRESTORE'});
   await page.close();
 });
