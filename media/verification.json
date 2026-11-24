@@ -1,19 +1,21 @@
 {
   "source": {
-    "commit": "4bcf0c9fab3286b53571ae84a9003b14b6062f1d",
-    "tree": "b431698c862af804f9460ad29761887678f414e9",
-    "trackedChanges": "",
-    "publishedCommit": "f41d01c4b9a7918729da71cb0b610c7a187913a7"
+    "commit": "2a1a9f5ea3d8f563f82e02bc0868f4583262d90e",
+    "tree": "3575d982180104fb9351830319d9a94870e905c7",
+    "trackedChanges": "M media/desktop-cost-schedule.png\n M media/desktop-report.png\n M media/desktop-solar.png\n M media/mobile-mechanical.png\n M media/mobile-parking.png\n M media/mobile-report.png\n M media/verification.json",
+    "publishedCommit": "bb44e75879952b817f9c1d46054bab4aa205af89",
+    "buildInputsMatchedAtVerification": true,
+    "workspaceNote": "Only regenerated media were modified at the final web run; application and build inputs match the source commit."
   },
-  "testedAt": "2026-11-24T22:08:56.070Z",
+  "testedAt": "2026-11-24T22:38:24.223Z",
   "browser": "158.0.8127.0",
   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
   "frames": {
     "desktop": {
       "samples": 32,
       "interaction": "synchronous zoom handler and layout, per animation frame",
-      "medianMs": 1.1000000014901161,
-      "p95Ms": 4.699999999254942,
+      "medianMs": 1.199999999254942,
+      "p95Ms": 27.5,
       "webglDrawCalls": 0,
       "gpuMs": null,
       "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -21,8 +23,8 @@
     "mobile": {
       "samples": 32,
       "interaction": "synchronous zoom handler and layout, per animation frame",
-      "medianMs": 0.900000000372529,
-      "p95Ms": 15.300000000745058,
+      "medianMs": 1.200000001117587,
+      "p95Ms": 11,
       "webglDrawCalls": 0,
       "gpuMs": null,
       "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -31,9 +33,10 @@
   "workflows": {
     "desktop": {
       "evidenceBundle": {
-        "entries": 4,
+        "entries": 5,
         "photoCount": 1,
-        "verifiedPhotoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890"
+        "verifiedPhotoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890",
+        "drawingPins": 6
       },
       "viewport": {
         "width": 1920,
@@ -41,7 +44,7 @@
       },
       "source": "rules",
       "modelLabel": "Local rules",
-      "latencyMs": 6.7,
+      "latencyMs": 11.3,
       "position": {
         "x": 0.36400001812925425,
         "y": 0.42800002900680684
@@ -54,7 +57,14 @@
         "csv",
         "html"
       ],
-      "testObservations": 2,
+      "testObservations": 3,
+      "reportSnapshot": {
+        "offlineReload": true,
+        "added": 1,
+        "changed": 1,
+        "removed": 0,
+        "sourcePins": 5
+      },
       "photoViewer": true,
       "keyboardCapture": true,
       "drawingLayers": 3,
@@ -66,9 +76,10 @@
     },
     "mobile": {
       "evidenceBundle": {
-        "entries": 4,
+        "entries": 5,
         "photoCount": 1,
-        "verifiedPhotoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890"
+        "verifiedPhotoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890",
+        "drawingPins": 6
       },
       "viewport": {
         "width": 390,
@@ -76,10 +87,10 @@
       },
       "source": "rules",
       "modelLabel": "Local rules",
-      "latencyMs": 3.5,
+      "latencyMs": 4,
       "position": {
         "x": 0.364000006036444,
-        "y": 0.42800001152312067
+        "y": 0.42800001152312106
       },
       "photoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890",
       "reportSource": "local-demo",
@@ -89,7 +100,14 @@
         "csv",
         "html"
       ],
-      "testObservations": 2,
+      "testObservations": 3,
+      "reportSnapshot": {
+        "offlineReload": true,
+        "added": 1,
+        "changed": 1,
+        "removed": 0,
+        "sourcePins": 5
+      },
       "photoViewer": true,
       "keyboardCapture": true,
       "drawingLayers": 3,
@@ -107,27 +125,36 @@
     "desktop-capture.png",
     "desktop-report.png",
     "desktop-cost-schedule.png",
+    "desktop-report-stale.png",
     "mobile-mechanical.png",
     "mobile-solar.png",
     "mobile-parking.png",
     "mobile-capture.png",
     "mobile-report.png",
-    "mobile-cost-schedule.png"
+    "mobile-cost-schedule.png",
+    "mobile-report-stale.png"
   ],
   "errors": [],
   "validation": {
     "typecheck": "passed",
-    "unitTests": 34,
-    "unitAssertions": 213,
+    "unitTests": 42,
+    "unitAssertions": 298,
     "fieldBrowserTests": 8,
     "fieldBrowserAssertions": 21,
     "pendingReportBrowserTests": 7,
     "pendingReportBrowserAssertions": 30,
+    "fieldAndCacheSuiteSource": "ae4e0ab130427b2bd18b6b38a5d76e83ce77c89f",
+    "suiteScope": "Field and Firebase modules unchanged after these suites; final adjustment changed mobile CSS and control assertions only.",
     "pendingReportFixtures": "Real IndexedDB with simulated submission failures; no live Firebase calls",
+    "mobileTouchTargets": {
+      "count": 6,
+      "minimumWidth": 44,
+      "minimumHeight": 44
+    },
     "visualReview": {
-      "desktop": "All six screenshots reviewed by Lead",
-      "mobile": "All six screenshots reviewed by p3",
-      "result": "No clipping or obscured primary action."
+      "desktop": "All seven final screenshots reviewed by Lead",
+      "mobile": "All seven final screenshots reviewed by p3",
+      "result": "No clipping, obscured primary action or overlapping controls."
     }
   },
   "runtime": {
@@ -139,7 +166,7 @@
   },
   "runtimeCaveats": [
     "Browser and runner share the Chromium 158 build branch with different patch versions.",
-    "Software-rendered timings and local rules latency do not establish native model performance.",
+    "Software zoom/layout p95 exceeded the 4 ms target in this shared environment; native hardware performance is unverified.",
     "Cloud output here is the labeled local demo; native inference, production attestation, live Firebase and iOS compilation require separate verification."
   ]
 }

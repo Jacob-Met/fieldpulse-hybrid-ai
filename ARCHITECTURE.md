@@ -49,7 +49,7 @@ Deployment and credentials are distinct from local publication. GitHub push is a
 
 ## Integrated revision and drawing extensions
 
-Each defect has an integer evidence `revision`; legacy data normalizes to 1. Human review increments it. Receipts include an exact ID-to-revision map; newer local revisions remain queued. Receipt IDs must exactly match a stored cloud report's remediation coverage. Cloud transactions reject stale remote overwrites. Queue/retry bookkeeping does not change evidence revisions.
+Each defect has an integer evidence `revision`; legacy data normalizes to 1. Human review increments it. Receipts include an exact ID-to-revision map; newer local revisions remain queued. Receipt IDs must exactly match a stored cloud report's remediation coverage, and a report with an evidence snapshot requires an exact receipt revision-map match before any record advances. Cloud transactions reject stale remote overwrites. Queue/retry bookkeeping does not change evidence revisions.
 
 Pinboard now supports `setLayer('equipment'|'services'|'grid', visible)` with calibrated sample scale bars. UIActions optionally exposes `onLayer` and `onGetPhoto`; the composition root supplies both. Photo thumbnails and the viewer revoke object URLs when no longer needed. AppState.records contains only the currently selected drawing.
 

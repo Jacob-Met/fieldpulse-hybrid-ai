@@ -1,5 +1,17 @@
 # FieldPulse release notes
 
+## 1.3.0 — Evidence drawings and report coverage
+
+Offline evidence ZIPs now include a standalone annotated SVG with the original plan geometry, normalized pin positions, severity legend and training/revision labels. The printable report embeds the same drawing. Each original photo has a SHA-256 digest in the attachment manifest; its bytes remain unchanged.
+
+New reports preserve the exact observation revisions submitted for review. The screen, printable report and CSV identify current, stale or unverifiable coverage without hiding an older report. New observations and human review remain visibly outside that saved snapshot. Firestore receipts must match the saved snapshot's revisions before any record advances; legacy reports retain their earlier checks.
+
+Phone controls for Dead zone, Log defect, Layers and zoom/fit now meet a 44 × 44 pixel minimum. The production verifier measures all six targets and checks the stale-report state after a genuinely offline reload. ZIP verification parses the SVG and compares its geometry and pins with the live drawing, then checks every original attachment hash.
+
+Validation: strict TypeScript; 42 unit tests with 298 assertions; eight field browser tests with 21 assertions; seven pending-report browser tests with 30 assertions. The final desktop/mobile workflow produced fourteen visually reviewed screenshots with zero console/page errors or horizontal clipping. The field and cache suites ran before the final mobile-only CSS/control-assertion adjustment; their source modules were unchanged afterward. Final build inputs match the recorded source commit; regenerated media were the only tracked changes at the final web run.
+
+Android 1.3.0 (code 1003000) built offline with a verified v2 debug signature and all twelve packaged production web files checked byte for byte. The APK receipt records its source and SHA-256. Physical-device inference, production attestation, live Firebase traffic and iOS compilation remain separate gates. Software zoom/layout p95 measured 27.5 ms desktop and 11 ms mobile in this shared environment, above the 4 ms target; the median was 1.2 ms in both views. These are CPU/software measurements, not hardware model or GPU results.
+
 ## 1.2.0 — Recovery across interrupted saves
 
 Capture drafts retain a UUID through failed save attempts. Concurrent retries preserve one record number and one photo set; conflicting raw fields or photo bytes cannot replace existing evidence. The controller displays the persisted model route and fractional timing, with `$0.00 API` for actual local captures. Training fixtures do not claim a capture charge.

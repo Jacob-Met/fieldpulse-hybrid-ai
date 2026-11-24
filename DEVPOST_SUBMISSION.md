@@ -20,7 +20,7 @@ Built with Bun, strict TypeScript, native DOM/CSS, SVG, IndexedDB, service worke
 | 0:55–1:10 | Switch drawings, toggle layers, zoom and review a record: “One register supports these engineering layouts and human review.” |
 | 1:10–1:35 | Reconnect and prepare a report. Without configuration say “This is a local demo report; records remain queued.” Only after separate live proof show and describe actual Firebase acknowledgment. |
 | 1:35–1:50 | Show the cost schedule and select a source pin: “Findings refer to submitted observations. Costs are planning ranges and the report does not certify compliance.” |
-| 1:50–2:00 | Disconnect again and export an evidence ZIP: “The original photos, register, manifest and printable report remain portable from the dead zone to the review desk.” |
+| 1:50–2:00 | Disconnect again and export an evidence ZIP: “The annotated drawing, original photos, register and printable report travel together. The manifest includes a digest for every photo, and the report states which revisions it reviewed.” |
 
 ## Evidence and claim boundaries
 
