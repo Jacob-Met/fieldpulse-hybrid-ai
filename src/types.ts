@@ -9,10 +9,14 @@ export interface SitePlan {
   id: SiteId; name: string; shortName: string; drawingNumber: string; revision: string;
   subtitle: string; width: number; height: number; scaleLabel: string; area: string; svg: string;
 }
-export interface StructuredDefect {
-  title: string; severity: Severity; trade: Trade; codeCategory: string;
-  safetyAction: string; reasoning: string; confidence: number;
+export interface TriageFields { severity: Severity; trade: Trade; codeCategory: string; safetyAction: string }
+export interface StructuredDefect extends TriageFields { title: string; reasoning: string; confidence: number }
+export const triageReviewLimits = { reason: 500, changes: 32 } as const;
+export interface TriageCorrectionInput {
+  correctionId: string; expectedRevision: number; severity: Severity; trade: Trade; reason: string;
 }
+export interface TriageCorrection extends TriageCorrectionInput { codeCategory: string; safetyAction: string; appliedAt: string }
+export interface TriageReview { original: TriageFields; changes: TriageCorrection[] }
 export interface InferenceResult { data: StructuredDefect; source: InferenceSource; latencyMs: number; modelLabel: string }
 export interface NoteDraft { note: string; measurement: string; photos: File[] }
 export interface CaptureInput extends NoteDraft { siteId: SiteId; position: Position; sample?: boolean }
@@ -20,7 +24,7 @@ export interface DefectRecord extends StructuredDefect {
   id: string; number: number; siteId: SiteId; position: Position; rawNote: string; measurement: string;
   photoIds: string[]; createdAt: string; updatedAt: string; syncState: SyncState;
   source: InferenceSource; latencyMs: number; modelLabel: string; reviewed: boolean;
-  sample?: boolean; lastError?: string; attempts: number; revision: number;
+  sample?: boolean; lastError?: string; attempts: number; revision: number; triageReview?: TriageReview;
 }
 export interface Correlation { title: string; detail: string; defectIds: string[] }
 export interface Remediation { defectIds: string[]; priority: Severity; action: string; trade: Trade; costLow: number; costHigh: number }
@@ -45,6 +49,7 @@ export interface UIActions {
   onSelect(id: string): void; onFilter(value: Severity | 'all'): void; onTradeFilter(value: Trade | 'all'): void;
   onEscalate(): Promise<void>; onExport(format: ExportFormat): Promise<void>; onNewCapture(): void;
   onCloseCapture(): void; onMarkReviewed(id: string): Promise<void>; onZoom(direction: 'in' | 'out' | 'fit'): void;
+  onCorrectTriage?(id: string, correction: TriageCorrectionInput): Promise<boolean>;
   onGetPhoto?(id: string): Promise<Blob | null>;
   onEvidenceBundle?(): Promise<void>;
   onLayer?(layer: 'equipment' | 'services' | 'grid', visible: boolean): void;
