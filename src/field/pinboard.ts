@@ -30,6 +30,9 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
   let plan: SitePlan | undefined;
   let visibleRecords: DefectRecord[]=[];
   let scale = 1, cx = 0, cy = 0;
+  // The sheet fills this padding-free viewport. Seed once before writing any viewBox.
+  let viewport:DOMRectReadOnly=container.getBoundingClientRect();
+  let markerUnits=1;
   let draft: Position | null = null;
   let keyboardCursor: Position | null = null;
   const visibility: Record<DrawingLayer, boolean> = { equipment: true, services: true, grid: true };
@@ -58,7 +61,11 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
     cy = clamp(cy,h/2,plan.height-h/2);
     svg.setAttribute('viewBox',[cx-w/2,cy-h/2,w,h].join(' '));
     container.dataset.zoom = String(Math.round(scale*100));
-    const units = 1 / (svg.getScreenCTM()?.a || 1);
+    if (viewport.width<=0 || viewport.height<=0) return;
+    // Invert the default xMidYMid meet scale, including horizontal/vertical letterboxing.
+    const units=Math.max(w/viewport.width,h/viewport.height);
+    if (units===markerUnits) return;
+    markerUnits=units;
     for (const marker of overlay?.querySelectorAll<SVGGElement>('[data-marker-symbol]') ?? []) {
       marker.setAttribute('transform','scale('+units+')');
     }
@@ -76,7 +83,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
   function addMarker(pos: Position, record?: DefectRecord, selected = false) {
     if (!overlay || !plan) return;
     const wrap = element('g',{transform:'translate('+pos.x*plan.width+' '+pos.y*plan.height+')'});
-    const mark = element('g',{'data-marker-symbol':'','font-family':'ui-monospace,monospace'});
+    const mark = element('g',{'data-marker-symbol':'','font-family':'ui-monospace,monospace',transform:'scale('+markerUnits+')'});
     wrap.append(mark);
     if (record) {
       wrap.setAttribute('data-pin-id',record.id);
@@ -195,7 +202,11 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
     addMarker(keyboardCursor);
     updateView();
   },options);
-  const resize=new ResizeObserver(updateView);
+  const resize=new ResizeObserver(([entry])=>{
+    if (!entry) return;
+    viewport=entry.contentRect;
+    updateView();
+  });
   resize.observe(container);
   return {
     render(next,records,selectedId,position) {

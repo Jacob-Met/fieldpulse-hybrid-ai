@@ -441,3 +441,55 @@ test('overlapping pin taps use screen distance at each zoom and keyboard activat
   expect(await page.evaluate(()=>window.pinGroups)).toEqual([]);
   await page.close();
 });
+
+test('marker sizing stays 44 CSS pixels through first paint, hidden resize, zoom and pan',async()=>{
+  const page=await freshPage();
+  const initial=await page.evaluate(async()=>{
+    const store=await window.field.createFieldStore();
+    const sample=(await store.getRecords()).find(r=>r.siteId==='mechanical')!;
+    store.close();
+    const surface=document.querySelector<HTMLElement>('#drawing')!;
+    surface.style.width='820.5px';surface.style.height='282.5px';
+    window.board=window.field.createPinboard(surface,{onSelect:id=>{window.pinSelection=id;},onPin:p=>{window.pinPosition=p;}});
+    window.board.render(window.field.sitePlans[0]!,[{...sample,id:'sized-pin',position:Object.freeze({x:.58,y:.45})}],null,null);
+    // Measure synchronously before ResizeObserver has delivered its initial entry.
+    const box=surface.querySelector('circle[fill="transparent"]')!.getBoundingClientRect();
+    return {w:box.width,h:box.height};
+  });
+  expect(initial.w).toBeCloseTo(44,4);expect(initial.h).toBeCloseTo(44,4);
+  const target=page.locator('[data-pin-id="sized-pin"] circle[fill="transparent"]');
+  const measure=()=>target.evaluate(el=>{
+    const box=el.getBoundingClientRect();
+    const svg=el.closest('svg')!;
+    const desired=new DOMPoint(580,274.5).matrixTransform(svg.getScreenCTM()!);
+    return {w:box.width,h:box.height,dx:box.x+box.width/2-desired.x,dy:box.y+box.height/2-desired.y};
+  });
+  async function checkSizeAndPlacement() {
+    const box=await measure();
+    expect(box.w).toBeCloseTo(44,3);expect(box.h).toBeCloseTo(44,3);
+    expect(box.dx).toBeCloseTo(0,3);expect(box.dy).toBeCloseTo(0,3);
+  }
+  await page.evaluate(async()=>{
+    const frame=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
+    const surface=document.querySelector<HTMLElement>('#drawing')!;
+    surface.style.display='none';await frame();await frame();
+    window.board.zoom('in');
+    surface.style.width='330.25px';surface.style.height='563.75px';surface.style.display='';
+    await frame();await frame();
+  });
+  await checkSizeAndPlacement();
+  await page.evaluate(()=>window.board.zoom('in'));
+  await checkSizeAndPlacement();
+  const before=await page.locator('#drawing svg').getAttribute('viewBox');
+  await page.evaluate(()=>{
+    const marker=document.querySelector<SVGGElement>('[data-marker-symbol]')!;
+    const observer=new MutationObserver(records=>{if(records.length)marker.dataset.rewritten='true';});
+    observer.observe(marker,{attributes:true,attributeFilter:['transform']});
+  });
+  await page.mouse.move(150,275);await page.mouse.down();await page.mouse.move(170,280,{steps:6});await page.mouse.up();
+  expect(await page.locator('#drawing svg').getAttribute('viewBox')).not.toBe(before);
+  await checkSizeAndPlacement();
+  expect(await page.locator('[data-marker-symbol]').getAttribute('data-rewritten')).toBeNull();
+  expect(await page.locator('[data-pin-id="sized-pin"]').getAttribute('transform')).toBe('translate(580 274.5)');
+  await page.close();
+});
