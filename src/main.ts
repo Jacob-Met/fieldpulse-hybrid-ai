@@ -1,4 +1,4 @@
-import { createFieldStore, createPinboard, exportRecords, sitePlans } from './field';
+import { createFieldStore, createPinboard, exportRecords, exportEvidenceBundle, sitePlans } from './field';
 import { getRouteStatus, structureDefect, escalateInspection } from './ai';
 import { createUI } from './ui';
 import type { AppState, DefectRecord, SiteId, UIActions } from './types';
@@ -47,9 +47,14 @@ const actions:UIActions={
     try{
       const input={...draft,note:draft.note.trim(),measurement:draft.measurement.trim().slice(0,200),siteId:state.siteId,position:{...state.position}};
       const inference=await structureDefect(input),record=await store.saveCapture(input,inference);
-      state.lastInference=inference;state.selectedId=record.id;state.captureOpen=false;state.routeLabel=inference.modelLabel;await refresh();
+      // The transaction already committed. Show its result even if a subsequent read fails.
+      ++refreshSequence;
+      allRecords=[record,...allRecords.filter(item=>item.id!==record.id)];
+      state.records=allRecords.filter(item=>item.siteId===state.siteId);
+      state.lastInference=inference;state.selectedId=record.id;state.captureOpen=false;state.routeLabel=inference.modelLabel;
       state.notice=`FP-${String(record.number).padStart(3,'0')} saved locally. ${inference.modelLabel} · ${Math.round(inference.latencyMs)} ms. Review the suggested severity.`;
       event(`FP-${String(record.number).padStart(3,'0')} captured · ${record.severity}`,'capture');changed();
+      try{await refresh();}catch{state.notice+=' Other register updates could not be refreshed. This observation is saved.';}
     }catch(e){state.notice=`Not saved. ${errorText(e)} Your draft remains open.`;}finally{state.busy=false;render();}
   },
   onSelect(id){const r=state.records.find(r=>r.id===id);if(!r||state.busy)return;state.selectedId=id;state.position={...r.position};state.notice=`FP-${String(r.number).padStart(3,'0')} · ${r.codeCategory}`;render();},
@@ -98,6 +103,16 @@ const actions:UIActions={
   },
   onZoom(direction){board.zoom(direction);},
   async onGetPhoto(id){return store?.getPhoto(id) ?? null;},
+  async onEvidenceBundle(){
+    if(!store||state.busy)return;
+    const records=[...state.records], drawing=plan(), report=state.report, localStore=store;
+    state.busy=true;state.notice='Packaging the ledger, report and original photo evidence…';render();
+    try{
+      await exportEvidenceBundle(records,drawing,report,id=>localStore.getPhoto(id));
+      state.notice=`Evidence ZIP exported: ${records.length} records and ${records.reduce((n,r)=>n+r.photoIds.length,0)} original photos.`;
+    }catch(e){state.notice=`Evidence export incomplete. ${errorText(e)}`;}
+    finally{state.busy=false;render();}
+  },
   onLayer(layer,visible){board.setLayer(layer,visible);}
 };
 const ui=createUI(root,actions);

@@ -27,7 +27,7 @@ The adapter verifies an App Check token before submitting observations. Fully ab
 
 Set `FIELDPULSE_LOCAL_DEBUG=true` for a loopback-only development build. The bundle embeds only the generation flag, never a supplied App Check debug credential. The adapter enables it only on `localhost`, `127.0.0.1` or `[::1]`. Register the locally generated debug token in the intended project's App Check console and keep the token out of Git. The legacy `FIREBASE_APPCHECK_DEBUG_TOKEN` example field is deliberately not serialized as a credential.
 
-A debug build is not production attestation. Native deployments require the platform App Check provider and real-device testing; a WebView's localhost hostname is insufficient.
+A debug build is not production attestation. Capacitor uses native Play Integrity or Apple App Attest/DeviceCheck through a Firebase CustomProvider; it does not use the WebView hostname as proof. See [native provisioning](mobile/APP_CHECK.md). Native requests require matching platform Firebase configuration and app registration, but no web reCAPTCHA site key. Real-device attestation still requires verification.
 
 ## Firestore
 

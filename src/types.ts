@@ -45,5 +45,6 @@ export interface UIActions {
   onEscalate(): Promise<void>; onExport(format: ExportFormat): void; onNewCapture(): void;
   onCloseCapture(): void; onMarkReviewed(id: string): Promise<void>; onZoom(direction: 'in' | 'out' | 'fit'): void;
   onGetPhoto?(id: string): Promise<Blob | null>;
+  onEvidenceBundle?(): Promise<void>;
   onLayer?(layer: 'equipment' | 'services' | 'grid', visible: boolean): void;
 }

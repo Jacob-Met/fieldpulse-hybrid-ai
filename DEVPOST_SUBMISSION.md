@@ -19,13 +19,13 @@ Built with Bun, strict TypeScript, native DOM/CSS, SVG, IndexedDB, service worke
 | 0:40–0:55 | Save, reload offline and reopen the photo: “Success waits for the observation and photo to commit to local storage.” |
 | 0:55–1:10 | Switch drawings, toggle layers, zoom and review a record: “One register supports these engineering layouts and human review.” |
 | 1:10–1:35 | Reconnect and prepare a report. Without configuration say “This is a local demo report; records remain queued.” Only after separate live proof show and describe actual Firebase acknowledgment. |
-| 1:35–1:50 | Show correlations and priorities: “Findings refer to submitted observations. Costs are planning ranges and the report does not certify compliance.” |
-| 1:50–2:00 | Export JSON/CSV/HTML and show the phone layout: “The field evidence stays useful from the dead zone to the review desk.” |
+| 1:35–1:50 | Show the cost schedule and select a source pin: “Findings refer to submitted observations. Costs are planning ranges and the report does not certify compliance.” |
+| 1:50–2:00 | Disconnect again and export an evidence ZIP: “The original photos, register, manifest and printable report remain portable from the dead zone to the review desk.” |
 
 ## Evidence and claim boundaries
 
-The `media/` screenshots and verification JSON document both requested viewports, actual offline capture/reload, original photo bytes/viewing, drawing layers, keyboard placement and exports. Browser integration tests exercise concurrent storage and revision-aware receipt guards. Model capability doubles and native JavaScript transport stubs are explicitly identified in tests.
+The `media/` screenshots and verification JSON document both requested viewports, actual offline capture/reload, original photo bytes/viewing, drawing layers, keyboard placement, cost totals and exports. Evidence ZIP tests check the directory, CRCs, manifest and original photo hashes while the browser is disconnected. Browser integration tests exercise concurrent storage and revision-aware receipt guards. Model capability doubles and native JavaScript transport stubs are explicitly identified in tests.
 
-Do not claim a named Nano generation, measured sub-300 ms native inference, live Firebase success, compiled native binaries or competition bonus eligibility from this preview. Android/iOS project wiring exists; hardware, SDK and production native App Check validation remain. Local rules latency is measured separately from model performance.
+Do not claim a named Nano generation, measured sub-300 ms native inference, live Firebase success, compiled native binaries or competition bonus eligibility without separate proof. Android/iOS projects include local model bridges and native App Check token transport; compilation, physical-device inference, registered project attestation and server enforcement are separate gates. Local rules latency is measured separately from model performance.
 
 No contest submission, public release, video upload or paid cloud deployment has been performed.
