@@ -140,3 +140,13 @@ dialog.photo-view{width:min(88vw,840px);max-width:100%;max-height:90dvh;margin:a
   .cost-schedule .cost-number{text-align:left}.cost-schedule tfoot tr{padding-inline:8px}
   .export-controls{gap:5px}.export-controls>span{width:100%;margin:0 0 2px}
 }
+
+#pin-chooser{scroll-margin-top:86px}
+#pin-chooser h2{margin-top:0}
+.pin-choices{display:grid;gap:6px;list-style:none;padding:0;margin:14px 0 0}
+.pin-choice{display:block;min-height:44px;width:100%;padding:10px 12px;border:1px solid var(--edge);background:#20292b;text-align:left}
+.pin-choice:hover{border-color:#ad884e}
+.pin-choice .record-top{justify-content:flex-start;gap:10px}
+.pin-choice strong{display:block;margin-top:5px;line-height:1.35;overflow-wrap:anywhere}
+.return-drawing{min-height:44px;margin-top:14px}
+@media(max-width:650px){#pin-chooser{scroll-margin-top:72px}}

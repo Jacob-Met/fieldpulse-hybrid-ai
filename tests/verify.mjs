@@ -47,16 +47,51 @@ async function snapshot(page, name) {
 async function ready(page) {
   await page.waitForFunction(() => !!document.querySelector('#blueprint svg') && document.querySelector('[data-testid="new-defect"]')?.disabled === false);
 }
-async function place(page, x, y) {
+async function drawingPoint(page, x, y) {
   const svg = page.locator('#blueprint > svg');
   await svg.scrollIntoViewIfNeeded();
-  const at = await svg.evaluate((node, [x,y]) => {
+  return await svg.evaluate((node, [x,y]) => {
     const v = node.viewBox.baseVal;
     const p = new DOMPoint(v.x + v.width*x, v.y + v.height*y).matrixTransform(node.getScreenCTM());
     return {x:p.x,y:p.y};
   },[x,y]);
+}
+async function place(page, x, y) {
+  const at = await drawingPoint(page,x,y);
   await page.mouse.click(at.x, at.y);
   await page.locator('#capture-dialog[open]').waitFor();
+}
+async function inspectCoincidentPins(page,mode,pair) {
+  const [first,second]=pair;
+  assert.deepEqual(first.position,second.position,'Fixture records occupy precisely the same drawing point');
+  const chooser=page.getByRole('region',{name:'Observations near this point'});
+  for(const record of pair) {
+    const at=await drawingPoint(page,record.position.x,record.position.y);
+    if(mode==='mobile') await page.touchscreen.tap(at.x,at.y);
+    else await page.mouse.click(at.x,at.y);
+    await chooser.waitFor();
+    assert.ok(await chooser.evaluate(node=>node===document.activeElement));
+    const options=chooser.locator('[data-source-id]');
+    assert.deepEqual(await options.evaluateAll(nodes=>nodes.map(node=>node.dataset.sourceId)),pair.map(rec=>rec.id));
+    const option=chooser.locator('[data-source-id="'+record.id+'"]');
+    assert.ok((await option.textContent()).includes(record.title));
+    assert.ok((await option.textContent()).includes(record.severity));
+    const box=await option.boundingBox();
+    assert.ok(box && box.width>=44 && box.height>=44);
+    if(record===first) await snapshot(page,mode+'-pin-chooser');
+    await option.click();
+    await chooser.waitFor({state:'hidden'});
+    assert.equal(await page.locator('#selected-detail h3').innerText(),record.title);
+    assert.equal(await page.locator('[data-defect-id="'+record.id+'"]').getAttribute('aria-pressed'),'true');
+    await page.getByRole('button',{name:'Return to drawing'}).click();
+    assert.ok(await page.locator('#drawing').evaluate(node=>node===document.activeElement));
+  }
+  const keyboardPin=page.locator('#blueprint [data-pin-id="'+first.id+'"]');
+  await keyboardPin.focus();await keyboardPin.press('Enter');
+  assert.equal(await chooser.count(),0);
+  assert.equal(await page.locator('#selected-detail h3').innerText(),first.title);
+  for(const record of pair) assert.deepEqual((await stored(page,record.rawNote)).record.position,record.position);
+  return {choices:pair.length,hitInput:mode==='mobile'?'touch':'mouse',positionsPreserved:true,keyboardDirect:true};
 }
 async function stored(page, rawNote) {
   return await page.evaluate(async key => {
@@ -390,9 +425,10 @@ async function runWorkflow(browser, url, mode, viewport) {
   assert.equal((await stored(page,secondNote)).record.revision,initialSnapshot[second.record.id]+1);
   await page.locator('#report').evaluate(el=>el.scrollIntoView({block:'start'}));
   await snapshot(page,mode+'-report-stale');
+  const coincidentPins=await inspectCoincidentPins(page,mode,[second.record,third.record]);
   const contextFixture={source:'Test-only IndexedDB fixture',historicalSyncState:'SYNCED_FIRESTORE',preservedRows:priorSync.length,reportSource:'local-demo',liveCloudVerified:false};
   const reportCommitFixture={route:savedDemo.report.source,postCommitReadFailures:savedDemo.readFailures,queuePreserved:pendingAfter.length,savedWarning:true,falseFailureActivity:false};
-  evidence.workflows[mode]={evidenceBundle,freshExports,contextFixture,reportCommitFixture,viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:3,reportSnapshot:{offlineReload:true,added:1,changed:1,removed:0,sourcePins:sources.size},photoViewer:true,keyboardCapture:true,drawingLayers:3,postCommitRefreshFailurePreservesCapture:true,failedCommitDraftRetained:true,stableCaptureRetry:true,orphanPhotosAfterAbort:0,verifiedLocalCaptureApiCostUSD:0};
+  evidence.workflows[mode]={evidenceBundle,freshExports,contextFixture,reportCommitFixture,coincidentPins,viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:3,reportSnapshot:{offlineReload:true,added:1,changed:1,removed:0,sourcePins:sources.size},photoViewer:true,keyboardCapture:true,drawingLayers:3,postCommitRefreshFailurePreservesCapture:true,failedCommitDraftRetained:true,stableCaptureRetry:true,orphanPhotosAfterAbort:0,verifiedLocalCaptureApiCostUSD:0};
   if(!evidence.renderer) evidence.renderer=await page.evaluate(()=>{
     const gl=document.createElement('canvas').getContext('webgl2');
     if(!gl) return 'WebGL2 unavailable';
