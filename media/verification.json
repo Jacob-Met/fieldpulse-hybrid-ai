@@ -1,0 +1,97 @@
+{
+  "source": {
+    "commit": "4d398ddb17354f5cff9ff12a358a4f8649d0fb36",
+    "tree": "04eb079504be3fe30a93cc21af3cb8525c78ece9",
+    "trackedChanges": "",
+    "publishedCommit": "be1cb0a33dcc8b40e3f5cf96e591abf5fb629d64"
+  },
+  "testedAt": "2026-11-24T21:18:10.782Z",
+  "browser": "158.0.8127.0",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frames": {
+    "desktop": {
+      "samples": 32,
+      "interaction": "synchronous zoom handler and layout, per animation frame",
+      "medianMs": 0.900000000372529,
+      "p95Ms": 2.300000000745058,
+      "webglDrawCalls": 0,
+      "gpuMs": null,
+      "gpuNote": "SVG rendering has no application GPU timer queries."
+    },
+    "mobile": {
+      "samples": 32,
+      "interaction": "synchronous zoom handler and layout, per animation frame",
+      "medianMs": 0.8000000007450581,
+      "p95Ms": 1.3999999985098839,
+      "webglDrawCalls": 0,
+      "gpuMs": null,
+      "gpuNote": "SVG rendering has no application GPU timer queries."
+    }
+  },
+  "workflows": {
+    "desktop": {
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "source": "rules",
+      "modelLabel": "Local rules",
+      "latencyMs": 8.9,
+      "position": {
+        "x": 0.36400001812925425,
+        "y": 0.42800002900680684
+      },
+      "photoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890",
+      "reportSource": "local-demo",
+      "syncState": "QUEUED_CLOUD",
+      "verifiedExports": [
+        "json",
+        "csv",
+        "html"
+      ],
+      "testObservations": 2,
+      "photoViewer": true,
+      "keyboardCapture": true,
+      "drawingLayers": 3
+    },
+    "mobile": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "source": "rules",
+      "modelLabel": "Local rules",
+      "latencyMs": 8.5,
+      "position": {
+        "x": 0.364000006036444,
+        "y": 0.42800001152312067
+      },
+      "photoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890",
+      "reportSource": "local-demo",
+      "syncState": "QUEUED_CLOUD",
+      "verifiedExports": [
+        "json",
+        "csv",
+        "html"
+      ],
+      "testObservations": 2,
+      "photoViewer": true,
+      "keyboardCapture": true,
+      "drawingLayers": 3
+    }
+  },
+  "screenshots": [
+    "desktop-mechanical.png",
+    "desktop-solar.png",
+    "desktop-parking.png",
+    "desktop-capture.png",
+    "desktop-report.png",
+    "mobile-mechanical.png",
+    "mobile-solar.png",
+    "mobile-parking.png",
+    "mobile-capture.png",
+    "mobile-report.png"
+  ],
+  "errors": [],
+  "release": "1.0.0"
+}
