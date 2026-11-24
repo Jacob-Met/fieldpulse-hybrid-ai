@@ -1,6 +1,9 @@
 import type { DefectRecord, Position, SitePlan } from '../types';
 
+import type { DrawingLayer } from './plans';
+
 export interface Pinboard {
+  setLayer(layer: DrawingLayer, visible: boolean): void;
   render(plan: SitePlan, records: DefectRecord[], selectedId: string | null, position: Position | null): void;
   zoom(direction: 'in' | 'out' | 'fit'): void;
   destroy(): void;
@@ -20,6 +23,15 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
   let plan: SitePlan | undefined;
   let scale = 1, cx = 0, cy = 0;
   let draft: Position | null = null;
+  const visibility: Record<DrawingLayer, boolean> = { equipment: true, services: true, grid: true };
+  function applyLayers() {
+    if (!svg) return;
+    for (const [layer,visible] of Object.entries(visibility)) {
+      for (const part of svg.querySelectorAll<SVGGraphicsElement>('[data-drawing-layer="'+layer+'"]')) {
+        part.style.display = visible ? '' : 'none';
+      }
+    }
+  }
   const pointers = new Map<number, Position>();
   let tracking: { start: Position; marker: string | null; moved: boolean } | null = null;
   const lifetime = new AbortController();
@@ -155,6 +167,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
         svg.style.cssText='display:block;width:100%;height:100%;background:#1a2629;user-select:none;cursor:crosshair';
         overlay=element('g',{'data-pin-layer':''});
         svg.append(overlay);
+        applyLayers();
         container.replaceChildren(svg);
         fit();
       }
@@ -166,6 +179,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
       updateView();
       if (focused) overlay?.querySelector<SVGGElement>('[data-pin-id="'+CSS.escape(focused)+'"]')?.focus({preventScroll:true});
     },
+    setLayer(layer,visible) { visibility[layer]=visible; applyLayers(); },
     zoom(direction) { if (direction==='fit') fit(); else zoomAt(direction==='in'?1.4:1/1.4); },
     destroy() { lifetime.abort(); resize.disconnect(); container.replaceChildren(); container.style.touchAction=originalTouchAction; }
   };

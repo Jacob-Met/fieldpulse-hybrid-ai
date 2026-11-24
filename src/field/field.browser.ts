@@ -31,8 +31,11 @@ beforeAll(async () => {
       return new Response('<div id="drawing" style="width:650px;height:390px"></div><script type="module">import * as field from "/field.js";window.field=field;</script>',{headers:{'content-type':'text/html'}});
     },
   });
-  browser = await chromium.launch({ executablePath:Bun.which('chromium') ?? undefined,
-    args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required'] });
+  const modulePath=process.env.FIELDPULSE_CHROMIUM_MODULE;
+  const runtime=modulePath ? (await import(modulePath)).default : undefined;
+  const executablePath=runtime ? await runtime.executablePath() : Bun.which('chromium') ?? undefined;
+  const args=[...(runtime?.args ?? []),'--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required'];
+  browser=await chromium.launch({executablePath,args});
 });
 afterAll(async () => { await browser?.close(); await server?.stop(true); });
 
@@ -138,5 +141,66 @@ test('drawings parse, pin positions round-trip through zoom and drag, and marker
   expect(pin.x).toBeCloseTo(.5,2);expect(pin.y).toBeCloseTo(300/610,2);
   await page.evaluate(()=>{window.board.zoom('fit');window.board.destroy();});
   expect(await page.locator('#drawing svg').count()).toBe(0);
+  await page.close();
+});
+
+test('two independent database connections serialize the record counter and preserve each attachment',async () => {
+  const page=await freshPage();
+  const result=await page.evaluate(async () => {
+    const stores=await Promise.all([window.field.createFieldStore(),window.field.createFieldStore()]);
+    const first=(await stores[0]!.getRecords())[0]!;
+    const inference:InferenceResult={data:first,source:'rules',modelLabel:'Test fixture',latencyMs:0};
+    const captures=await Promise.all(Array.from({length:24},(_,i)=> {
+      const text='Simultaneous capture '+i;
+      return stores[i%2]!.saveCapture({siteId:'parking',position:{x:.5,y:.5},measurement:'',note:text,
+        photos:[new File([text],'attachment.jpg',{type:'image/jpeg'})]},inference);
+    }));
+    const attachments=await Promise.all(captures.map(async record=>
+      (await (await stores[1]!.getPhoto(record.photoIds[0]!))?.text()) === record.rawNote));
+    const snapshots=await Promise.all(stores.map(store=>store.getRecords()));
+    stores.forEach(store=>store.close());
+    return {uniqueIds:new Set(captures.map(r=>r.id)).size,uniqueNumbers:new Set(captures.map(r=>r.number)).size,
+      min:Math.min(...captures.map(r=>r.number)),max:Math.max(...captures.map(r=>r.number)),
+      sameLedger:JSON.stringify(snapshots[0])===JSON.stringify(snapshots[1]),attachments:attachments.every(Boolean),total:snapshots[0]!.length};
+  });
+  expect(result).toEqual({uniqueIds:24,uniqueNumbers:24,min:8,max:31,sameLedger:true,attachments:true,total:31});
+  await page.close();
+});
+
+test('independent drawing layers preserve reference scale, pins and visibility on site changes',async () => {
+  const page=await freshPage();
+  const outcomes=await page.evaluate(async () => {
+    const store=await window.field.createFieldStore();
+    const records=await store.getRecords();store.close();
+    const surface=document.querySelector<HTMLElement>('#drawing')!;
+    const board=window.field.createPinboard(surface,{onPin(){},onSelect(){}});
+    const results:boolean[]=[];
+    for (const plan of window.field.sitePlans) {
+      board.render(plan,records,null,null);
+      const bar=surface.querySelector<SVGGraphicsElement>('[data-scale-length]')!;
+      // Validate the scale against the displayed dimension, independent of plan metadata.
+      const mm=Number(surface.querySelector('.dimtxt')!.textContent!.replace(/\s/g,''));
+      const segments=Array.from(bar.querySelectorAll('rect'));
+      const measured=segments.reduce((sum,rect)=>sum+rect.width.baseVal.value,0);
+      results.push(Math.abs(measured*mm/389-Number(bar.dataset.scaleMeters)*1000)<.01);
+      const layerNodes=(which:string)=>Array.from(surface.querySelectorAll<SVGGraphicsElement>('[data-drawing-layer="'+which+'"]'));
+      for (const which of ['equipment','services','grid'] as const) {
+        const nodes=layerNodes(which);
+        board.setLayer(which,false);
+        results.push(nodes.length>0 && nodes.every(node=>getComputedStyle(node).display==='none'));
+        results.push(getComputedStyle(bar).display!=='none' && surface.querySelectorAll('[data-pin-id]').length>=2);
+        board.setLayer(which,true);
+        results.push(nodes.every(node=>getComputedStyle(node).display!=='none'));
+      }
+      board.setLayer('grid',false);
+      board.render(window.field.sitePlans.find(p=>p.id!==plan.id)!,records,null,null);
+      results.push(layerNodes('grid').every(node=>getComputedStyle(node).display==='none'));
+      board.setLayer('grid',true);
+    }
+    board.destroy();
+    return results;
+  });
+  expect(outcomes.length).toBe(33);
+  expect(outcomes.every(Boolean)).toBe(true);
   await page.close();
 });
