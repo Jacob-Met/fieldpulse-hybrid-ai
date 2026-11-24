@@ -198,6 +198,30 @@ async function captureInOtherTab(page, note) {
     return storedPeer.record;
   } finally {await peer.close();}
 }
+async function failRefreshAfterDemoReportCommit(page) {
+  await page.evaluate(()=>{
+    const put=IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put=function(report,...args) {
+      const request=Reflect.apply(put,this,[report,...args]);
+      if(this.name==='reports' && report?.source==='local-demo') {
+        IDBObjectStore.prototype.put=put;
+        this.transaction.addEventListener('complete',()=>{
+          window.__fpSavedDemoReport={report:structuredClone(report),readFailures:0};
+          const read=IDBIndex.prototype.getAll;
+          IDBIndex.prototype.getAll=function(...args) {
+            if(this.name==='number' && this.objectStore.name==='records') {
+              IDBIndex.prototype.getAll=read;
+              window.__fpSavedDemoReport.readFailures++;
+              throw new DOMException('Test display read failed after demo report commit.','UnknownError');
+            }
+            return Reflect.apply(read,this,args);
+          };
+        },{capture:true,once:true});
+      }
+      return request;
+    };
+  });
+}
 async function runWorkflow(browser, url, mode, viewport) {
   const context = await browser.newContext({viewport,deviceScaleFactor:1,serviceWorkers:'allow',acceptDownloads:true,isMobile:mode==='mobile',hasTouch:mode==='mobile'});
   context.on('console', m => { if(m.type()==='error') issues.push(mode + ' console: ' + m.text()); });
@@ -285,9 +309,19 @@ async function runWorkflow(browser, url, mode, viewport) {
   await context.setOffline(false);
   await page.waitForFunction(()=>navigator.onLine);
   await toggle.click();
+  await failRefreshAfterDemoReportCommit(page);
   await page.getByTestId('escalate').click();
   await page.locator('.report-source').filter({hasText:'Local demo report'}).waitFor();
   await page.locator('[data-freshness="current"]').filter({hasText:'Matches current register'}).waitFor();
+  const savedDemo=await page.evaluate(()=>window.__fpSavedDemoReport);
+  assert.equal(savedDemo.readFailures,1);
+  assert.equal(await page.locator('#report-body h3').innerText(),savedDemo.report.title);
+  const warning=await page.locator('#notice').innerText();
+  assert.match(warning,/displayed register could not be refreshed\. The report is saved\./i);
+  assert.doesNotMatch(warning,/Report pending/i);
+  const activity=await page.locator('#activity').innerText();
+  assert.match(activity,/Local report covers 5 observations · 2 pending records remain queued/);
+  assert.doesNotMatch(activity,/Escalation deferred|Report pending|Report failed/i);
   const queued=await stored(page,rawNote);
   assert.equal(queued.record.syncState,'QUEUED_CLOUD');assert.equal((await stored(page,secondNote)).record.syncState,'QUEUED_CLOUD');
   assert.ok((await page.locator('#report-body').innerText()).includes('Remediation'));
@@ -297,6 +331,11 @@ async function runWorkflow(browser, url, mode, viewport) {
   await schedule.evaluate(node=>window.scrollBy(0,node.getBoundingClientRect().top-72));
   await snapshot(page,mode+'-cost-schedule');
   const json=JSON.parse(await downloadText(page,'json'));
+  assert.deepEqual(json.report,savedDemo.report,'The durable export retains the committed demo report');
+  const pendingIds=new Set([first.record.id,second.record.id]);
+  const pendingAfter=json.records.filter(record=>record.syncState==='QUEUED_CLOUD');
+  assert.deepEqual(new Set(pendingAfter.map(record=>record.id)),pendingIds);
+  assert.ok(pendingAfter.every(record=>record.attempts===0 && !record.lastError),'Display failure preserves retry metadata');
   assert.equal(await schedule.locator('tbody tr').count(),json.report.remediations.length);
   const usd=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
   for (const [i,field] of ['costLow','costHigh'].entries()) {
@@ -347,7 +386,8 @@ async function runWorkflow(browser, url, mode, viewport) {
   await page.locator('#report').evaluate(el=>el.scrollIntoView({block:'start'}));
   await snapshot(page,mode+'-report-stale');
   const contextFixture={source:'Test-only IndexedDB fixture',historicalSyncState:'SYNCED_FIRESTORE',preservedRows:priorSync.length,reportSource:'local-demo',liveCloudVerified:false};
-  evidence.workflows[mode]={evidenceBundle,freshExports,contextFixture,viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:3,reportSnapshot:{offlineReload:true,added:1,changed:1,removed:0,sourcePins:sources.size},photoViewer:true,keyboardCapture:true,drawingLayers:3,postCommitRefreshFailurePreservesCapture:true,failedCommitDraftRetained:true,stableCaptureRetry:true,orphanPhotosAfterAbort:0,verifiedLocalCaptureApiCostUSD:0};
+  const reportCommitFixture={route:savedDemo.report.source,postCommitReadFailures:savedDemo.readFailures,queuePreserved:pendingAfter.length,savedWarning:true,falseFailureActivity:false};
+  evidence.workflows[mode]={evidenceBundle,freshExports,contextFixture,reportCommitFixture,viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:3,reportSnapshot:{offlineReload:true,added:1,changed:1,removed:0,sourcePins:sources.size},photoViewer:true,keyboardCapture:true,drawingLayers:3,postCommitRefreshFailurePreservesCapture:true,failedCommitDraftRetained:true,stableCaptureRetry:true,orphanPhotosAfterAbort:0,verifiedLocalCaptureApiCostUSD:0};
   if(!evidence.renderer) evidence.renderer=await page.evaluate(()=>{
     const gl=document.createElement('canvas').getContext('webgl2');
     if(!gl) return 'WebGL2 unavailable';
