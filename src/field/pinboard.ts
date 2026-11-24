@@ -9,7 +9,13 @@ export interface Pinboard {
   zoom(direction: 'in' | 'out' | 'fit'): void;
   destroy(): void;
 }
-type Handlers = { onPin(position: Position): void; onSelect(id: string): void };
+type Handlers = {
+  onPin(position: Position): void;
+  onSelect(id: string): void;
+  onSelectGroup?(ids: string[]): void;
+};
+// Both the painted SVG target and hit testing use this radius in CSS pixels.
+const hitRadius=22;
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 const ns = 'http://www.w3.org/2000/svg';
 function element<K extends keyof SVGElementTagNameMap>(name: K, attrs: Record<string, string | number>) {
@@ -22,6 +28,7 @@ function element<K extends keyof SVGElementTagNameMap>(name: K, attrs: Record<st
 export function createPinboard(container: HTMLElement, handlers: Handlers): Pinboard {
   let svg: SVGSVGElement | null = null, overlay: SVGGElement | null = null;
   let plan: SitePlan | undefined;
+  let visibleRecords: DefectRecord[]=[];
   let scale = 1, cx = 0, cy = 0;
   let draft: Position | null = null;
   let keyboardCursor: Position | null = null;
@@ -79,7 +86,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
       wrap.style.cursor = 'pointer';
       const title = element('title',{});
       title.textContent = wrap.getAttribute('aria-label');
-      mark.append(title, element('circle',{r:21,fill:'transparent'}));
+      mark.append(title, element('circle',{r:hitRadius,fill:'transparent'}));
       if (selected) mark.append(element('circle',{r:18,fill:'none',stroke:'#f6f2dc','stroke-width':1.25,'stroke-dasharray':'5 3'}));
       mark.append(element('circle',{r:12.5,fill:'#172225',stroke:pinColors[record.severity],'stroke-width':2.6}));
       const number = element('text',{y:4.2,'text-anchor':'middle',fill:pinColors[record.severity],'font-weight':'bold','font-size':record.number>=100?9:12});
@@ -135,13 +142,33 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
     if (oldPinch && nextPinch && oldPinch.span>0) zoomAt(nextPinch.span/oldPinch.span,from);
     else updateView();
   },options);
+  function selectAt(point:Position, target:string|null):boolean {
+    const matrix=svg?.getScreenCTM();
+    if (handlers.onSelectGroup && matrix && plan) {
+      const {width,height}=plan;
+      const hits=visibleRecords.filter(({position})=>{
+        const center=new DOMPoint(position.x*width,position.y*height).matrixTransform(matrix);
+        return distance(point,center)<=hitRadius;
+      });
+      if (hits.length>1) {
+        hits.sort((a,b)=>a.number-b.number || a.id.localeCompare(b.id));
+        handlers.onSelectGroup(hits.map(r=>r.id));
+        return true;
+      }
+      if (hits.length===1) target=hits[0]!.id;
+    }
+    if (!target) return false;
+    handlers.onSelect(target);
+    return true;
+  }
   function finish(e: PointerEvent, cancelled: boolean) {
     if (!pointers.delete(e.pointerId)) return;
     const gesture=tracking;
     if (!pointers.size) tracking=null;
     if (cancelled || !gesture || gesture.moved || distance(xy(e),gesture.start)>5) return;
-    if (gesture.marker) handlers.onSelect(gesture.marker);
-    else { const world=toSheet(xy(e)); if (world) place(world); }
+    if (selectAt(gesture.start,gesture.marker)) return;
+    const world=toSheet(xy(e));
+    if (world) place(world);
   }
   container.addEventListener('pointerup',e=>finish(e,false),options);
   container.addEventListener('pointercancel',e=>finish(e,true),options);
@@ -190,7 +217,8 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
       draft=position;
       const focused=document.activeElement?.getAttribute('data-pin-id');
       overlay?.replaceChildren();
-      for (const r of records) if (r.siteId===next.id) addMarker(r.position,r,r.id===selectedId);
+      visibleRecords=records.filter(r=>r.siteId===next.id);
+      for (const r of visibleRecords) addMarker(r.position,r,r.id===selectedId);
       const cursor=keyboardCursor ?? position;
       if (cursor) addMarker(cursor);
       updateView();
