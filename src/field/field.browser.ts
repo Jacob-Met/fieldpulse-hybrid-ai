@@ -128,7 +128,12 @@ test('drawings parse, pin positions round-trip through zoom and drag, and marker
   expect(count).toBe(3);
   await page.locator('[data-pin-id="sample-mechanical-3"]').click();
   expect(await page.evaluate(()=>window.pinSelection)).toBe('sample-mechanical-3');
-  await page.evaluate(()=>window.board.zoom('in'));
+  await page.locator('#drawing svg').focus();
+  await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowDown');
+  expect(await page.evaluate(()=>window.pinPosition)).toBeUndefined();
+  await page.keyboard.press('Enter');
+  expect(await page.evaluate(()=>window.pinPosition)).toEqual({x:.51,y:.51});
+  await page.evaluate(()=>{delete window.pinPosition;window.board.zoom('in');});
   await page.mouse.move(350,220);await page.mouse.down();await page.mouse.move(320,230,{steps:5});await page.mouse.up();
   expect(await page.evaluate(()=>window.pinPosition)).toBeUndefined();
   const point=await page.evaluate(()=>{

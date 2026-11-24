@@ -23,6 +23,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
   let plan: SitePlan | undefined;
   let scale = 1, cx = 0, cy = 0;
   let draft: Position | null = null;
+  let keyboardCursor: Position | null = null;
   const visibility: Record<DrawingLayer, boolean> = { equipment: true, services: true, grid: true };
   function applyLayers() {
     if (!svg) return;
@@ -86,10 +87,18 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
       if (record.reviewed) mark.append(element('path',{d:'M6 9l3 3 6-7',stroke:'#b8e0ad','stroke-width':2.5,fill:'none'}));
     } else {
       wrap.style.pointerEvents='none';
+      wrap.setAttribute('data-placement-cursor','');
       mark.append(element('circle',{r:9,fill:'#263232',stroke:'#f8f3de','stroke-width':1.5}),
         element('path',{d:'M-16 0h10m12 0h10M0-16v10m0 12v10',stroke:'#f8f3de','stroke-width':1.7}));
     }
     overlay.append(wrap);
+  }
+  function clearKeyboardCursor() {
+    if (!keyboardCursor) return;
+    keyboardCursor=null;
+    overlay?.querySelector('[data-placement-cursor]')?.remove();
+    if (draft) addMarker(draft);
+    updateView();
   }
   function isInside(p: Position) { return plan && p.x>=0 && p.y>=0 && p.x<=plan.width && p.y<=plan.height; }
   function place(world: Position) { if (plan && isInside(world)) handlers.onPin({x:world.x/plan.width,y:world.y/plan.height}); }
@@ -101,6 +110,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
   }
   container.addEventListener('pointerdown',e=>{
     if (!svg || e.button!==0 || pointers.size>=2) return;
+    clearKeyboardCursor();
     const pos=xy(e);
     const marker = e.target instanceof Element ? e.target.closest('[data-pin-id]') : null;
     if (pointers.size===0) tracking={start:pos,marker:marker?.getAttribute('data-pin-id') ?? null,moved:false};
@@ -145,13 +155,17 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
     if (!plan || !(e.target instanceof Element)) return;
     const id=e.target.closest('[data-pin-id]')?.getAttribute('data-pin-id');
     if (id && (e.key==='Enter' || e.key===' ')) { e.preventDefault(); handlers.onSelect(id); return; }
-    const p=draft ?? {x:cx/plan.width,y:cy/plan.height};
+    if (e.key==='Escape') { clearKeyboardCursor(); return; }
+    const p=keyboardCursor ?? draft ?? {x:cx/plan.width,y:cy/plan.height};
     const step=(e.shiftKey ? .05 : .01) / scale;
-    if (e.key==='Enter' || e.key===' ') { e.preventDefault(); handlers.onPin(p); return; }
+    if (e.key==='Enter' || e.key===' ') { e.preventDefault(); keyboardCursor=null; handlers.onPin(p); return; }
     if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) return;
     e.preventDefault();
-    handlers.onPin({x:clamp(p.x+(e.key==='ArrowLeft'?-step:e.key==='ArrowRight'?step:0),0,1),
-      y:clamp(p.y+(e.key==='ArrowUp'?-step:e.key==='ArrowDown'?step:0),0,1)});
+    keyboardCursor={x:clamp(p.x+(e.key==='ArrowLeft'?-step:e.key==='ArrowRight'?step:0),0,1),
+      y:clamp(p.y+(e.key==='ArrowUp'?-step:e.key==='ArrowDown'?step:0),0,1)};
+    overlay?.querySelector('[data-placement-cursor]')?.remove();
+    addMarker(keyboardCursor);
+    updateView();
   },options);
   const resize=new ResizeObserver(updateView);
   resize.observe(container);
@@ -159,6 +173,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
     render(next,records,selectedId,position) {
       if (plan?.id!==next.id) {
         plan=next;
+        keyboardCursor=null;
         const parsed=new DOMParser().parseFromString(next.svg,'image/svg+xml');
         svg=document.importNode(parsed.documentElement,true) as unknown as SVGSVGElement;
         svg.setAttribute('role','group');
@@ -175,7 +190,8 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
       const focused=document.activeElement?.getAttribute('data-pin-id');
       overlay?.replaceChildren();
       for (const r of records) if (r.siteId===next.id) addMarker(r.position,r,r.id===selectedId);
-      if (position) addMarker(position);
+      const cursor=keyboardCursor ?? position;
+      if (cursor) addMarker(cursor);
       updateView();
       if (focused) overlay?.querySelector<SVGGElement>('[data-pin-id="'+CSS.escape(focused)+'"]')?.focus({preventScroll:true});
     },
