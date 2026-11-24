@@ -11,6 +11,7 @@ interface BrowserSession {
   destroy(): void;
 }
 
+// Chrome Prompt API: https://developer.chrome.com/docs/ai/prompt-api
 interface BrowserModel {
   availability(options: object): Promise<string>;
   create(options: object): Promise<BrowserSession>;
@@ -37,14 +38,23 @@ const schema = {
 };
 const textCapabilities = { expectedInputs: [{ type: 'text', languages: ['en'] }], expectedOutputs: [{ type: 'text', languages: ['en'] }] };
 
+const inferenceBudgetMs = 200;
+let nativeGenerationPending = false;
+
 async function deviceOutput(input: CaptureInput, signal: AbortSignal) {
   if (typeof window === 'undefined') return;
   const evidence = JSON.stringify(fieldEvidence(input));
   const bridge = window.FieldPulseNative;
-  if (bridge && await bridge.availability() === 'available') {
+  if (bridge && !nativeGenerationPending && await bridge.availability() === 'available' && !nativeGenerationPending) {
     signal.throwIfAborted();
-    const text = await bridge.generate(instructions + '\nObserved data:\n' + evidence);
-    return { text, source: 'native-model', modelLabel: 'Native on-device model' } as const;
+    // A native call may outlive this capture. Hold its single slot until the bridge settles.
+    nativeGenerationPending = true;
+    try {
+      const text = await bridge.generate(instructions + '\nObserved data:\n' + evidence);
+      return { text, source: 'native-model', modelLabel: 'Native on-device model' } as const;
+    } finally {
+      nativeGenerationPending = false;
+    }
   }
   const model = window.LanguageModel;
   // Calling create() for "downloadable" or "downloading" would violate offline capture.
@@ -69,10 +79,10 @@ export async function structureDefect(input: CaptureInput): Promise<InferenceRes
   let result: Omit<InferenceResult, 'latencyMs'> = fallback;
   try {
     const timeout = new Promise<undefined>(resolve => {
-      timer = setTimeout(() => { controller.abort(); resolve(undefined); }, 3200);
+      timer = setTimeout(() => { controller.abort(); resolve(undefined); }, Math.max(0, inferenceBudgetMs - (performance.now() - started)));
     });
     const output = await Promise.race([deviceOutput(input, controller.signal), timeout]);
-    if (output) {
+    if (output && performance.now() - started <= inferenceBudgetMs) {
       result = { data: parseTriage(output.text, baseline), source: output.source, modelLabel: output.modelLabel };
     }
   } catch {

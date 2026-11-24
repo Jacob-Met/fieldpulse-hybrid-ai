@@ -1,11 +1,12 @@
-import { hasFirebaseConfig } from '../config';
+import { cloudSetup } from '../firebase/setup';
 import type { DefectRecord, EscalationResult, SitePlan } from '../types';
 import { demoReport, maxCloudBatch } from './report';
 
 export { structureDefect } from './device';
 
 export function getRouteStatus(): { cloudReady: boolean; label: string } {
-  return { cloudReady: hasFirebaseConfig, label: hasFirebaseConfig ? 'Firebase configured' : 'Local hybrid demo' };
+  const setup = cloudSetup();
+  return { cloudReady: setup.kind === 'ready', label: setup.label };
 }
 
 export async function escalateInspection(records: DefectRecord[], plan: SitePlan): Promise<EscalationResult> {
@@ -17,7 +18,9 @@ export async function escalateInspection(records: DefectRecord[], plan: SitePlan
     }
     ids.add(record.id);
   }
-  if (!hasFirebaseConfig) {
+  const setup = cloudSetup();
+  if (setup.kind === 'incomplete') throw new Error(setup.label + ' Defects remain queued.');
+  if (setup.kind === 'demo') {
     return { report: demoReport(records, plan), message: 'Local demo report ready. Defects remain queued for Firebase.' };
   }
   if (records.length > maxCloudBatch) throw new Error('Select up to ' + maxCloudBatch + ' defects per cloud report.');
