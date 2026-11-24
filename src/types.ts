@@ -28,6 +28,7 @@ export interface InspectionReport {
   id: string; siteId: SiteId; createdAt: string; source: 'local-demo' | 'firebase-cloud';
   title: string; summary: string; correlations: Correlation[]; remediations: Remediation[];
   limitations: string[]; modelLabel: string;
+  evidenceRevisions?: Record<string, number>;
 }
 export interface CloudReceipt { userId: string; reportId: string; acknowledgedAt: string; defectIds: string[]; revisions: Record<string, number> }
 export interface EscalationResult { report: InspectionReport; receipt?: CloudReceipt; message: string }
