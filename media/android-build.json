@@ -1,31 +1,31 @@
 {
   "format": 1,
   "product": "FieldPulse",
-  "release": "1.22.0",
+  "release": "1.23.0",
   "buildVariant": "debug",
   "source": {
-    "commit": "11491563380024a1530604c4a5db58da1c0fb555",
-    "tree": "bc94fabd7255ff97d83d634cdfe9e1f0d6f5556e",
+    "commit": "9b2038b44f0dac56616a11d1feba3850c24d19ad",
+    "tree": "cdea63cc5b4635ed3644fe49b23b6a1e9a8490e7",
     "gitInputsMatchedAtVerification": true,
     "workspaceNote": "Generated screenshots and web verification evidence in media/ changed after this commit. Source, public assets, scripts, mobile installer, native projects, package manifest, lockfile and TypeScript config match the commit.",
-    "publishedCommit": "8b774c159c96290393a9de408aa7a6471f49042d"
+    "publishedCommit": "07a287c8a2040c914fcc273c4356fe4dcc5bbfb6"
   },
   "built": {
-    "startedUTC": "2026-11-25T06:17:03Z",
-    "completedUTC": "2026-11-25T06:17:42Z",
+    "startedUTC": "2026-11-25T06:28:34Z",
+    "completedUTC": "2026-11-25T06:29:29Z",
     "task": ":app:assembleDebug",
     "finalBuild": "offline incremental following a successful cold compile",
-    "result": "BUILD SUCCESSFUL in 37s",
+    "result": "BUILD SUCCESSFUL in 54s",
     "taskSummary": "76 actionable tasks: 28 executed, 48 up-to-date"
   },
   "apk": {
-    "path": "/workspace/media/fieldpulse-v1.22.0-debug.apk",
+    "path": "/workspace/media/fieldpulse-v1.23.0-debug.apk",
     "generatedPath": "/workspace/fieldpulse/app/android/app/build/outputs/apk/debug/app-debug.apk",
-    "bytes": 7394376,
-    "sha256": "98b08a1bfc00f53025e2d4bb49cc51f596d632f6c5fe159432a786042989978a",
+    "bytes": 7394980,
+    "sha256": "7b754e0222eb21e78233902123f8f4c482f385355de851e69c1d989df9785a47",
     "applicationId": "app.fieldpulse.inspector",
-    "versionName": "1.22.0",
-    "versionCode": 1022000,
+    "versionName": "1.23.0",
+    "versionCode": 1023000,
     "minimumAPI": 26,
     "targetAPI": 36,
     "compileAPI": 36,
@@ -56,11 +56,11 @@
       "generate",
       "appCheckToken"
     ],
-    "webCache": "fieldpulse-4gmipwpk21ma",
+    "webCache": "fieldpulse-198kmp0nl0kmf",
     "webPayloadFilesComparedByteForByte": [
       {
         "path": "index.html",
-        "sha256": "60d4692ca08604ff81e7b1454c96f0b31102b7246520f70d8f5a8dc19f788a9e"
+        "sha256": "d8e9eee18a89dbecdcf142cf681b8f50d0d6042e59d67c6d4fc5505e88b0a971"
       },
       {
         "path": "mobile/bridge.js",
@@ -68,7 +68,7 @@
       },
       {
         "path": "sw.js",
-        "sha256": "e6b4627f2d2955056f59a0e822643b815ec5f6e8309748acdd4d22e7c58f01c6"
+        "sha256": "6afe134c79d1b01538dcc09ee5247e254c62ceeddb2c059ae6d3cf4e470a4f49"
       },
       {
         "path": "manifest.webmanifest",
@@ -80,11 +80,11 @@
       },
       {
         "path": "build.json",
-        "sha256": "d06a1e1caeb51bee2ce1c09841b6dada65128531761dd93c44e762791b7ac489"
+        "sha256": "a85128f1d02da8f2d48b978bf7bcdbafc60393adf81005eadd9a9129e4645664"
       },
       {
-        "path": "main-hmxyg0v2.js",
-        "sha256": "11ce4cafc63298a7eef7f9643e5201e5f72c4637c353acf3410e6b192a8dd41d"
+        "path": "main-n2bet6cj.js",
+        "sha256": "e091177a1611c27b8a19beb21d535722363a68c2a0deb6333002862f30f6e031"
       },
       {
         "path": "chunk-nsaadbfd.js",
@@ -99,8 +99,8 @@
         "sha256": "fa6529584c0c76b81f50d3ac80c21b58e59c179d96da22e96adaa6911a9b6133"
       },
       {
-        "path": "chunk-cpkjdxva.js",
-        "sha256": "00dab38612c798ed9dc49ce4eaf29d8d5277418d9fec242bc9f7183555a08837"
+        "path": "chunk-dxya5ncy.js",
+        "sha256": "3c48203adaafa4ab6f30ff0aaace15af67c44387ee2bfeec4e359d6a19917d4b"
       },
       {
         "path": "main-2htz6txm.css",
@@ -110,72 +110,72 @@
   },
   "scope": "Verified Android compilation, dex and manifest contents, debug signature, and packaged production web assets. Physical-device offline inference, Play Integrity token acquisition, Firebase Auth/AI/Firestore traffic and iOS compilation require separate verification.",
   "webVerification": {
-    "source": "11491563380024a1530604c4a5db58da1c0fb555",
-    "tree": "bc94fabd7255ff97d83d634cdfe9e1f0d6f5556e",
-    "startedUTC": "2026-11-25T06:13:48Z",
-    "productionStartedUTC": "2026-11-25T06:14:33Z",
-    "completedUTC": "2026-11-25T06:15:58Z",
-    "completeWebElapsedSeconds": 130,
-    "productionWorkflowElapsedSeconds": 85,
+    "source": "9b2038b44f0dac56616a11d1feba3850c24d19ad",
+    "tree": "cdea63cc5b4635ed3644fe49b23b6a1e9a8490e7",
+    "startedUTC": "2026-11-25T06:23:27Z",
+    "productionStartedUTC": "2026-11-25T06:24:42Z",
+    "completedUTC": "2026-11-25T06:27:35Z",
+    "completeWebElapsedSeconds": 248,
+    "productionWorkflowElapsedSeconds": 173,
     "firstRunPassed": true,
     "productionFirstRunPassed": true,
     "commands": [
       {
         "command": "bunx tsc --noEmit",
-        "startedUTC": "2026-11-25T06:13:48Z",
-        "completedUTC": "2026-11-25T06:13:52Z",
-        "elapsedSeconds": 4,
-        "exitCode": 0
-      },
-      {
-        "command": "bun test",
-        "startedUTC": "2026-11-25T06:13:52Z",
-        "completedUTC": "2026-11-25T06:13:52Z",
-        "elapsedSeconds": 0,
-        "exitCode": 0
-      },
-      {
-        "command": "bun test ./src/field/field.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T06:13:52Z",
-        "completedUTC": "2026-11-25T06:14:06Z",
+        "startedUTC": "2026-11-25T06:23:27Z",
+        "completedUTC": "2026-11-25T06:23:41Z",
         "elapsedSeconds": 14,
         "exitCode": 0
       },
       {
+        "command": "bun test",
+        "startedUTC": "2026-11-25T06:23:41Z",
+        "completedUTC": "2026-11-25T06:23:42Z",
+        "elapsedSeconds": 1,
+        "exitCode": 0
+      },
+      {
+        "command": "bun test ./src/field/field.browser.ts --timeout 30000",
+        "startedUTC": "2026-11-25T06:23:42Z",
+        "completedUTC": "2026-11-25T06:24:09Z",
+        "elapsedSeconds": 27,
+        "exitCode": 0
+      },
+      {
         "command": "bun test ./src/firebase/pending.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T06:14:06Z",
-        "completedUTC": "2026-11-25T06:14:09Z",
-        "elapsedSeconds": 3,
+        "startedUTC": "2026-11-25T06:24:09Z",
+        "completedUTC": "2026-11-25T06:24:14Z",
+        "elapsedSeconds": 5,
         "exitCode": 0
       },
       {
         "command": "bun test ./src/firebase/reconnect.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T06:14:09Z",
-        "completedUTC": "2026-11-25T06:14:33Z",
-        "elapsedSeconds": 24,
+        "startedUTC": "2026-11-25T06:24:14Z",
+        "completedUTC": "2026-11-25T06:24:42Z",
+        "elapsedSeconds": 28,
         "exitCode": 0
       },
       {
         "command": "bun run build",
-        "startedUTC": "2026-11-25T06:14:33Z",
-        "completedUTC": "2026-11-25T06:14:33Z",
+        "startedUTC": "2026-11-25T06:24:42Z",
+        "completedUTC": "2026-11-25T06:24:42Z",
         "elapsedSeconds": 0,
         "exitCode": 0
       },
       {
         "command": "timeout --kill-after=15s 600s bun run verify",
-        "startedUTC": "2026-11-25T06:14:33Z",
-        "completedUTC": "2026-11-25T06:15:58Z",
-        "elapsedSeconds": 85,
+        "startedUTC": "2026-11-25T06:24:42Z",
+        "completedUTC": "2026-11-25T06:27:35Z",
+        "elapsedSeconds": 173,
         "exitCode": 0
       }
     ],
     "unit": {
-      "tests": 91,
-      "assertions": 824
+      "tests": 94,
+      "assertions": 849
     },
     "fieldBrowser": {
-      "source": "11491563380024a1530604c4a5db58da1c0fb555",
+      "source": "9b2038b44f0dac56616a11d1feba3850c24d19ad",
       "tests": 18,
       "assertions": 186,
       "namedCasesVerified": true,
@@ -187,17 +187,17 @@
           "assertionsPassed": 186,
           "teardown": "clean",
           "exitCode": 0,
-          "elapsedSeconds": 14.13
+          "elapsedSeconds": 27.46
         }
       ]
     },
     "pendingBrowser": {
-      "source": "11491563380024a1530604c4a5db58da1c0fb555",
+      "source": "9b2038b44f0dac56616a11d1feba3850c24d19ad",
       "tests": 7,
       "assertions": 30
     },
     "reconnectBrowser": {
-      "source": "11491563380024a1530604c4a5db58da1c0fb555",
+      "source": "9b2038b44f0dac56616a11d1feba3850c24d19ad",
       "tests": 7,
       "assertions": 47,
       "controlledFixture": true,
@@ -281,16 +281,16 @@
       "desktop": {
         "samples": 32,
         "interaction": "synchronous zoom handler and layout, per animation frame",
-        "medianMs": 1,
-        "p95Ms": 5.5,
+        "medianMs": 1.2999999970197678,
+        "p95Ms": 17.19999999552965,
         "phases": {
           "clickDispatch": {
-            "medianMs": 0.19999999552965164,
-            "p95Ms": 1.7999999970197678
+            "medianMs": 0.20000000298023224,
+            "p95Ms": 0.7000000029802322
           },
           "postClickGeometryRead": {
-            "medianMs": 0.8999999985098839,
-            "p95Ms": 4.100000001490116
+            "medianMs": 1.1999999955296516,
+            "p95Ms": 8.199999995529652
           }
         },
         "timingScope": "Toolbar clicks in software Chromium include host scheduling. Click dispatch includes synchronous work triggered by the handler. The subsequent SVG lookup and geometry read include any remaining forced layout. Each percentile is computed independently. Paint, pointer moves and physical-device frame duration are outside this measurement.",
@@ -301,16 +301,16 @@
       "mobile": {
         "samples": 32,
         "interaction": "synchronous zoom handler and layout, per animation frame",
-        "medianMs": 1,
-        "p95Ms": 3.100000001490116,
+        "medianMs": 0.9000000059604645,
+        "p95Ms": 2,
         "phases": {
           "clickDispatch": {
             "medianMs": 0.10000000149011612,
-            "p95Ms": 2
+            "p95Ms": 0.6000000014901161
           },
           "postClickGeometryRead": {
             "medianMs": 0.8000000044703484,
-            "p95Ms": 2
+            "p95Ms": 1.3999999985098839
           }
         },
         "timingScope": "Toolbar clicks in software Chromium include host scheduling. Click dispatch includes synchronous work triggered by the handler. The subsequent SVG lookup and geometry read include any remaining forced layout. Each percentile is computed independently. Paint, pointer moves and physical-device frame duration are outside this measurement.",
@@ -335,59 +335,59 @@
         {
           "path": "ledger.json",
           "mediaType": "application/json",
-          "bytes": 12234,
-          "sha256": "03d5dc43677967c8a2296f13e7ac62317ba27cccecb640f9ec26d02bf3bcd8a0"
+          "bytes": 12235,
+          "sha256": "21fab1db420d6099eff1acf365286b89f8e08f52dd5832b833aedb27b2b1be46"
         },
         {
           "path": "report.html",
           "mediaType": "text/html",
           "bytes": 28859,
-          "sha256": "3886453406892b25f08400d4ad0532aec76e0ed9e2b7c7591d14b41694405fac"
+          "sha256": "f97fd5c33f61244ea0bdf9becd5ea134395c14737ed067a262a71654fe2ee715"
         },
         {
           "path": "drawing.svg",
           "mediaType": "image/svg+xml",
           "bytes": 16264,
-          "sha256": "14b1308cc7e4398c59e64c0e667b5d98d074642b3d0d9b7caba0f8adfe1be240"
+          "sha256": "f5e91ba5c5b400ac17df7739d50d1a0391766400ee977e5fdfb0e46799509c05"
         },
         {
           "path": "photo-review.html",
           "mediaType": "text/html",
           "bytes": 2321,
-          "sha256": "1134d7ac65a86db4ef0f2d37197372872c69c2d9ea15e6cf4e7056c89ba74671"
+          "sha256": "7cff90e5eca51b82d7ba648149f1b55beb7212bc2061b0945a5157f6c24a01ec"
         }
       ],
       "mobile": [
         {
           "path": "ledger.json",
           "mediaType": "application/json",
-          "bytes": 12234,
-          "sha256": "ff3763de689daf7325ed30ffda7a38ff8a36a1b5456198c232ea72c55f8a55cf"
+          "bytes": 12233,
+          "sha256": "d0e51ff5724327fbeb7173909d7d63455277ee1e2f301fd293b84e5958a6138b"
         },
         {
           "path": "report.html",
           "mediaType": "text/html",
           "bytes": 28856,
-          "sha256": "e62419ad72a3de4144260d636013463495dd78d472d995be9776b2768dd3049f"
+          "sha256": "df2eeda6470ea4a19ad5c0ebe8249bfa47f344779f8fff04a068b68f9cb1ca5c"
         },
         {
           "path": "drawing.svg",
           "mediaType": "image/svg+xml",
           "bytes": 16261,
-          "sha256": "d7ec5801767aba1720f5f78237d2aced672dc000877b298b406e931d7306d864"
+          "sha256": "905d9eb5b8bc5e062fd6ec871c0c710ba954e64f78834103e67011e2537c824a"
         },
         {
           "path": "photo-review.html",
           "mediaType": "text/html",
           "bytes": 2310,
-          "sha256": "a018b22584badf3e9dd3698b591251e386b855ae3ca5adeb5354be559de99901"
+          "sha256": "3d87c01c2127e3713b899965832de6bd7eef5af9b4b61e09a79c571afc7fcfc1"
         }
       ]
     },
     "registerSearch": {
       "desktop": {
         "offline": true,
-        "filteredRecordId": "e021fa15-1570-4571-b44f-88bdffec70ac",
+        "filteredRecordId": "66e3ab12-859e-4b0e-95f1-6affa8a18a3e",
         "exportedRecords": 6,
         "caretAndCompositionPreserved": true,
         "clearRestoredFocus": true,
@@ -395,7 +395,7 @@
       },
       "mobile": {
         "offline": true,
-        "filteredRecordId": "99b90a42-4b36-4206-b76c-533ea9b2235e",
+        "filteredRecordId": "cfe713e5-af14-40cb-b8ee-5ec9df56e3c0",
         "exportedRecords": 6,
         "caretAndCompositionPreserved": true,
         "clearRestoredFocus": true,
@@ -414,7 +414,7 @@
           "severity": "all",
           "trade": "all"
         },
-        "savedRecordId": "e021fa15-1570-4571-b44f-88bdffec70ac",
+        "savedRecordId": "66e3ab12-859e-4b0e-95f1-6affa8a18a3e",
         "rowAndPinVisible": true,
         "displayRefreshFailed": true
       },
@@ -429,7 +429,7 @@
           "severity": "all",
           "trade": "all"
         },
-        "savedRecordId": "99b90a42-4b36-4206-b76c-533ea9b2235e",
+        "savedRecordId": "cfe713e5-af14-40cb-b8ee-5ec9df56e3c0",
         "rowAndPinVisible": true,
         "displayRefreshFailed": true
       }

@@ -1,27 +1,27 @@
 {
   "source": {
-    "commit": "11491563380024a1530604c4a5db58da1c0fb555",
-    "tree": "bc94fabd7255ff97d83d634cdfe9e1f0d6f5556e",
+    "commit": "9b2038b44f0dac56616a11d1feba3850c24d19ad",
+    "tree": "cdea63cc5b4635ed3644fe49b23b6a1e9a8490e7",
     "trackedChanges": "",
-    "publishedCommit": "8b774c159c96290393a9de408aa7a6471f49042d"
+    "publishedCommit": "07a287c8a2040c914fcc273c4356fe4dcc5bbfb6"
   },
-  "testedAt": "2026-11-25T06:14:34.608Z",
+  "testedAt": "2026-11-25T06:24:43.238Z",
   "browser": "158.0.8127.0",
   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
   "frames": {
     "desktop": {
       "samples": 32,
       "interaction": "synchronous zoom handler and layout, per animation frame",
-      "medianMs": 1,
-      "p95Ms": 5.5,
+      "medianMs": 1.2999999970197678,
+      "p95Ms": 17.19999999552965,
       "phases": {
         "clickDispatch": {
-          "medianMs": 0.19999999552965164,
-          "p95Ms": 1.7999999970197678
+          "medianMs": 0.20000000298023224,
+          "p95Ms": 0.7000000029802322
         },
         "postClickGeometryRead": {
-          "medianMs": 0.8999999985098839,
-          "p95Ms": 4.100000001490116
+          "medianMs": 1.1999999955296516,
+          "p95Ms": 8.199999995529652
         }
       },
       "timingScope": "Toolbar clicks in software Chromium include host scheduling. Click dispatch includes synchronous work triggered by the handler. The subsequent SVG lookup and geometry read include any remaining forced layout. Each percentile is computed independently. Paint, pointer moves and physical-device frame duration are outside this measurement.",
@@ -32,16 +32,16 @@
     "mobile": {
       "samples": 32,
       "interaction": "synchronous zoom handler and layout, per animation frame",
-      "medianMs": 1,
-      "p95Ms": 3.100000001490116,
+      "medianMs": 0.9000000059604645,
+      "p95Ms": 2,
       "phases": {
         "clickDispatch": {
           "medianMs": 0.10000000149011612,
-          "p95Ms": 2
+          "p95Ms": 0.6000000014901161
         },
         "postClickGeometryRead": {
           "medianMs": 0.8000000044703484,
-          "p95Ms": 2
+          "p95Ms": 1.3999999985098839
         }
       },
       "timingScope": "Toolbar clicks in software Chromium include host scheduling. Click dispatch includes synchronous work triggered by the handler. The subsequent SVG lookup and geometry read include any remaining forced layout. Each percentile is computed independently. Paint, pointer moves and physical-device frame duration are outside this measurement.",
@@ -96,19 +96,19 @@
           "severity": "all",
           "trade": "all"
         },
-        "savedRecordId": "e021fa15-1570-4571-b44f-88bdffec70ac",
+        "savedRecordId": "66e3ab12-859e-4b0e-95f1-6affa8a18a3e",
         "rowAndPinVisible": true,
         "displayRefreshFailed": true
       },
       "locatedPin": {
-        "id": "e021fa15-1570-4571-b44f-88bdffec70ac",
+        "id": "66e3ab12-859e-4b0e-95f1-6affa8a18a3e",
         "position": {
           "x": 0.36399996253533096,
           "y": 0.427999977173844
         },
         "registerSearch": {
           "offline": true,
-          "filteredRecordId": "e021fa15-1570-4571-b44f-88bdffec70ac",
+          "filteredRecordId": "66e3ab12-859e-4b0e-95f1-6affa8a18a3e",
           "exportedRecords": 6,
           "caretAndCompositionPreserved": true,
           "clearRestoredFocus": true,
@@ -122,7 +122,7 @@
           },
           "canceledDrafts": 2,
           "abandonedCursorCleared": true,
-          "directSelection": "3254da84-057d-492f-851c-97c05582e70e"
+          "directSelection": "5d415d13-6c0f-47b2-8229-308344dd3a46"
         },
         "zoomPercent": 274,
         "hiddenFiltersClearedIndividually": true,
@@ -130,11 +130,11 @@
         "selectedPinFocused": true,
         "unchangedLedgerRecords": 6,
         "unchangedPhotoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890",
-        "unchangedReportId": "ead07ac7-9ea8-451a-b742-f08240fbbc5e"
+        "unchangedReportId": "2ddfb663-73bf-4d96-b70b-277322b43b71"
       },
       "exactCoverage": {
         "fixture": "Temporarily absent queued observation in isolated test storage",
-        "restoredId": "3254da84-057d-492f-851c-97c05582e70e",
+        "restoredId": "5d415d13-6c0f-47b2-8229-308344dd3a46",
         "offlineReload": true,
         "csvTextIdentity": {
           "encoding": "apostrophe-v1",
@@ -154,19 +154,19 @@
         },
         "differences": [
           {
-            "id": "01cc6964-61a9-4b70-9420-457aa32d5ef7",
+            "id": "05f2e079-e3e0-4580-9d38-15d31a96b767",
             "kind": "ledger-only",
             "reportedRevision": null,
             "currentRevision": 1
           },
           {
-            "id": "3254da84-057d-492f-851c-97c05582e70e",
+            "id": "5d415d13-6c0f-47b2-8229-308344dd3a46",
             "kind": "report-only",
             "reportedRevision": 1,
             "currentRevision": null
           },
           {
-            "id": "e021fa15-1570-4571-b44f-88bdffec70ac",
+            "id": "66e3ab12-859e-4b0e-95f1-6affa8a18a3e",
             "kind": "revised",
             "reportedRevision": 3,
             "currentRevision": 4
@@ -197,26 +197,26 @@
           {
             "path": "ledger.json",
             "mediaType": "application/json",
-            "bytes": 12234,
-            "sha256": "03d5dc43677967c8a2296f13e7ac62317ba27cccecb640f9ec26d02bf3bcd8a0"
+            "bytes": 12235,
+            "sha256": "21fab1db420d6099eff1acf365286b89f8e08f52dd5832b833aedb27b2b1be46"
           },
           {
             "path": "report.html",
             "mediaType": "text/html",
             "bytes": 28859,
-            "sha256": "3886453406892b25f08400d4ad0532aec76e0ed9e2b7c7591d14b41694405fac"
+            "sha256": "f97fd5c33f61244ea0bdf9becd5ea134395c14737ed067a262a71654fe2ee715"
           },
           {
             "path": "drawing.svg",
             "mediaType": "image/svg+xml",
             "bytes": 16264,
-            "sha256": "14b1308cc7e4398c59e64c0e667b5d98d074642b3d0d9b7caba0f8adfe1be240"
+            "sha256": "f5e91ba5c5b400ac17df7739d50d1a0391766400ee977e5fdfb0e46799509c05"
           },
           {
             "path": "photo-review.html",
             "mediaType": "text/html",
             "bytes": 2321,
-            "sha256": "1134d7ac65a86db4ef0f2d37197372872c69c2d9ea15e6cf4e7056c89ba74671"
+            "sha256": "7cff90e5eca51b82d7ba648149f1b55beb7212bc2061b0945a5157f6c24a01ec"
           }
         ],
         "photoCount": 2,
@@ -226,7 +226,7 @@
           "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933"
         ],
         "drawingPins": 6,
-        "snapshotAsOf": "2026-11-25T06:15:11.479Z"
+        "snapshotAsOf": "2026-11-25T06:26:35.636Z"
       },
       "photoCallout": {
         "callouts": 1,
@@ -251,10 +251,10 @@
         "recordCount": 6,
         "peerPhotoSha256": "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933",
         "snapshotAsOf": {
-          "json": "2026-11-25T06:15:11.312Z",
-          "csv": "2026-11-25T06:15:11.362Z",
-          "html": "2026-11-25T06:15:11.411Z",
-          "zip": "2026-11-25T06:15:11.479Z"
+          "json": "2026-11-25T06:26:35.435Z",
+          "csv": "2026-11-25T06:26:35.501Z",
+          "html": "2026-11-25T06:26:35.568Z",
+          "zip": "2026-11-25T06:26:35.636Z"
         }
       },
       "contextFixture": {
@@ -278,7 +278,7 @@
         "escalationHistory": {
           "fixture": "Test-only local-demo report generation failure",
           "liveCloudVerified": false,
-          "recordId": "3254da84-057d-492f-851c-97c05582e70e",
+          "recordId": "5d415d13-6c0f-47b2-8229-308344dd3a46",
           "recordedFailures": 1,
           "lastRecordedError": "Test local report generation failed for <sample> & retry.",
           "unchangedRecordRevision": 1,
@@ -320,7 +320,7 @@
       },
       "source": "rules",
       "modelLabel": "Local rules",
-      "latencyMs": 10,
+      "latencyMs": 16.4,
       "position": {
         "x": 0.36399996253533096,
         "y": 0.427999977173844
@@ -395,19 +395,19 @@
           "severity": "all",
           "trade": "all"
         },
-        "savedRecordId": "99b90a42-4b36-4206-b76c-533ea9b2235e",
+        "savedRecordId": "cfe713e5-af14-40cb-b8ee-5ec9df56e3c0",
         "rowAndPinVisible": true,
         "displayRefreshFailed": true
       },
       "locatedPin": {
-        "id": "99b90a42-4b36-4206-b76c-533ea9b2235e",
+        "id": "cfe713e5-af14-40cb-b8ee-5ec9df56e3c0",
         "position": {
           "x": 0.364000006036444,
           "y": 0.42800001152312067
         },
         "registerSearch": {
           "offline": true,
-          "filteredRecordId": "99b90a42-4b36-4206-b76c-533ea9b2235e",
+          "filteredRecordId": "cfe713e5-af14-40cb-b8ee-5ec9df56e3c0",
           "exportedRecords": 6,
           "caretAndCompositionPreserved": true,
           "clearRestoredFocus": true,
@@ -421,7 +421,7 @@
           },
           "canceledDrafts": 2,
           "abandonedCursorCleared": true,
-          "directSelection": "d8ecbdb7-7de4-45f0-8a74-f62b04bef1e5"
+          "directSelection": "8db7b1db-8f86-4647-bc48-04e08c235e61"
         },
         "zoomPercent": 274,
         "hiddenFiltersClearedIndividually": true,
@@ -429,11 +429,11 @@
         "selectedPinFocused": true,
         "unchangedLedgerRecords": 6,
         "unchangedPhotoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890",
-        "unchangedReportId": "6488a7eb-9b12-42f8-ae50-3bf54f9faf9f"
+        "unchangedReportId": "d9dc5223-45b8-4aa7-9039-a06e95bb6906"
       },
       "exactCoverage": {
         "fixture": "Temporarily absent queued observation in isolated test storage",
-        "restoredId": "d8ecbdb7-7de4-45f0-8a74-f62b04bef1e5",
+        "restoredId": "8db7b1db-8f86-4647-bc48-04e08c235e61",
         "offlineReload": true,
         "csvTextIdentity": {
           "encoding": "apostrophe-v1",
@@ -453,22 +453,22 @@
         },
         "differences": [
           {
-            "id": "859b0f0d-4ce7-41ed-8111-f3d5550acf91",
+            "id": "2dcf4c6b-c51f-4ec2-acfa-369d95d8ad4c",
             "kind": "ledger-only",
             "reportedRevision": null,
             "currentRevision": 1
           },
           {
-            "id": "99b90a42-4b36-4206-b76c-533ea9b2235e",
-            "kind": "revised",
-            "reportedRevision": 3,
-            "currentRevision": 4
-          },
-          {
-            "id": "d8ecbdb7-7de4-45f0-8a74-f62b04bef1e5",
+            "id": "8db7b1db-8f86-4647-bc48-04e08c235e61",
             "kind": "report-only",
             "reportedRevision": 1,
             "currentRevision": null
+          },
+          {
+            "id": "cfe713e5-af14-40cb-b8ee-5ec9df56e3c0",
+            "kind": "revised",
+            "reportedRevision": 3,
+            "currentRevision": 4
           }
         ],
         "comparisonFormats": [
@@ -496,26 +496,26 @@
           {
             "path": "ledger.json",
             "mediaType": "application/json",
-            "bytes": 12234,
-            "sha256": "ff3763de689daf7325ed30ffda7a38ff8a36a1b5456198c232ea72c55f8a55cf"
+            "bytes": 12233,
+            "sha256": "d0e51ff5724327fbeb7173909d7d63455277ee1e2f301fd293b84e5958a6138b"
           },
           {
             "path": "report.html",
             "mediaType": "text/html",
             "bytes": 28856,
-            "sha256": "e62419ad72a3de4144260d636013463495dd78d472d995be9776b2768dd3049f"
+            "sha256": "df2eeda6470ea4a19ad5c0ebe8249bfa47f344779f8fff04a068b68f9cb1ca5c"
           },
           {
             "path": "drawing.svg",
             "mediaType": "image/svg+xml",
             "bytes": 16261,
-            "sha256": "d7ec5801767aba1720f5f78237d2aced672dc000877b298b406e931d7306d864"
+            "sha256": "905d9eb5b8bc5e062fd6ec871c0c710ba954e64f78834103e67011e2537c824a"
           },
           {
             "path": "photo-review.html",
             "mediaType": "text/html",
             "bytes": 2310,
-            "sha256": "a018b22584badf3e9dd3698b591251e386b855ae3ca5adeb5354be559de99901"
+            "sha256": "3d87c01c2127e3713b899965832de6bd7eef5af9b4b61e09a79c571afc7fcfc1"
           }
         ],
         "photoCount": 2,
@@ -525,7 +525,7 @@
           "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933"
         ],
         "drawingPins": 6,
-        "snapshotAsOf": "2026-11-25T06:15:47.010Z"
+        "snapshotAsOf": "2026-11-25T06:27:20.590Z"
       },
       "photoCallout": {
         "callouts": 1,
@@ -550,10 +550,10 @@
         "recordCount": 6,
         "peerPhotoSha256": "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933",
         "snapshotAsOf": {
-          "json": "2026-11-25T06:15:46.827Z",
-          "csv": "2026-11-25T06:15:46.893Z",
-          "html": "2026-11-25T06:15:46.944Z",
-          "zip": "2026-11-25T06:15:47.010Z"
+          "json": "2026-11-25T06:27:20.149Z",
+          "csv": "2026-11-25T06:27:20.266Z",
+          "html": "2026-11-25T06:27:20.400Z",
+          "zip": "2026-11-25T06:27:20.590Z"
         }
       },
       "contextFixture": {
@@ -577,7 +577,7 @@
         "escalationHistory": {
           "fixture": "Test-only local-demo report generation failure",
           "liveCloudVerified": false,
-          "recordId": "d8ecbdb7-7de4-45f0-8a74-f62b04bef1e5",
+          "recordId": "8db7b1db-8f86-4647-bc48-04e08c235e61",
           "recordedFailures": 1,
           "lastRecordedError": "Test local report generation failed for <sample> & retry.",
           "unchangedRecordRevision": 1,
@@ -619,7 +619,7 @@
       },
       "source": "rules",
       "modelLabel": "Local rules",
-      "latencyMs": 13,
+      "latencyMs": 6.8,
       "position": {
         "x": 0.364000006036444,
         "y": 0.42800001152312067
@@ -716,72 +716,72 @@
   },
   "errors": [],
   "testGates": {
-    "source": "11491563380024a1530604c4a5db58da1c0fb555",
-    "tree": "bc94fabd7255ff97d83d634cdfe9e1f0d6f5556e",
-    "startedUTC": "2026-11-25T06:13:48Z",
-    "productionStartedUTC": "2026-11-25T06:14:33Z",
-    "completedUTC": "2026-11-25T06:15:58Z",
-    "completeWebElapsedSeconds": 130,
-    "productionWorkflowElapsedSeconds": 85,
+    "source": "9b2038b44f0dac56616a11d1feba3850c24d19ad",
+    "tree": "cdea63cc5b4635ed3644fe49b23b6a1e9a8490e7",
+    "startedUTC": "2026-11-25T06:23:27Z",
+    "productionStartedUTC": "2026-11-25T06:24:42Z",
+    "completedUTC": "2026-11-25T06:27:35Z",
+    "completeWebElapsedSeconds": 248,
+    "productionWorkflowElapsedSeconds": 173,
     "firstRunPassed": true,
     "productionFirstRunPassed": true,
     "commands": [
       {
         "command": "bunx tsc --noEmit",
-        "startedUTC": "2026-11-25T06:13:48Z",
-        "completedUTC": "2026-11-25T06:13:52Z",
-        "elapsedSeconds": 4,
-        "exitCode": 0
-      },
-      {
-        "command": "bun test",
-        "startedUTC": "2026-11-25T06:13:52Z",
-        "completedUTC": "2026-11-25T06:13:52Z",
-        "elapsedSeconds": 0,
-        "exitCode": 0
-      },
-      {
-        "command": "bun test ./src/field/field.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T06:13:52Z",
-        "completedUTC": "2026-11-25T06:14:06Z",
+        "startedUTC": "2026-11-25T06:23:27Z",
+        "completedUTC": "2026-11-25T06:23:41Z",
         "elapsedSeconds": 14,
         "exitCode": 0
       },
       {
+        "command": "bun test",
+        "startedUTC": "2026-11-25T06:23:41Z",
+        "completedUTC": "2026-11-25T06:23:42Z",
+        "elapsedSeconds": 1,
+        "exitCode": 0
+      },
+      {
+        "command": "bun test ./src/field/field.browser.ts --timeout 30000",
+        "startedUTC": "2026-11-25T06:23:42Z",
+        "completedUTC": "2026-11-25T06:24:09Z",
+        "elapsedSeconds": 27,
+        "exitCode": 0
+      },
+      {
         "command": "bun test ./src/firebase/pending.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T06:14:06Z",
-        "completedUTC": "2026-11-25T06:14:09Z",
-        "elapsedSeconds": 3,
+        "startedUTC": "2026-11-25T06:24:09Z",
+        "completedUTC": "2026-11-25T06:24:14Z",
+        "elapsedSeconds": 5,
         "exitCode": 0
       },
       {
         "command": "bun test ./src/firebase/reconnect.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T06:14:09Z",
-        "completedUTC": "2026-11-25T06:14:33Z",
-        "elapsedSeconds": 24,
+        "startedUTC": "2026-11-25T06:24:14Z",
+        "completedUTC": "2026-11-25T06:24:42Z",
+        "elapsedSeconds": 28,
         "exitCode": 0
       },
       {
         "command": "bun run build",
-        "startedUTC": "2026-11-25T06:14:33Z",
-        "completedUTC": "2026-11-25T06:14:33Z",
+        "startedUTC": "2026-11-25T06:24:42Z",
+        "completedUTC": "2026-11-25T06:24:42Z",
         "elapsedSeconds": 0,
         "exitCode": 0
       },
       {
         "command": "timeout --kill-after=15s 600s bun run verify",
-        "startedUTC": "2026-11-25T06:14:33Z",
-        "completedUTC": "2026-11-25T06:15:58Z",
-        "elapsedSeconds": 85,
+        "startedUTC": "2026-11-25T06:24:42Z",
+        "completedUTC": "2026-11-25T06:27:35Z",
+        "elapsedSeconds": 173,
         "exitCode": 0
       }
     ],
     "unit": {
-      "tests": 91,
-      "assertions": 824
+      "tests": 94,
+      "assertions": 849
     },
     "fieldBrowser": {
-      "source": "11491563380024a1530604c4a5db58da1c0fb555",
+      "source": "9b2038b44f0dac56616a11d1feba3850c24d19ad",
       "tests": 18,
       "assertions": 186,
       "namedCasesVerified": true,
@@ -793,17 +793,17 @@
           "assertionsPassed": 186,
           "teardown": "clean",
           "exitCode": 0,
-          "elapsedSeconds": 14.13
+          "elapsedSeconds": 27.46
         }
       ]
     },
     "pendingBrowser": {
-      "source": "11491563380024a1530604c4a5db58da1c0fb555",
+      "source": "9b2038b44f0dac56616a11d1feba3850c24d19ad",
       "tests": 7,
       "assertions": 30
     },
     "reconnectBrowser": {
-      "source": "11491563380024a1530604c4a5db58da1c0fb555",
+      "source": "9b2038b44f0dac56616a11d1feba3850c24d19ad",
       "tests": 7,
       "assertions": 47,
       "controlledFixture": true,
@@ -887,16 +887,16 @@
       "desktop": {
         "samples": 32,
         "interaction": "synchronous zoom handler and layout, per animation frame",
-        "medianMs": 1,
-        "p95Ms": 5.5,
+        "medianMs": 1.2999999970197678,
+        "p95Ms": 17.19999999552965,
         "phases": {
           "clickDispatch": {
-            "medianMs": 0.19999999552965164,
-            "p95Ms": 1.7999999970197678
+            "medianMs": 0.20000000298023224,
+            "p95Ms": 0.7000000029802322
           },
           "postClickGeometryRead": {
-            "medianMs": 0.8999999985098839,
-            "p95Ms": 4.100000001490116
+            "medianMs": 1.1999999955296516,
+            "p95Ms": 8.199999995529652
           }
         },
         "timingScope": "Toolbar clicks in software Chromium include host scheduling. Click dispatch includes synchronous work triggered by the handler. The subsequent SVG lookup and geometry read include any remaining forced layout. Each percentile is computed independently. Paint, pointer moves and physical-device frame duration are outside this measurement.",
@@ -907,16 +907,16 @@
       "mobile": {
         "samples": 32,
         "interaction": "synchronous zoom handler and layout, per animation frame",
-        "medianMs": 1,
-        "p95Ms": 3.100000001490116,
+        "medianMs": 0.9000000059604645,
+        "p95Ms": 2,
         "phases": {
           "clickDispatch": {
             "medianMs": 0.10000000149011612,
-            "p95Ms": 2
+            "p95Ms": 0.6000000014901161
           },
           "postClickGeometryRead": {
             "medianMs": 0.8000000044703484,
-            "p95Ms": 2
+            "p95Ms": 1.3999999985098839
           }
         },
         "timingScope": "Toolbar clicks in software Chromium include host scheduling. Click dispatch includes synchronous work triggered by the handler. The subsequent SVG lookup and geometry read include any remaining forced layout. Each percentile is computed independently. Paint, pointer moves and physical-device frame duration are outside this measurement.",
@@ -941,59 +941,59 @@
         {
           "path": "ledger.json",
           "mediaType": "application/json",
-          "bytes": 12234,
-          "sha256": "03d5dc43677967c8a2296f13e7ac62317ba27cccecb640f9ec26d02bf3bcd8a0"
+          "bytes": 12235,
+          "sha256": "21fab1db420d6099eff1acf365286b89f8e08f52dd5832b833aedb27b2b1be46"
         },
         {
           "path": "report.html",
           "mediaType": "text/html",
           "bytes": 28859,
-          "sha256": "3886453406892b25f08400d4ad0532aec76e0ed9e2b7c7591d14b41694405fac"
+          "sha256": "f97fd5c33f61244ea0bdf9becd5ea134395c14737ed067a262a71654fe2ee715"
         },
         {
           "path": "drawing.svg",
           "mediaType": "image/svg+xml",
           "bytes": 16264,
-          "sha256": "14b1308cc7e4398c59e64c0e667b5d98d074642b3d0d9b7caba0f8adfe1be240"
+          "sha256": "f5e91ba5c5b400ac17df7739d50d1a0391766400ee977e5fdfb0e46799509c05"
         },
         {
           "path": "photo-review.html",
           "mediaType": "text/html",
           "bytes": 2321,
-          "sha256": "1134d7ac65a86db4ef0f2d37197372872c69c2d9ea15e6cf4e7056c89ba74671"
+          "sha256": "7cff90e5eca51b82d7ba648149f1b55beb7212bc2061b0945a5157f6c24a01ec"
         }
       ],
       "mobile": [
         {
           "path": "ledger.json",
           "mediaType": "application/json",
-          "bytes": 12234,
-          "sha256": "ff3763de689daf7325ed30ffda7a38ff8a36a1b5456198c232ea72c55f8a55cf"
+          "bytes": 12233,
+          "sha256": "d0e51ff5724327fbeb7173909d7d63455277ee1e2f301fd293b84e5958a6138b"
         },
         {
           "path": "report.html",
           "mediaType": "text/html",
           "bytes": 28856,
-          "sha256": "e62419ad72a3de4144260d636013463495dd78d472d995be9776b2768dd3049f"
+          "sha256": "df2eeda6470ea4a19ad5c0ebe8249bfa47f344779f8fff04a068b68f9cb1ca5c"
         },
         {
           "path": "drawing.svg",
           "mediaType": "image/svg+xml",
           "bytes": 16261,
-          "sha256": "d7ec5801767aba1720f5f78237d2aced672dc000877b298b406e931d7306d864"
+          "sha256": "905d9eb5b8bc5e062fd6ec871c0c710ba954e64f78834103e67011e2537c824a"
         },
         {
           "path": "photo-review.html",
           "mediaType": "text/html",
           "bytes": 2310,
-          "sha256": "a018b22584badf3e9dd3698b591251e386b855ae3ca5adeb5354be559de99901"
+          "sha256": "3d87c01c2127e3713b899965832de6bd7eef5af9b4b61e09a79c571afc7fcfc1"
         }
       ]
     },
     "registerSearch": {
       "desktop": {
         "offline": true,
-        "filteredRecordId": "e021fa15-1570-4571-b44f-88bdffec70ac",
+        "filteredRecordId": "66e3ab12-859e-4b0e-95f1-6affa8a18a3e",
         "exportedRecords": 6,
         "caretAndCompositionPreserved": true,
         "clearRestoredFocus": true,
@@ -1001,7 +1001,7 @@
       },
       "mobile": {
         "offline": true,
-        "filteredRecordId": "99b90a42-4b36-4206-b76c-533ea9b2235e",
+        "filteredRecordId": "cfe713e5-af14-40cb-b8ee-5ec9df56e3c0",
         "exportedRecords": 6,
         "caretAndCompositionPreserved": true,
         "clearRestoredFocus": true,
@@ -1020,7 +1020,7 @@
           "severity": "all",
           "trade": "all"
         },
-        "savedRecordId": "e021fa15-1570-4571-b44f-88bdffec70ac",
+        "savedRecordId": "66e3ab12-859e-4b0e-95f1-6affa8a18a3e",
         "rowAndPinVisible": true,
         "displayRefreshFailed": true
       },
@@ -1035,7 +1035,7 @@
           "severity": "all",
           "trade": "all"
         },
-        "savedRecordId": "99b90a42-4b36-4206-b76c-533ea9b2235e",
+        "savedRecordId": "cfe713e5-af14-40cb-b8ee-5ec9df56e3c0",
         "rowAndPinVisible": true,
         "displayRefreshFailed": true
       }
@@ -1120,8 +1120,8 @@
     "strictTypeScript": "passed",
     "productionBuild": "passed",
     "productionWorkflow": "passed",
-    "completeGateSeconds": 130,
-    "productionWorkflowSeconds": 85
+    "completeGateSeconds": 248,
+    "productionWorkflowSeconds": 173
   },
   "visualReview": {
     "reviewers": [
@@ -1169,6 +1169,8 @@
     "workflowAttempt": "All seven commands passed on the first release attempt."
   },
   "scope": {
+    "zip32Preflight": "The ZIP32 entry count is checked before photo lookup. A running byte-size lower bound includes known paths and header overhead. A photo that makes this bound impossible is rejected before its SHA-256 read. The final complete layout is checked before any payload is read for its ZIP CRC. Metadata doubles exercise the exact limits and read ordering without building a multi-gigabyte archive. Desktop and mobile production downloads independently verify the four document digests and original photo bytes in normal-sized bundles.",
+    "demoMoistureCorrelation": "The local demo suggests a moisture/electrical location check only for nearby electrical and plumbing or mechanical records with affirmative liquid evidence in the latter record’s raw note or reading. Tests distinguish standing water beneath a pump from a dry sensor or replaced alarm label, and cover negation, qualifiers, separate fields, clause boundaries and decimal readings. This deterministic correlation directs a joint site check. The drawing cannot establish physical clearance or shared cause.",
     "csvTextIdentity": "Desktop and mobile production checks used paired observations in an isolated browser fixture. Actual CSV downloads distinguished an ASCII-signed reading from a reading starting with a literal apostrophe, and JSON retained both original values. Checks verified the encoding marker for observation and report-coverage-only rows and restored the original ledger and report.",
     "route": "Labeled local demo with original-photo and historical synced-row test fixtures",
     "storageProtection": "Controlled Storage API responses exercised the app on desktop and mobile. Each viewport used two explicit calls to a fixture persistence method and made zero real permission requests. A manual check recognized the late grant after the controlled deadline and cleared the earlier unconfirmed feedback. Capture remained enabled and registered observations were unchanged. The checks establish application handling of the supplied responses. Device-specific eviction, grants, quota policy and backup remain unverified.",
@@ -1179,6 +1181,6 @@
     "appCheck": "Scheduled Web App Check refresh is disabled. Configured escalations explicitly request a valid token. Other SDK background traffic and live attestation remain unverified.",
     "liveFirebaseVerified": false,
     "physicalDeviceInferenceVerified": false,
-    "performance": "Median/p95 on the shared host, from 32 alternating toolbar zoom clicks per viewport: desktop combined 1/5.5 ms, click dispatch 0.2/1.8 ms, post-click geometry read 0.9/4.1 ms. The combined p95 exceeded the 4 ms target. mobile combined 1/3.1 ms, click dispatch 0.1/2 ms, post-click geometry read 0.8/2 ms. The combined p95 met the 4 ms target. Each phase summary is ranked independently. The phase percentiles cannot be added to reconstruct the combined percentile. Timing ends after the synchronous geometry read. Paint, GPU, hardware frame latency and pointer-move performance remain unmeasured by this workload."
+    "performance": "Median/p95 on the shared host, from 32 alternating toolbar zoom clicks per viewport: desktop combined 1.3/17.2 ms, click dispatch 0.2/0.7 ms, post-click geometry read 1.2/8.2 ms. The combined p95 exceeded the 4 ms target. mobile combined 0.9/2 ms, click dispatch 0.1/0.6 ms, post-click geometry read 0.8/1.4 ms. The combined p95 met the 4 ms target. Each phase summary is ranked independently. The phase percentiles cannot be added to reconstruct the combined percentile. Timing ends after the synchronous geometry read. Paint, GPU, hardware frame latency and pointer-move performance remain unmeasured by this workload."
   }
 }
