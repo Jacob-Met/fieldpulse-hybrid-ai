@@ -16,15 +16,17 @@ Built with Bun, strict TypeScript, native DOM/CSS, SVG, IndexedDB, service worke
 |---|---|
 | 0:00–0:15 | Show the mechanical drawing: “An inspection starts with a location and evidence. These are training drawings; every sample record is labeled.” |
 | 0:15–0:40 | Enable Dead zone, disconnect the browser, place a pin, record an observation/reading and attach a photo: “Capture stays on this device. The processing route and measured time are visible.” |
-| 0:40–0:55 | Save, reload offline and reopen the photo: “Success waits for the observation and photo to commit to local storage.” |
+| 0:40–0:55 | Save, reload offline and reopen the photo. Place a numbered callout: “The photo remains unchanged. This note records exactly where the inspector looked.” |
 | 0:55–1:10 | Switch drawings, toggle layers, zoom and choose between observations at a shared pin: “One register preserves exact locations, including several observations at the same piece of equipment.” |
 | 1:10–1:35 | Reconnect and prepare a report. Without configuration say “This is a local demo report; records remain queued.” Only after separate live proof show and describe actual Firebase acknowledgment. |
 | 1:35–1:50 | Show the cost schedule and select a source pin: “Findings refer to submitted observations. Costs are planning ranges and the report does not certify compliance.” |
-| 1:50–2:00 | Disconnect again and export an evidence ZIP: “The annotated drawing, original photos, register and printable report travel together. The manifest includes a digest for every photo, and the report states which revisions it reviewed.” |
+| 1:50–2:00 | Disconnect again and export an evidence ZIP: “The drawing, original photos, photo callouts, register and printable report travel together. Every photo has a digest; the report states which revisions it reviewed.” |
 
 ## Evidence and claim boundaries
 
 The `media/` screenshots and verification JSON document both requested viewports, actual offline capture/reload, original photo bytes/viewing, drawing layers, keyboard placement, cost totals and exports. Evidence ZIP tests check the directory, CRCs, manifest and original photo hashes while the browser is disconnected. Browser integration tests exercise concurrent storage and revision-aware receipt guards. Model capability doubles and native JavaScript transport stubs are explicitly identified in tests.
+
+Human corrections retain the original suggested triage and require a reason. Photo callouts retain normalized coordinates, an inspector note and an operation history alongside the original image. Both use revision checks and stable retry IDs. The cloud prompt identifies photo labels as inspector observations; it receives no image pixels. Portable photo reviews work after extracting the ZIP, subject to the viewer's support for the original image format.
 
 Android's debug project compiled with SDK 36 and the real ML Kit/Firebase native dependencies. Xcode compilation and physical-device runs have not been performed. Do not claim a named Nano generation, measured sub-300 ms native inference, live Firebase success or competition bonus eligibility without separate proof. Android/iOS projects include local model bridges and native App Check token transport; physical-device inference, registered project attestation and server enforcement are separate gates. Local rules latency is measured separately from model performance.
 
