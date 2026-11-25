@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, test, vi } from 'bun:test';
 import type { CaptureInput, DefectRecord, SitePlan } from '../types';
 import { escalateInspection, getRouteStatus, reportFreshness, selectEscalationBatch, structureDefect } from './index';
-import { cloudEvidence, demoReport, readReport, snapshotId } from './report';
+import { planDistance } from '../geometry';
+import { cloudEvidence, cloudReportPayload, demoReport, readReport, snapshotId } from './report';
 import { rulesTriage } from './triage';
 import { cloudSetup } from '../firebase/setup';
 import { clearAcknowledged, pendingOrGenerate } from '../firebase/pending';
@@ -226,6 +227,42 @@ describe('preliminary reports', () => {
     const changed = { limitations: new Array<string>(1) };
     expect(equalEvidenceValue(original, structuredClone(changed))).toBe(false);
     expect(equalEvidenceValue(changed, original)).toBe(false);
+  });
+  test('sheet-space proximity treats equal horizontal and vertical offsets alike on a rectangular drawing', () => {
+    const sheet = { ...plan, width: 1000, height: 610 };
+    const panel = { ...records[0]!, trade: 'electrical' as const, position: { x: 0, y: 0 } };
+    function nearby(dx: number, dy: number) {
+      const pipe = { ...records[1]!, trade: 'plumbing' as const, position: { x: dx / sheet.width, y: dy / sheet.height } };
+      return demoReport([panel, pipe], sheet).correlations.map(group => group.defectIds);
+    }
+    // The shorter sheet dimension sets a 97.6-unit radius. The old normalized rule
+    // incorrectly included the horizontal 100-unit offset only.
+    expect(nearby(100, 0)).toEqual([]);
+    expect(nearby(0, 100)).toEqual([]);
+    expect(nearby(90, 0)).toEqual([['A', 'B']]);
+    expect(nearby(0, 90)).toEqual([['A', 'B']]);
+    expect(nearby(75, 75)).toEqual([]);
+  });
+  test('cloud input carries validated schematic geometry once and preserves drawing-revision snapshot identity', async () => {
+    const sheet = { ...plan, width: 1000, height: 610 };
+    const calibrated = { ...sheet, calibration: { basis: 'sample-dimension' as const, metersPerSheetUnit: 9.6 / 389 } };
+    const start = { x: 111 / 1000, y: 91 / 610 }, end = { x: 500 / 1000, y: 91 / 610 };
+    expect(planDistance(calibrated, start, end)?.meters).toBeCloseTo(9.6, 9);
+    const one = cloudReportPayload(records.slice(0, 1), calibrated);
+    const several = cloudReportPayload(records, calibrated);
+    expect(several.drawingGeometry).toEqual({ status: 'schematic', viewBox: { width: 1000, height: 610 }, calibration: calibrated.calibration });
+    expect(one.drawingGeometry).toEqual(several.drawingGeometry);
+    expect(Object.keys(several).sort()).toEqual(['drawing', 'drawingGeometry', 'observations', 'revision', 'site']);
+    expect(several.observations).toEqual(records.map(cloudEvidence));
+    for (const scale of [undefined, { ...calibrated.calibration, metersPerSheetUnit: NaN },
+      { ...calibrated.calibration, metersPerSheetUnit: -1 }, { ...calibrated.calibration, basis: 'survey' as 'sample-dimension' }]) {
+      const uncalibrated = { ...sheet, calibration: scale };
+      expect(cloudReportPayload(records, uncalibrated).drawingGeometry.calibration).toBeUndefined();
+      expect(planDistance(uncalibrated, start, end)?.meters).toBeNull();
+    }
+    expect(() => cloudReportPayload(records, { ...sheet, width: Infinity })).toThrow('invalid sheet dimensions');
+    expect(await snapshotId(records, sheet)).toBe(await snapshotId(records, calibrated));
+    expect(await snapshotId(records, calibrated)).not.toBe(await snapshotId(records, { ...calibrated, revision: 'C' }));
   });
   test('a saved report is reusable only with exactly the submitted revision map', () => {
     const expected = { A: 1, B: 2 };
