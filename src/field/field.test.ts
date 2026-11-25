@@ -6,6 +6,36 @@ import { sampleRecords } from './samples';
 import { sitePlans } from './plans';
 import { matchesRegisterQuery } from './register-search';
 
+function cells(csv:string) {
+  const rows:string[][]=[];
+  let row:string[]=[];
+  const cell=/"((?:[^"]|"")*)"(,|\r\n)/y;
+  cell.lastIndex=csv.startsWith('\uFEFF') ? 1 : 0;
+  while (cell.lastIndex<csv.length) {
+    const match=cell.exec(csv);
+    if (!match) throw new Error('Malformed CSV cell or separator');
+    row.push(match[1]!.replace(/""/g,'"'));
+    if (match[2]==='\r\n') {rows.push(row);row=[];}
+  }
+  if (row.length || !rows.length) throw new Error('Incomplete CSV row');
+  const header=rows.shift()!;
+  return rows.map(values=>{
+    expect(values.length).toBe(header.length);
+    return Object.fromEntries(header.map((key,index)=>[key,values[index]]));
+  });
+}
+
+test('the CSV test reader consumes every character after an optional BOM',()=>{
+  const header='"first","second"\r\n', data='"A","B"\r\n';
+  for (const bom of ['', '\uFEFF']) {
+    expect(cells(bom+header+data)).toEqual([{first:'A',second:'B'}]);
+    for (const invalid of ['junk'+header+data,header+'"A",junk"B"\r\n',header+data+'junk']) {
+      expect(()=>cells(bom+invalid)).toThrow('Malformed CSV cell or separator');
+    }
+    expect(()=>cells(bom+header+'"A",')).toThrow('Incomplete CSV row');
+  }
+});
+
 test('register search matches all literal terms across the original observation fields',()=>{
   const record=Object.freeze({...sampleRecords()[0]!,number:8,title:'Drain flange [A+B]',
     rawNote:'Checked. '.repeat(500)+'Corrosion along joint.',measurement:'−2.4 °C ± 0.2'});
@@ -42,6 +72,21 @@ test('site-scoped exports preserve raw evidence, escape active HTML, and neutral
   expect(html).toContain('@media print');
   expect(html).toContain('TRAINING SAMPLE');
   expect(serializeRecords('csv',records,plan,null)).toContain(`"'=HYPERLINK(""x"")`);
+});
+
+test('CSV distinguishes signed text from an original apostrophe in observations and report summaries',()=>{
+  const plan=sitePlans[0]!, base=sampleRecords()[0]!, report=demoReport([base],plan);
+  const signed='-2.4 A, "phase B"\r\nrepeat reading';
+  for (const original of [signed,"'"+signed,"'plain text", "''plain text"]) {
+    const record={...base,title:original,rawNote:original,measurement:original};
+    const snapshot={...report,summary:original};
+    const rows=cells(serializeRecords('csv',[record],plan,snapshot,report.createdAt));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({csvTextEncoding:'apostrophe-v1',title:"'"+original,rawNote:"'"+original,measurement:"'"+original,reportSummary:"'"+original});
+    const ledger=JSON.parse(serializeRecords('json',[record],plan,snapshot,report.createdAt));
+    expect(ledger.records[0]).toEqual(record);
+    expect(ledger.report.summary).toBe(original);
+  }
 });
 
 test('each training site has unique numbered fixtures placed within the drawing',() => {
@@ -123,8 +168,8 @@ test('human correction exports preserve the original suggestion and ordered reas
   expect(printed).toContain(second.appliedAt);
   expect(printed).toContain('Observed &lt;movement&gt; &amp; deformation');
   const csv=serializeRecords('csv',[corrected],plan,null);
-  expect(csv.split('\r\n')[0]).toEndWith('"originalSeverity","originalTrade","originalCodeCategory","originalSafetyAction","correctionCount","correctionHistory","photoCalloutCount","photoCallouts","rowKind","reportRelation"');
-  expect(csv).toEndWith('"Initial model recommendation","2","'+JSON.stringify([first,second]).replace(/"/g,'""')+'","1","'+JSON.stringify([point]).replace(/"/g,'""')+'","observation",""\r\n');
+  expect(csv.split('\r\n')[0]).toEndWith('"originalSeverity","originalTrade","originalCodeCategory","originalSafetyAction","correctionCount","correctionHistory","photoCalloutCount","photoCallouts","rowKind","reportRelation","csvTextEncoding"');
+  expect(csv).toEndWith('"Initial model recommendation","2","'+JSON.stringify([first,second]).replace(/"/g,'""')+'","1","'+JSON.stringify([point]).replace(/"/g,'""')+'","observation","","apostrophe-v1"\r\n');
   expect(JSON.parse(serializeRecords('json',[corrected],plan,null)).records[0].triageReview).toEqual(corrected.triageReview);
 });
 
@@ -163,25 +208,12 @@ test('coverage exports name the exact observation and both revisions without inv
   expect(html).toContain('data-record-id="=former&quot;&lt;observation&gt;"><td>Only in saved report</td><td>=former&quot;&lt;observation&gt;</td><td>4</td><td>—</td>');
   expect(html).toContain('data-record-id="'+revised.id+'"><td>Different revision</td><td>#'+revised.number+' · Example &lt;component&gt; &amp; cover<br>'+revised.id+'</td><td>1</td><td>7</td>');
   expect(html).not.toContain(former.title);
-  function cells(csv:string) {
-    const rows:string[][]=[];
-    let row:string[]=[];
-    for (const match of csv.matchAll(/"((?:[^"]|"")*)"(,|\r\n)/g)) {
-      row.push(match[1]!.replace(/""/g,'"'));
-      if (match[2]==='\r\n') {rows.push(row);row=[];}
-    }
-    const header=rows.shift()!;
-    return rows.map(values=>{
-      expect(values.length).toBe(header.length);
-      return Object.fromEntries(header.map((key,index)=>[key,values[index]]));
-    });
-  }
   const rows=cells(serializeRecords('csv',current,plan,report));
   expect(rows).toHaveLength(current.length+1);
   expect(rows.slice(0,-1).map(row=>[row.rowKind,row.reportRelation])).toEqual([
     ['observation','revised'],['observation','matching-revision'],['observation','ledger-only']]);
   const absent=rows.at(-1)!;
-  expect(absent).toMatchObject({rowKind:'report-coverage-only',reportRelation:'report-only',id:"'"+removedId,reportedRecordRevision:'4',
+  expect(absent).toMatchObject({rowKind:'report-coverage-only',reportRelation:'report-only',csvTextEncoding:'apostrophe-v1',id:"'"+removedId,reportedRecordRevision:'4',
     recordInReport:'true',reportSnapshotStatus:'stale',reportId:report.id});
   for (const key of ['recordRevision','number','title','severity','rawNote','reviewed','measurement','createdAt','x','y','photoIds','syncState','failedAttempts','lastError','correctionCount','photoCalloutCount']) {
     expect(absent[key]).toBe('');
