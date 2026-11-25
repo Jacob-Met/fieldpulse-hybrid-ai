@@ -1,7 +1,7 @@
 import { severities, trades, triageFields } from '../ai/triage';
 import { photoCalloutLimits, triageReviewLimits, type PhotoCalloutInput, type TriageCorrectionInput } from '../types';
-import { matchesReportRevisions } from '../firebase/coordination';
-import type { CaptureInput, CloudReceipt, DefectRecord, InferenceResult, InspectionReport, SiteId } from '../types';
+import { equalEvidenceValue, matchesReportRevisions } from '../firebase/coordination';
+import type { CaptureInput, CloudReceipt, DefectRecord, InferenceResult, InspectionReport, ReportAcceptance, SiteId } from '../types';
 import { sampleRecords } from './samples';
 
 export interface ExportSnapshot {
@@ -17,11 +17,10 @@ export interface FieldStore {
   getRecords(): Promise<DefectRecord[]>;
   saveCapture(input: CaptureInput, inference: InferenceResult, captureId?: string): Promise<DefectRecord>;
   queue(ids: string[]): Promise<void>;
-  markSynced(receipt: CloudReceipt): Promise<void>;
-  recordFailure(ids: string[], message: string): Promise<void>;
-  markReviewed(id: string): Promise<void>;
+  acceptReport(report:InspectionReport, receipt?:CloudReceipt):Promise<ReportAcceptance>;
+  recordFailure(expectedRevisions: Record<string,number>, message: string): Promise<void>;
+  markReviewed(id: string): Promise<DefectRecord>;
   getPhoto(id: string): Promise<Blob | null>;
-  saveReport(report: InspectionReport): Promise<void>;
   getLatestReport(siteId: SiteId): Promise<InspectionReport | null>;
   close(): void;
 }
@@ -78,13 +77,13 @@ function withRevision(record: DefectRecord): DefectRecord {
   return record;
 }
 type Edit = (record: DefectRecord) => boolean;
-function edit(tx: IDBTransaction, ids: string[], change: Edit, fail: (message: string) => void) {
+function edit(tx: IDBTransaction, ids: string[], change: Edit, fail: (message: string) => void, missing: 'reject'|'skip'='reject') {
   const records = tx.objectStore(recordTable);
   for (const id of new Set(ids)) {
     const lookup = records.get(id);
     lookup.onsuccess = () => {
       const record = lookup.result as DefectRecord | undefined;
-      if (!record) { fail('Field record no longer exists.'); return; }
+      if (!record) { if (missing==='reject') fail('Field record no longer exists.'); return; }
       try {
         if (change(withRevision(record))) {
           record.updatedAt = timestamp();
@@ -162,6 +161,37 @@ function applyCallout(record:DefectRecord,input:PhotoCalloutInput,photo:unknown)
   record.revision++;
   if (record.syncState==='SYNCED_FIRESTORE') record.syncState='QUEUED_CLOUD';
   return true;
+}
+
+function reportCoverage(report:InspectionReport,receipt?:CloudReceipt):string[] {
+  if (!report.id.trim() || !Number.isFinite(Date.parse(report.createdAt))) throw new Error('A complete report identifier and date are required.');
+  const validReferences=(ids:string[],minimum:number)=>Array.isArray(ids) && ids.length>=minimum &&
+    new Set(ids).size===ids.length && ids.every(id=>typeof id==='string' && id.trim().length>0);
+  if (!report.remediations.length || report.remediations.some(item=>!validReferences(item.defectIds,1))) throw new Error('Report contains invalid remediation coverage.');
+  const ids=new Set(report.remediations.flatMap(item=>item.defectIds));
+  if (report.correlations.some(item=>!validReferences(item.defectIds,2) || item.defectIds.some(id=>!ids.has(id)))) throw new Error('Report contains invalid correlation coverage.');
+  const revisions=report.evidenceRevisions;
+  if (revisions!==undefined && (ids.size!==Object.keys(revisions).length || [...ids].some(id=>
+      !Object.hasOwn(revisions,id) || !Number.isSafeInteger(revisions[id]) || revisions[id]!<1))) throw new Error('Report revisions do not match its defect coverage.');
+  if (report.source==='local-demo' && receipt===undefined) return [...ids];
+  if (report.source!=='firebase-cloud' || !receipt || receipt.reportId!==report.id || !receipt.userId.trim() ||
+      !Number.isFinite(Date.parse(receipt.acknowledgedAt))) throw new Error('A matching Firestore acknowledgment is required for a cloud report only.');
+  if (receipt.defectIds.length!==ids.size || new Set(receipt.defectIds).size!==ids.size || receipt.defectIds.some(id=>!ids.has(id))) {
+    throw new Error('Receipt does not match the defects covered by the report.');
+  }
+  if (!matchesReportRevisions(revisions,receipt.revisions)) throw new Error('Receipt revisions do not match the saved report snapshot.');
+  return [...ids];
+}
+
+function acceptedReport(existing:InspectionReport|undefined,incoming:InspectionReport,receipt?:CloudReceipt):InspectionReport {
+  if (!existing) return incoming;
+  if (equalEvidenceValue(existing,incoming)) return existing;
+  if (receipt && existing.evidenceRevisions===undefined && incoming.evidenceRevisions) {
+    const {evidenceRevisions,...body}=incoming;
+    const {evidenceRevisions:priorMap,...priorBody}=existing;
+    if (equalEvidenceValue(priorBody,body)) return {...existing,evidenceRevisions};
+  }
+  throw new Error('This report ID already belongs to different report content.');
 }
 
 function matchesDraft(record:DefectRecord, draft:CaptureInput):boolean {
@@ -268,44 +298,44 @@ export async function createFieldStore(): Promise<FieldStore> {
         return true;
       }, fail);
     }),
-    markSynced: receipt => transact(db, [recordTable, reportTable], 'readwrite', (tx, _set, fail) => {
-      if (!receipt.userId.trim() || !receipt.reportId.trim() || !Number.isFinite(Date.parse(receipt.acknowledgedAt)) || !receipt.defectIds.length) {
-        fail('A complete Firestore acknowledgment is required.'); return;
-      }
-      const ids=new Set(receipt.defectIds);
-      if (ids.size!==receipt.defectIds.length || Object.keys(receipt.revisions).length!==ids.size ||
-          receipt.defectIds.some(id=>!Object.hasOwn(receipt.revisions,id) || !Number.isSafeInteger(receipt.revisions[id]) || receipt.revisions[id]!<1)) {
-        fail('Receipt must identify the acknowledged revision for every defect.'); return;
-      }
-      const lookup = tx.objectStore(reportTable).get(receipt.reportId);
-      lookup.onsuccess = () => {
-        const report: InspectionReport | undefined = lookup.result;
-        if (report?.source !== 'firebase-cloud') { fail('Cloud report acknowledgment does not match a stored Firebase report.'); return; }
-        if (report.evidenceRevisions!==undefined && !matchesReportRevisions(report.evidenceRevisions,receipt.revisions)) {
-          fail('Receipt revisions do not match the saved report snapshot.'); return;
-        }
-        const covered=new Set(report.remediations.flatMap(item=>item.defectIds));
-        if (covered.size!==ids.size || receipt.defectIds.some(id=>!covered.has(id))) {
-          fail('Receipt does not match the defects covered by the acknowledged report.'); return;
-        }
-        edit(tx, receipt.defectIds, record => {
-          if (record.siteId !== report.siteId || record.syncState === 'LOCAL_ONLY') throw new Error('Receipt does not match the queued records.');
-          const acknowledged=receipt.revisions[record.id]!;
-          if (acknowledged>record.revision) throw new Error('Receipt cites an unknown defect revision.');
-          if (acknowledged<record.revision || record.syncState==='SYNCED_FIRESTORE') return false;
-          record.syncState = 'SYNCED_FIRESTORE';
-          delete record.lastError;
-          return true;
-        }, fail);
-      };
-    }),
-    recordFailure: (ids, message) => transact(db, [recordTable], 'readwrite', (tx, _set, fail) => {
-      edit(tx, ids, record => {
-        if (record.syncState !== 'QUEUED_CLOUD') return false;
-        record.lastError = message.slice(0, 500);
+    async acceptReport(incoming,acknowledgment) {
+      const report=structuredClone(incoming), receipt=structuredClone(acknowledgment);
+      return transact<ReportAcceptance>(db,[recordTable,reportTable],'readwrite',(tx,set,fail)=>{
+        const ids=reportCoverage(report,receipt);
+        const reports=tx.objectStore(reportTable);
+        const lookup=reports.get(report.id);
+        lookup.onsuccess=()=>{
+          try {
+            const existing:InspectionReport|undefined=lookup.result;
+            const canonical=acceptedReport(existing,report,receipt);
+            if (canonical!==existing) reports.put(canonical);
+            const acceptedRevisions:Record<string,number>=Object.create(null);
+            set({report:canonical,acceptedRevisions});
+            edit(tx,ids,record=>{
+              if (record.siteId!==report.siteId) throw new Error('The report references an observation on a different drawing.');
+              const revision=report.evidenceRevisions?.[record.id];
+              if (revision!==undefined && revision>record.revision) throw new Error('The report cites an unknown observation revision.');
+              if (!receipt) return false;
+              if (record.syncState==='LOCAL_ONLY') throw new Error('Receipt does not match the queued observations.');
+              if (revision!==record.revision) return false;
+              acceptedRevisions[record.id]=revision;
+              if (record.syncState==='SYNCED_FIRESTORE') return false;
+              record.syncState='SYNCED_FIRESTORE';
+              delete record.lastError;
+              return true;
+            },fail);
+          } catch (error) {fail(error instanceof Error ? error.message : 'Report acceptance failed.');}
+        };
+      });
+    },
+    recordFailure: (expectedRevisions,message) => transact(db,[recordTable],'readwrite',(tx,_set,fail)=>{
+      const revisions=new Map(Object.entries(expectedRevisions));
+      edit(tx,[...revisions.keys()],record=>{
+        if (record.syncState!=='QUEUED_CLOUD' || revisions.get(record.id)!==record.revision) return false;
+        record.lastError=message.slice(0,500);
         record.attempts++;
         return true;
-      }, fail);
+      },fail,'skip');
     }),
     async addPhotoCallout(id,input) {
       const callout=normalizeCallout(input);
@@ -328,8 +358,9 @@ export async function createFieldStore(): Promise<FieldStore> {
         },fail);
       });
     },
-    markReviewed: id => transact(db, [recordTable], 'readwrite', (tx, _set, fail) => {
+    markReviewed: id => transact<DefectRecord>(db, [recordTable], 'readwrite', (tx, set, fail) => {
       edit(tx, [id], record => {
+        set(record);
         if (record.reviewed) return false;
         record.reviewed = true;
         record.revision++;
@@ -341,7 +372,6 @@ export async function createFieldStore(): Promise<FieldStore> {
       const query = tx.objectStore(photoTable).get(id);
       query.onsuccess = () => set(query.result ?? null);
     }),
-    saveReport: report => transact(db, [reportTable], 'readwrite', tx => { tx.objectStore(reportTable).put(report); }),
     getLatestReport: siteId => transact(db, [reportTable], 'readonly', (tx,set) => readLatestReport(tx,siteId,set)),
     close: () => db.close(),
   };
