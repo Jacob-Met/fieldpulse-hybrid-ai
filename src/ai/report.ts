@@ -1,6 +1,6 @@
 import { planDistance } from '../geometry';
 import type { Correlation, DefectRecord, InspectionReport, Remediation, SitePlan, Trade } from '../types';
-import { hasFields, readText, severities, trades } from './triage';
+import { hasFields, hasObservedMoisture, readText, severities, trades } from './triage';
 import { validatedPhotoCallouts, validatedTriageReview } from './review';
 
 export type EvidenceReport = InspectionReport & { evidenceRevisions: Record<string, number> };
@@ -89,7 +89,7 @@ export function demoReport(records: DefectRecord[], plan: SitePlan): EvidenceRep
     });
   }
   const electrical = sorted.filter(r => r.trade === 'electrical');
-  const wet = sorted.filter(r => r.trade === 'plumbing' || (r.trade === 'mechanical' && /water|leak|seep|condensate/i.test(r.rawNote)));
+  const wet = sorted.filter(r => (r.trade === 'plumbing' || r.trade === 'mechanical') && hasObservedMoisture(r.rawNote, r.measurement));
   const adjacent = new Set<string>();
   const radius = 0.16 * Math.min(plan.width, plan.height);
   for (const record of electrical) {
