@@ -361,6 +361,10 @@ describe('preliminary reports', () => {
     expect(refs('Check the pump for standing water.', '18 mm standing water')).toEqual(expected);
     expect(refs('Pump inspection.', '2.4 mm standing water')).toEqual(expected);
     expect(refs('Pump inspection.', 'Possible 2.4 mm standing water')).toEqual([]);
+    expect(refs('Standing water sensor is dry.')).toEqual([]);
+    expect(refs('Standing water alarm label replaced.')).toEqual([]);
+    expect(refs('Standing water beneath the pump.')).toEqual(expected);
+    expect(refs('Standing water beside the sensor.')).toEqual(expected);
     for (const note of ['No evidence of standing water.', 'Standing water was not observed.', 'Standing water isn’t present.',
       'Possible water leaking from the pump.', 'Is water leaking from the pump?', 'Water pipe leak detector label.']) {
       expect(refs(note)).toEqual([]);

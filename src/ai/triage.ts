@@ -67,7 +67,10 @@ function normalizeLines(value: string): string {
 
 // A preliminary moisture correlation needs a stated liquid condition. Equipment
 // names and questions about possible leaks do not establish an observation.
-const moistureCondition = /\b(?:(?:water|condensate|liquid) (?:is |was )?(?:leaking|seeping|dripping|pooling|ponding|pooled|beneath)|(?:standing|pooled|pooling|ponding) water|(?:water|condensate|moisture) (?:was |is )?(?:observed|visible|present|detected))\b/i;
+const moistureCondition = /\b(?:(?:water|condensate|liquid) (?:is |was )?(?:leaking|seeping|dripping|pooling|ponding|pooled|beneath)|(?:water|condensate|moisture) (?:was |is )?(?:observed|visible|present|detected))\b/i;
+// Accept a water reading on its own or with an observation or location.
+// In "standing water sensor", the phrase instead describes the equipment.
+const standingWater = /\b(?:standing|pooled|pooling|ponding) water(?=\s*$| (?:at|in|on|near|by|beside|beneath|under|around|along|across|below|above|(?:was |is )?(?:observed|seen|visible|present|detected))\b)/i;
 const qualifiedMoisture = /n['’]t\b|\b(?:no|not|never|neither|without|absent|possible|possibly|potential(?:ly)?|suspect(?:ed)?|maybe|may|might|could|if|whether|check|inspect|verify|monitor|history|previous(?:ly)?|resolved|ruled out)\b/i;
 // Keep question marks as terminators and decimal points inside field readings.
 const moistureBoundary = new RegExp('(\\.(?!\\d)|[!?;\\n]|' + contrastWords.source + ')', 'i');
@@ -78,7 +81,7 @@ export function hasObservedMoisture(note: string, measurement: string): boolean 
     const parts = field.split(moistureBoundary);
     for (let i = 0; i < parts.length; i += 2) {
       const clause = parts[i]!;
-      if (parts[i + 1] !== '?' && moistureCondition.test(clause) && !qualifiedMoisture.test(clause)) return true;
+      if (parts[i + 1] !== '?' && (moistureCondition.test(clause) || standingWater.test(clause)) && !qualifiedMoisture.test(clause)) return true;
     }
   }
   return false;
