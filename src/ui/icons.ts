@@ -1,5 +1,6 @@
 const paths = {
   plan: '<path d="m3 7 6-3 6 3 6-3v13l-6 3-6-3-6 3zM9 4v13m6-10v13"/>',
+  ruler: '<path d="m3 15 12-12 6 6L9 21zM7 11l3 3m1-7 3 3m1-7 3 3"/>',
   register: '<rect x="5" y="4" width="14" height="17" rx="1"/><path d="M9 8h6M9 12h6m-6 4h4"/>',
   report: '<path d="M5 3h9l5 5v13H5zM14 3v5h5M8 17v-3m4 3v-6m4 6v-4"/>',
   layers: '<path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',

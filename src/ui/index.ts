@@ -12,6 +12,8 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
   const el = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   el<HTMLDetailsElement>('.map-layers').hidden = !actions.onLayer;
 
+  const measure = el<HTMLButtonElement>('#measure-plan');
+  measure.hidden = !actions.onToggleMeasuring;
   const bundle = el<HTMLButtonElement>('[data-testid="evidence-bundle"]');
   bundle.hidden = !actions.onEvidenceBundle;
   let exportingBundle = false;
@@ -70,6 +72,10 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
     if (d.testid === 'dead-zone') actions.onToggleDeadZone();
     if (d.testid === 'new-defect') actions.onNewCapture();
     if (d.testid === 'escalate') void actions.onEscalate();
+    if (button === measure) {
+      actions.onToggleMeasuring?.();
+      if (state?.planMeasurement) blueprint.querySelector<SVGSVGElement>('svg')?.focus({ preventScroll: true });
+    }
     if (d.zoom) actions.onZoom(d.zoom as 'in' | 'out' | 'fit');
     const recordId = d.defectId ?? d.sourceId;
     if (recordId) {
@@ -140,6 +146,18 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
     txt('#metric-total', pad(all.length)); txt('#metric-critical', pad(all.filter(item => item.severity === 'critical').length));
     txt('#metric-pending', pad(all.filter(item => item.syncState !== 'SYNCED_FIRESTORE').length)); txt('#metric-review', pad(all.filter(item => item.reviewed).length));
     txt('#sheet-name', plan.name); txt('#sheet-num', plan.drawingNumber); txt('#sheet-subtitle', plan.subtitle); txt('#sheet-scale', `${plan.scaleLabel}  /  ${plan.revision}`);
+    const ruler = next.planMeasurement;
+    measure.disabled = next.busy || next.captureOpen || !next.storageReady;
+    measure.setAttribute('aria-pressed', String(Boolean(ruler)));
+    el('#drawing-hint').hidden = Boolean(ruler);
+    el('#measure-status').hidden = !ruler;
+    if (ruler) {
+      const result = ruler.end && ruler.meters !== null && Number.isFinite(ruler.meters) ? ruler.meters.toFixed(2) + ' m' : '';
+      txt('#measure-value', result ? 'Plan estimate · ' + result : 'Plan estimate');
+      const instruction = !ruler.start ? 'Choose a start point.' : !ruler.end ? 'Choose an end point.' : result ? 'Choose a new start point.' : 'Scale unavailable.';
+      txt('#measure-guidance', 'Sample drawing · ' + instruction);
+      blueprint.setAttribute('aria-describedby', 'measure-status');
+    } else blueprint.removeAttribute('aria-describedby');
     txt('#record-count', pad(filtered.length)); severity.value = next.filter; trade.value = next.tradeFilter;
     html('#records', filtered.length ? filtered.map(item => registerRow(item, next.selectedId)).join('') : '<div class="empty"><b>No matching defects</b><p>Log an observation or change the filters.</p></div>');
     txt('#list-foot', `${filtered.length} of ${all.length} defects on this drawing`);
