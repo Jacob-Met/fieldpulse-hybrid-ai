@@ -247,3 +247,8 @@ dialog.photo-view{width:min(720px,calc(100% - 28px));max-height:calc(100dvh - 28
 #storage-dialog button{min-width:44px;min-height:44px}
 @media(max-width:650px){.storage-trigger{padding:0 8px;font-size:11px}#storage-dialog .dialog-foot{flex-wrap:wrap}#storage-dialog .dialog-foot button{white-space:normal}}
 .storage-trigger[hidden],#storage-dialog button[hidden]{display:none}
+
+.evidence-progress{display:contents}
+.evidence-progress>span:not(:empty){flex-basis:100%;padding-top:6px;color:#efc891;font-size:12px}
+.evidence-progress>span:empty{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.evidence-progress button:not([hidden]){min-width:44px;min-height:44px;border-color:#b4915d;color:#f5d39f}
