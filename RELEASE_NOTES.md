@@ -1,5 +1,17 @@
 # FieldPulse release notes
 
+## 1.7.0 — Numbered callouts on original photo evidence
+
+Inspectors can place numbered points on a photo using touch, mouse or keyboard, preview the location, add a short note and save while offline. Coordinates refer to the full oriented image. The original photo bytes remain unchanged. Each saved callout has its own operation UUID, prior record revision and timestamp; the shared revision advances once without marking the observation reviewed. Limits preserve up to eight points per photo and 32 per observation, with explicit messages at capacity.
+
+The gallery retains the active image URL and draft when another tab updates the selected record. A stale draft remains available with its original opening revision, and a failed write retains its operation UUID for an identical retry. Cloud validation preserves the ordered, interleaved callout and triage histories and attributes photo labels to the inspector; no image pixels are sent to the text model. Older records that were already reviewed at revision one remain compatible.
+
+The evidence ZIP adds `photo-review.html`, a portable review sheet with numbered overlays and notes linked to unchanged original files. Its manifest maps callouts to their attachments and retains their SHA-256 digests. JSON, CSV and printable HTML also preserve the complete callout history. Image decoding remains subject to the viewer's support for the original file format.
+
+Validation on the frozen source: strict TypeScript, 61 unit tests with 505 assertions, twelve real field-browser tests with 87 assertions, seven pending-report browser tests with 30 assertions, production build and both requested viewport workflows. Tests verified a conflicting peer review, retained draft and URL, a real aborted record write, same-UUID retry, exactly one saved callout, normalized coordinates, unchanged photo hashes, offline reload and all four exports. Lead and p3 each reviewed all twenty screenshots. There were zero browser errors or horizontal overflow. Photos and historical synced rows in these checks are explicit test fixtures; reports used the labeled local demo route.
+
+Android 1.7.0 (code 1007000) built offline in 47 seconds. Its v2 debug signature, three compiled native bridge methods and all twelve packaged web payload hashes passed verification; source and APK digest are recorded in `media/android-build.json`. Physical-device inference, live Firebase/attestation and iOS compilation remain unverified. Software zoom/layout p95 was 7.3 ms desktop and 1.2 ms mobile, with medians of 0.6 ms and 0.7 ms. Desktop remains above the below-4 ms target; these shared-host results are not hardware performance measurements.
+
 ## 1.6.0 — Auditable field triage corrections
 
 Inspectors can correct a saved observation's severity and trade with a required reason. The original suggestion, raw note, location, readings, photos and model provenance remain intact. Each correction records its operation ID, expected revision and commit time in an append-only history. The current classification and safety action change together, the record advances one revision and a previously synced observation returns to the cloud queue. Replaying an identical operation returns the current record; stale or conflicting edits fail without changing evidence.

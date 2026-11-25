@@ -1,19 +1,19 @@
 {
   "source": {
-    "commit": "1606be91a057573629d0ffb92366a4b096d55eec",
-    "tree": "9d1126b84e1050f19b32f7fa247f84ee2bd1672d",
+    "commit": "0f626c200ee76843b43ed29a9fbd581f39f9feff",
+    "tree": "40f1820f1521426cef7310e86d56a481df6fb77a",
     "trackedChanges": "",
-    "publishedCommit": "14e55b4869b46554ae778479f99860934da25916"
+    "publishedCommit": "2e2b8f791915497a50993ee9102ae6d41bdc9409"
   },
-  "testedAt": "2026-11-24T23:57:08.883Z",
+  "testedAt": "2026-11-25T00:12:51.249Z",
   "browser": "158.0.8127.0",
   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
   "frames": {
     "desktop": {
       "samples": 32,
       "interaction": "synchronous zoom handler and layout, per animation frame",
-      "medianMs": 0.8999999985098839,
-      "p95Ms": 21.300000000745058,
+      "medianMs": 0.5999999977648258,
+      "p95Ms": 7.300000000745058,
       "webglDrawCalls": 0,
       "gpuMs": null,
       "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -21,8 +21,8 @@
     "mobile": {
       "samples": 32,
       "interaction": "synchronous zoom handler and layout, per animation frame",
-      "medianMs": 0.8999999985098839,
-      "p95Ms": 2.800000000745058,
+      "medianMs": 0.6999999992549419,
+      "p95Ms": 1.199999999254942,
       "webglDrawCalls": 0,
       "gpuMs": null,
       "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -31,7 +31,7 @@
   "workflows": {
     "desktop": {
       "evidenceBundle": {
-        "entries": 6,
+        "entries": 7,
         "photoCount": 2,
         "verifiedPhotoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890",
         "verifiedPhotoHashes": [
@@ -39,7 +39,18 @@
           "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933"
         ],
         "drawingPins": 6,
-        "snapshotAsOf": "2026-11-24T23:58:59.574Z"
+        "snapshotAsOf": "2026-11-25T00:13:30.013Z"
+      },
+      "photoCallout": {
+        "callouts": 1,
+        "position": {
+          "x": 0.619444,
+          "y": 0.318056
+        },
+        "stableRetryId": true,
+        "staleDraftRetained": true,
+        "originalPhotoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890",
+        "reloaded": true
       },
       "freshExports": {
         "suppressedPeerNotifications": 1,
@@ -53,10 +64,10 @@
         "recordCount": 6,
         "peerPhotoSha256": "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933",
         "snapshotAsOf": {
-          "json": "2026-11-24T23:58:59.196Z",
-          "csv": "2026-11-24T23:58:59.334Z",
-          "html": "2026-11-24T23:58:59.422Z",
-          "zip": "2026-11-24T23:58:59.574Z"
+          "json": "2026-11-25T00:13:29.753Z",
+          "csv": "2026-11-25T00:13:29.855Z",
+          "html": "2026-11-25T00:13:29.947Z",
+          "zip": "2026-11-25T00:13:30.013Z"
         }
       },
       "contextFixture": {
@@ -83,7 +94,7 @@
         "unintendedDownloads": 0
       },
       "triageCorrection": {
-        "revision": 3,
+        "revision": 4,
         "originalPhotoVerified": true,
         "retryUUIDPreserved": true,
         "historyEntries": 1,
@@ -100,7 +111,7 @@
       },
       "source": "rules",
       "modelLabel": "Local rules",
-      "latencyMs": 23.4,
+      "latencyMs": 15.6,
       "position": {
         "x": 0.36400001812925425,
         "y": 0.42800002900680684
@@ -132,7 +143,7 @@
     },
     "mobile": {
       "evidenceBundle": {
-        "entries": 6,
+        "entries": 7,
         "photoCount": 2,
         "verifiedPhotoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890",
         "verifiedPhotoHashes": [
@@ -140,7 +151,18 @@
           "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933"
         ],
         "drawingPins": 6,
-        "snapshotAsOf": "2026-11-25T00:01:05.194Z"
+        "snapshotAsOf": "2026-11-25T00:13:55.812Z"
+      },
+      "photoCallout": {
+        "callouts": 1,
+        "position": {
+          "x": 0.618367,
+          "y": 0.319069
+        },
+        "stableRetryId": true,
+        "staleDraftRetained": true,
+        "originalPhotoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890",
+        "reloaded": true
       },
       "freshExports": {
         "suppressedPeerNotifications": 1,
@@ -154,10 +176,10 @@
         "recordCount": 6,
         "peerPhotoSha256": "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933",
         "snapshotAsOf": {
-          "json": "2026-11-25T00:01:04.229Z",
-          "csv": "2026-11-25T00:01:04.666Z",
-          "html": "2026-11-25T00:01:04.974Z",
-          "zip": "2026-11-25T00:01:05.194Z"
+          "json": "2026-11-25T00:13:55.595Z",
+          "csv": "2026-11-25T00:13:55.666Z",
+          "html": "2026-11-25T00:13:55.745Z",
+          "zip": "2026-11-25T00:13:55.812Z"
         }
       },
       "contextFixture": {
@@ -184,7 +206,7 @@
         "unintendedDownloads": 0
       },
       "triageCorrection": {
-        "revision": 3,
+        "revision": 4,
         "originalPhotoVerified": true,
         "retryUUIDPreserved": true,
         "historyEntries": 1,
@@ -201,7 +223,7 @@
       },
       "source": "rules",
       "modelLabel": "Local rules",
-      "latencyMs": 5.9,
+      "latencyMs": 13.7,
       "position": {
         "x": 0.364000006036444,
         "y": 0.42800001152312106
@@ -237,6 +259,7 @@
     "desktop-solar.png",
     "desktop-parking.png",
     "desktop-capture.png",
+    "desktop-photo-callout.png",
     "desktop-report.png",
     "desktop-cost-schedule.png",
     "desktop-triage-correction.png",
@@ -246,6 +269,7 @@
     "mobile-solar.png",
     "mobile-parking.png",
     "mobile-capture.png",
+    "mobile-photo-callout.png",
     "mobile-report.png",
     "mobile-cost-schedule.png",
     "mobile-triage-correction.png",
@@ -256,12 +280,12 @@
   "testGates": {
     "typecheck": "passed",
     "unit": {
-      "tests": 56,
-      "assertions": 426
+      "tests": 61,
+      "assertions": 505
     },
     "fieldBrowser": {
-      "tests": 11,
-      "assertions": 64
+      "tests": 12,
+      "assertions": 87
     },
     "pendingBrowser": {
       "tests": 7,
@@ -269,7 +293,7 @@
     },
     "productionBuild": "passed",
     "workflow": "passed",
-    "sourceCommit": "1606be91a057573629d0ffb92366a4b096d55eec"
+    "sourceCommit": "0f626c200ee76843b43ed29a9fbd581f39f9feff"
   },
   "visualReview": {
     "reviewers": [
@@ -281,6 +305,7 @@
       "desktop-solar.png",
       "desktop-parking.png",
       "desktop-capture.png",
+      "desktop-photo-callout.png",
       "desktop-report.png",
       "desktop-cost-schedule.png",
       "desktop-triage-correction.png",
@@ -290,6 +315,7 @@
       "mobile-solar.png",
       "mobile-parking.png",
       "mobile-capture.png",
+      "mobile-photo-callout.png",
       "mobile-report.png",
       "mobile-cost-schedule.png",
       "mobile-triage-correction.png",
@@ -315,6 +341,7 @@
     "iosCompiled": false,
     "historicalSyncRows": "Test-only IndexedDB fixtures",
     "reports": "Local demo; queued defects remain queued",
-    "timing": "Synchronous zoom handler and layout on shared software-rendered host; desktop p95 21.3 ms exceeds the below-4 ms target. Not a physical device or GPU measurement."
+    "photoInput": "Small deterministic PNG test fixtures; original byte hashes retained",
+    "timing": "Synchronous zoom handler and layout on shared software-rendered host; desktop p95 7.3 ms exceeds the below-4 ms target. Not a physical device or GPU measurement."
   }
 }
