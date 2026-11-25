@@ -1,5 +1,15 @@
 # FieldPulse release notes
 
+## 1.15.0 — Bound stalled on-device availability checks
+
+The local router now keeps at most one unresolved availability probe for each actual native or browser provider instance. A later capture skips that pending provider and can try another local provider or use local rules immediately. Resolution or rejection releases the guard without caching readiness; a replacement provider is independent. A late result checks the capture's abort signal before generation, session creation or falling through from native to browser. The existing 200 ms budget and native-generation slot remain unchanged. Providers expose no cancellation API for availability, so a permanently unresolved instance remains skipped until it settles or is replaced.
+
+Four added deterministic capability-double tests cover repeated native and browser captures, late resolution, rejection cleanup, replacement providers and expired native checks that must not start browser work. These checks establish router behavior without claiming that a physical model or Firebase service was exercised. Original field evidence, queue states, report acceptance and presentation are unchanged.
+
+All gates passed on the same frozen source on their first runs: strict TypeScript; 77 unit tests with 692 assertions; sixteen field-browser cases with 162 assertions; seven pending-report cases with 30 assertions; seven controlled reconnect cases with 47 assertions; production build and both full viewport workflows. Lead and p3 each inspected all twenty-eight final images at 1920×1080 and 390×844. Production browser errors and horizontal overflow remained zero. The production workflow took 91 seconds; the complete web gate took 490 seconds including shared-host pauses, without retries or deadline changes.
+
+Android 1.15.0 (code 1015000) built offline: BUILD SUCCESSFUL in 2m 40s. Its v2 debug signature, three compiled native bridge methods and all twelve packaged web payload hashes passed verification. The exact source and APK digest are recorded in media/. Physical-device inference, live Firebase/attestation and iOS compilation remain unverified. Software zoom/layout p95 was 4.3 ms desktop and 12.2 ms mobile, above the 4 ms target; medians were 0.8 ms and 1.1 ms. These shared-host software values do not establish hardware or native-model performance.
+
 ## 1.14.0 — Place keyboard observations from the focused drawing pin
 
 After locating an existing observation, the first arrow key now starts from that pin's actual normalized position and moves by the current zoom-adjusted step. Focus then moves to the drawing, where Enter or Space opens capture at the displayed cursor. Direct pin activation still selects its existing record and clears an abandoned placement cursor. Escape clears placement; measurement and overlap selection retain their existing behavior. This change does not write existing observation data.
