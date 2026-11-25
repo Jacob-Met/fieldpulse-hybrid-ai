@@ -834,3 +834,89 @@ test('transient ruler measures across pins and viewport changes, ignoring pan, p
   await svg.focus();await page.keyboard.press('Enter');expect(await page.evaluate(()=>window.pinPosition)).toEqual({x:.5,y:.5});
   await page.close();
 });
+
+test('locate preserves fully visible pins and exposes the entire corner target through resize without moving evidence',async()=>{
+  const page=await freshPage();
+  const result=await page.evaluate(async()=>{
+    const plan=window.field.sitePlans[0]!, store=await window.field.createFieldStore();
+    const sample=(await store.getRecords()).find(record=>record.siteId===plan.id)!;store.close();
+    const row=(id:string,x:number,y:number)=>({...sample,id,position:{x,y}});
+    const records=[row('letterboxed',0,.5),row('corner',0,0),row('coincident',0,0),row('opposite',1,1),row('invalid',1.01,.5)];
+    const other={...row('other-site',.3,.2),siteId:'solar' as const};
+    const original=JSON.stringify(records);
+    const host=document.querySelector<HTMLElement>('#drawing')!;
+    host.style.cssText='width:1100px;height:310px';
+    let selected='',captureCount=0,groupCount=0;
+    const board=window.field.createPinboard(host,{onPin:()=>{captureCount++;},onSelect:id=>{selected=id;},onSelectGroup:()=>{groupCount++;}});
+    board.render(plan,records,'letterboxed',null);
+    const svg=host.querySelector('svg')!;
+    const settled=()=>new Promise<void>(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())));
+    const view=()=>svg.getAttribute('viewBox');
+    const focused=()=>document.activeElement?.getAttribute('data-pin-id');
+    function target(id:string) {
+      const marker=host.querySelector<SVGGElement>('[data-pin-id="'+id+'"]')!;
+      const box=marker.querySelector('circle[fill="transparent"]')!.getBoundingClientRect(),bounds=svg.getBoundingClientRect();
+      return {inside:box.left>=bounds.left-.02 && box.right<=bounds.right+.02 && box.top>=bounds.top-.02 && box.bottom<=bounds.bottom+.02,
+        width:box.width,height:box.height,position:marker.getAttribute('transform')};
+    }
+    await settled();
+    const initial=view(),insideLetterbox=target('letterboxed').inside;
+    const kept=board.locate('letterboxed') && initial===view();
+    board.zoom('in');board.zoom('in');board.zoom('in');board.setLayer('services',false);
+    const zoom=host.dataset.zoom;
+    // Only matches already supplied by the controller's filters may be located.
+    board.render(plan,[records[0]!,records[4]!,other],null,null);
+    svg.focus();svg.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));
+    const beforeInvalid=view(),cursor=svg.querySelector('[data-placement-cursor]');
+    const invalid=['corner','invalid','other-site','absent'].map(id=>board.locate(id));
+    host.style.display='none';
+    const hidden=board.locate('letterboxed');host.style.display='';
+    const invalidUnchanged=beforeInvalid===view() && cursor!==null && svg.querySelector('[data-placement-cursor]')===cursor;
+    board.render(plan,records,'corner',null);
+    const initiallyOffscreen=!target('corner').inside;
+    const located=board.locate('corner');
+    const wide=target('corner');
+    const cursorCleared=!svg.querySelector('[data-placement-cursor]');
+    const last=svg.querySelector('[data-pin-layer]')!.lastElementChild?.getAttribute('data-pin-id');
+    const hasFocus=focused()==='corner';
+    const locatedView=view();
+    board.render(plan,records,'corner',null);
+    const sameRender=focused()==='corner' && locatedView===view();
+    host.style.cssText='width:350px;height:660px';
+    await settled();
+    const tall=target('corner');
+    board.render(plan,records,'opposite',null);
+    board.locate('opposite');
+    const opposite=target('opposite');
+    (document.activeElement as Element).dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+    const unchangedZoom=zoom===host.dataset.zoom;
+    const servicesHidden=[...svg.querySelectorAll<SVGGraphicsElement>('[data-drawing-layer="services"]')].every(el=>el.style.display==='none');
+    const box=svg.getBoundingClientRect();
+    svg.dispatchEvent(new WheelEvent('wheel',{deltaY:1,clientX:box.left+box.width/2,clientY:box.top+box.height/2,bubbles:true,cancelable:true}));
+    const v=svg.viewBox.baseVal;
+    const manualCleared=v.x>=-.001 && v.y>=-.001 && v.x+v.width<=plan.width+.001 && v.y+v.height<=plan.height+.001;
+    board.zoom('fit');
+    const fitted=view()==='0 0 '+plan.width+' '+plan.height;
+    board.render(window.field.sitePlans[1]!,[other],other.id,null);
+    const switched=board.locate('corner');
+    const evidenceUnchanged=JSON.stringify(records)===original;
+    board.destroy();
+    return {insideLetterbox,kept,invalid,hidden,invalidUnchanged,initiallyOffscreen,located,wide,tall,opposite,cursorCleared,last,hasFocus,sameRender,
+      selected,unchangedZoom,servicesHidden,manualCleared,fitted,switched,evidenceUnchanged,captureCount,groupCount};
+  });
+  expect(result.insideLetterbox && result.kept).toBe(true);
+  expect(result.invalid).toEqual([false,false,false,false]);
+  expect(result.hidden).toBe(false);
+  expect(result.invalidUnchanged && result.initiallyOffscreen && result.located).toBe(true);
+  for (const [target,position] of [[result.wide,'translate(0 0)'],[result.tall,'translate(0 0)'],[result.opposite,'translate(1000 610)']] as const) {
+    expect(target.inside).toBe(true);
+    expect(target.width).toBeCloseTo(44,2);expect(target.height).toBeCloseTo(44,2);
+    expect(target.position).toBe(position);
+  }
+  expect(result.cursorCleared && result.hasFocus && result.sameRender).toBe(true);
+  expect(result.last).toBe('corner');expect(result.selected).toBe('opposite');
+  expect(result.unchangedZoom && result.servicesHidden && result.manualCleared && result.fitted).toBe(true);
+  expect(result.switched).toBe(false);expect(result.evidenceUnchanged).toBe(true);
+  expect([result.captureCount,result.groupCount]).toEqual([0,0]);
+  await page.close();
+});

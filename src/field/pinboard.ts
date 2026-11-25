@@ -5,6 +5,7 @@ import { pinColors } from './drawing';
 import type { DrawingLayer } from './plans';
 
 export interface Pinboard {
+  locate(id:string):boolean;
   setMeasuring(enabled:boolean):void;
   setLayer(layer: DrawingLayer, visible: boolean): void;
   render(plan: SitePlan, records: DefectRecord[], selectedId: string | null, position: Position | null): void;
@@ -33,6 +34,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
   let plan: SitePlan | undefined;
   let visibleRecords: DefectRecord[]=[];
   let scale = 1, cx = 0, cy = 0;
+  let located:DefectRecord|null=null;
   // The sheet fills this padding-free viewport. Seed once before writing any viewBox.
   let viewport:DOMRectReadOnly=container.getBoundingClientRect();
   let markerUnits=1;
@@ -91,14 +93,24 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
   function updateView() {
     if (!plan || !svg) return;
     const w = plan.width / scale, h = plan.height / scale;
-    cx = clamp(cx,w/2,plan.width-w/2);
-    cy = clamp(cy,h/2,plan.height-h/2);
+    const units=viewport.width>0 && viewport.height>0 ? Math.max(w/viewport.width,h/viewport.height) : null;
+    let marginX=0,marginY=0;
+    if (located && units!==null) {
+      const x=located.position.x*plan.width,y=located.position.y*plan.height;
+      const halfX=viewport.width*units/2,halfY=viewport.height*units/2,radius=hitRadius*units;
+      // The nominal viewBox may be smaller than the viewport along one axis (xMidYMid meet).
+      // Only add sheet-edge space that the existing letterboxing cannot already provide.
+      marginX=Math.max(0,radius-(halfX-w/2));
+      marginY=Math.max(0,radius-(halfY-h/2));
+      if (Math.abs(x-cx)+radius>halfX || Math.abs(y-cy)+radius>halfY) {cx=x;cy=y;}
+    }
+    if (!located || units!==null) {
+      cx=clamp(cx,w/2-marginX,plan.width-w/2+marginX);
+      cy=clamp(cy,h/2-marginY,plan.height-h/2+marginY);
+    }
     svg.setAttribute('viewBox',[cx-w/2,cy-h/2,w,h].join(' '));
     container.dataset.zoom = String(Math.round(scale*100));
-    if (viewport.width<=0 || viewport.height<=0) return;
-    // Invert the default xMidYMid meet scale, including horizontal/vertical letterboxing.
-    const units=Math.max(w/viewport.width,h/viewport.height);
-    if (units===markerUnits) return;
+    if (units===null || units===markerUnits) return;
     markerUnits=units;
     if (measurement?.start) paintRuler();
     for (const marker of overlay?.querySelectorAll<SVGGElement>('[data-marker-symbol]') ?? []) {
@@ -106,6 +118,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
     }
   }
   function zoomAt(factor: number, origin?: Position) {
+    located=null;
     const next = clamp(scale * factor,1,6);
     if (origin) {
       cx = origin.x + (cx - origin.x) * scale / next;
@@ -114,7 +127,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
     scale = next;
     updateView();
   }
-  function fit() { if (plan) { scale = 1; cx = plan.width/2; cy = plan.height/2; updateView(); } }
+  function fit() { if (plan) { located=null; scale = 1; cx = plan.width/2; cy = plan.height/2; updateView(); } }
   function addMarker(pos: Position, record?: DefectRecord, selected = false) {
     if (!overlay || !plan) return;
     const wrap = element('g',{transform:'translate('+pos.x*plan.width+' '+pos.y*plan.height+')'});
@@ -190,6 +203,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
     const from=toSheet(oldPinch?.mid ?? previous);
     const to=toSheet(nextPinch?.mid ?? current);
     if (!from || !to) return;
+    located=null;
     cx+=from.x-to.x; cy+=from.y-to.y;
     if (oldPinch && nextPinch && oldPinch.span>0) zoomAt(nextPinch.span/oldPinch.span,from);
     else updateView();
@@ -258,6 +272,23 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
   });
   resize.observe(container);
   return {
+    locate(id) {
+      if (!plan || !svg || !overlay) return false;
+      const record=visibleRecords.find(record=>record.id===id);
+      if (!record || record.siteId!==plan.id || ![record.position.x,record.position.y].every(value=>Number.isFinite(value) && value>=0 && value<=1)) return false;
+      const marker=overlay.querySelector<SVGGElement>('[data-pin-id="'+CSS.escape(id)+'"]');
+      // Read real dimensions here: ResizeObserver can still hold the last visible size for a newly hidden sheet.
+      const bounds=svg.getBoundingClientRect();
+      if (!marker || bounds.width<=0 || bounds.height<=0) return false;
+      viewport=bounds;
+      located=record;
+      keyboardCursor=null;
+      overlay.querySelector('[data-placement-cursor]')?.remove();
+      updateView();
+      if (overlay.lastElementChild!==marker) overlay.append(marker);
+      marker.focus({preventScroll:true});
+      return true;
+    },
     setMeasuring,
     render(next,records,selectedId,position) {
       const changedSite=Boolean(plan && plan.id!==next.id && measurement);
@@ -282,6 +313,8 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
       const focused=document.activeElement?.getAttribute('data-pin-id');
       overlay?.replaceChildren();
       visibleRecords=records.filter(r=>r.siteId===next.id);
+      const locatedId=located?.id;
+      if (locatedId) located=visibleRecords.find(record=>record.id===locatedId) ?? null;
       let selected:DefectRecord|undefined;
       for (const record of visibleRecords) {
         if (record.id===selectedId) selected=record;
