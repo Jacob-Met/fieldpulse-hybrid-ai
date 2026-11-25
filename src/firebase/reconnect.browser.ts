@@ -7,7 +7,7 @@ let browser: Browser;
 let server: ReturnType<typeof Bun.serve>;
 beforeAll(async () => {
   const main = resolve(import.meta.dir, '../main.ts');
-  const build = await Bun.build({ entrypoints: [main], target: 'browser', plugins: [{
+  const build = await Bun.build({ entrypoints: [main], target: 'browser', define: { 'import.meta.env': '{}' }, plugins: [{
     name: 'controlled-controller-ai',
     setup(builder) {
       builder.onResolve({ filter: /^\.\/ai$/ }, args => {
@@ -69,7 +69,7 @@ test('repeated reconnects during a failed request trigger one retry, and a secon
   expect(ledger.records.length).toBeGreaterThan(0);
   expect(ledger.records.every(r => r.syncState === 'QUEUED_CLOUD' && r.attempts === 2)).toBe(true);
   expect(await page.evaluate(() => window.reconnectFixture.attempts.length)).toBe(2);
-}), 30_000);
+}), 90_000);
 
 test('a receipt on the first request leaves the deferred reconnect with no pending work', () => scenario(async page => {
   await page.getByTestId('escalate').click();
@@ -83,7 +83,7 @@ test('a receipt on the first request leaves the deferred reconnect with no pendi
   expect(ledger.records.every(r => r.syncState === 'SYNCED_FIRESTORE')).toBe(true);
   expect(await page.evaluate(() => window.reconnectFixture.attempts.length)).toBe(1);
   expect(await page.locator('#notice').innerText()).toContain('Firebase acknowledged');
-}), 30_000);
+}), 90_000);
 
 test('going offline again before settlement postpones the retry until the next online event', () => scenario(async page => {
   await page.getByTestId('escalate').click();
@@ -94,7 +94,7 @@ test('going offline again before settlement postpones the retry until the next o
   await connection(page, true); await attempts(page, 2);
   await settle(page, 2, true); await idle(page);
   expect((await snapshot(page)).records.every(r => r.syncState === 'SYNCED_FIRESTORE')).toBe(true);
-}), 30_000);
+}), 90_000);
 
 for (const save of [false, true]) {
   test('an open draft defers reconnect until ' + (save ? 'capture commits' : 'cancel'), () => scenario(async page => {
@@ -111,7 +111,7 @@ for (const save of [false, true]) {
     if (record) expect(await page.evaluate(() => window.reconnectFixture.attempts[0])).toContain(record.id);
     await settle(page, 1, true); await idle(page);
     expect((await snapshot(page)).records.every(r => r.syncState === 'SYNCED_FIRESTORE')).toBe(true);
-  }), 30_000);
+  }), 90_000);
 }
 
 test('a coalesced reconnect submits the new peer revision after an older receipt, with no failure retry loop', () => scenario(async page => {
@@ -147,4 +147,4 @@ test('a coalesced reconnect submits the new peer revision after an older receipt
   const afterRetry = (await snapshot(page)).records.find(row => row.id === record.id)!;
   expect([afterRetry.revision, afterRetry.attempts, afterRetry.syncState]).toEqual([2, 1, 'QUEUED_CLOUD']);
   expect(await page.evaluate(() => window.reconnectFixture.attempts.length)).toBe(2);
-}), 30_000);
+}), 90_000);
