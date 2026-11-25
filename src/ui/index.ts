@@ -9,7 +9,7 @@ import { esc, pad, registerRow, detail, reportBody, selectionChooser } from './r
 import './styles.css';
 
 const siteNames: Record<SiteId, string> = { mechanical: 'Mechanical room', solar: 'Rooftop solar array', parking: 'Parking deck' };
-export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBundle?(): Promise<void> }) {
+export function createUI(root: HTMLElement, actions: UIActions) {
   root.innerHTML = layout;
   const el = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   el<HTMLDetailsElement>('.map-layers').hidden = !actions.onLayer;
@@ -27,9 +27,41 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
   }
   const measure = el<HTMLButtonElement>('#measure-plan');
   measure.hidden = !actions.onToggleMeasuring;
+  const formatButtons = root.querySelectorAll<HTMLButtonElement>('.export-controls button[data-export]');
   const bundle = el<HTMLButtonElement>('[data-testid="evidence-bundle"]');
   bundle.hidden = !actions.onEvidenceBundle;
-  let exportingBundle = false;
+  const cancelBundle = el<HTMLButtonElement>('[data-testid="cancel-evidence-export"]');
+  const bundleStatus = el('[data-testid="evidence-progress"]');
+  let bundleRun: symbol | null = null;
+  let focusCancel = false;
+  let restoreBundleFocus = false;
+  let focusRestoreQueued = false;
+  function syncBundleControls() {
+    const preparing = Boolean(state?.evidenceExporting);
+    const showCancel = preparing && Boolean(actions.onCancelEvidenceBundle);
+    if (!showCancel && document.activeElement === cancelBundle) restoreBundleFocus = true;
+    bundle.disabled = Boolean(bundleRun || preparing || !state?.storageReady || state.busy);
+    cancelBundle.hidden = !showCancel;
+    const feedback = preparing ? 'Preparing evidence ZIP…' : '';
+    if (bundleStatus.textContent !== feedback) bundleStatus.textContent = feedback;
+    if (showCancel && focusCancel) {
+      focusCancel = false;
+      if (document.activeElement === bundle || document.activeElement === document.body) {
+        cancelBundle.focus({preventScroll:true});
+      }
+    }
+    if (restoreBundleFocus && !bundle.disabled && !focusRestoreQueued) {
+      focusRestoreQueued = true;
+      queueMicrotask(() => {
+        focusRestoreQueued = false;
+        if (!restoreBundleFocus) return;
+        const canRestore = document.activeElement === cancelBundle || document.activeElement === document.body;
+        if (canRestore && bundle.disabled) return; // Reconnect can start during the same render cycle.
+        restoreBundleFocus = false;
+        if (canRestore && bundle.isConnected) bundle.focus({preventScroll:true});
+      });
+    }
+  }
   const blueprint = el('#blueprint');
   // The drawing interprets touch through pointer events. A compatibility click after
   // revealing the chooser can otherwise activate a control that scrolled beneath the tap.
@@ -120,11 +152,24 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
       if (d.sourceId) panel.focus({ preventScroll: true });
       panel.scrollIntoView({ block: 'nearest' });
     }
-    if (d.testid === 'evidence-bundle' && actions.onEvidenceBundle && !exportingBundle) {
-      exportingBundle = true; bundle.disabled = true;
-      void actions.onEvidenceBundle().catch(() => txt('#notice', 'Evidence export failed. Your field records remain on this device.')).finally(() => {
-        exportingBundle = false; bundle.disabled = !state?.storageReady || state.busy;
+    if (button === bundle && actions.onEvidenceBundle && !bundleRun) {
+      const run = Symbol();
+      bundleRun = run;
+      focusCancel = document.activeElement === bundle;
+      bundle.disabled = true;
+      void actions.onEvidenceBundle().catch(() => {
+        if (bundleRun === run) txt('#notice', 'Evidence export failed. Your field records remain on this device.');
+      }).finally(() => {
+        if (bundleRun !== run) return;
+        bundleRun = null;
+        focusCancel = false;
+        syncBundleControls();
       });
+    }
+    if (button === cancelBundle && state?.evidenceExporting && actions.onCancelEvidenceBundle) {
+      bundleRun = null;
+      focusCancel = false;
+      actions.onCancelEvidenceBundle();
     }
     if (d.correct && !state?.busy) {
       const record = state?.records.find(item => item.id === d.correct);
@@ -132,7 +177,7 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
     }
     if (d.locate) actions.onLocateOnDrawing?.(d.locate);
     if (d.review) void actions.onMarkReviewed(d.review);
-    if (d.export) actions.onExport(d.export as ExportFormat);
+    if (d.export && button.getAttribute('aria-disabled') !== 'true') actions.onExport(d.export as ExportFormat);
     if (d.close !== undefined) actions.onCloseCapture();
   };
   const change = (event: Event) => {
@@ -228,7 +273,8 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
     txt('#notice', next.notice); txt('#capture-notice', next.notice);
     txt('#capture-site', `${plan.shortName} · ${plan.drawingNumber}`); txt('#capture-position', next.position ? `X ${next.position.x.toFixed(3)} / Y ${next.position.y.toFixed(3)}` : 'Place a pin on the drawing');
     newDefect.disabled = !next.storageReady || next.busy; save.disabled = submitPending || next.busy || !next.storageReady;
-    bundle.disabled = exportingBundle || !next.storageReady || next.busy;
+    for (const button of formatButtons) button.setAttribute('aria-disabled', String(!next.storageReady || next.busy));
+    syncBundleControls();
     escalate.disabled = offline || next.busy || !all.length;
     escalate.title = offline ? 'Reconnect to escalate' : 'Escalate drawing defects';
     root.querySelectorAll<HTMLButtonElement>('[data-close]').forEach(button => { button.disabled = next.busy; });

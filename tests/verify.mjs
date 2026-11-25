@@ -457,8 +457,8 @@ async function runWorkflow(browser, url, mode, viewport) {
   assert.equal(await page.locator('[data-defect-id]').count(),originalRows);
   assert.equal(await page.locator('[data-defect-id="'+peerRecord.id+'"]').count(),0);
   assert.match(await stale.innerText(),/Only in current ledger 0/);
-  const {evidenceBundle,freshExports}=await inspectTabExports(page,downloadText,
-    [{record:corrected,hash},{record:peerRecord,hash:secondHash}],json.report);
+  const {evidenceBundle,evidenceExportCancellation,freshExports}=await inspectTabExports(page,downloadText,
+    [{record:corrected,hash},{record:peerRecord,hash:secondHash}],json.report,{mode,snapshot,photoSize:png.length});
   const staleCounts='Only in current ledger 1 · Revision differs 1 · Only in saved report 0';
   await page.reload();await ready(page);
   await stale.filter({hasText:staleCounts}).waitFor();
@@ -479,7 +479,7 @@ async function runWorkflow(browser, url, mode, viewport) {
   const staleFailure=await verifyOlderFailure(page,{fresh:third.record,unchanged:second.record,ready,stored,mode,snapshot,downloadText});
   const contextFixture={source:'Test-only IndexedDB fixture',historicalSyncState:'SYNCED_FIRESTORE',preservedRows:priorSync.length,reportSource:'local-demo',liveCloudVerified:false};
   const reportCommitFixture={route:savedDemo.report.source,postQueueReadFailures:savedDemo.queueReadFailures,postCommitReadFailures:savedDemo.readFailures,postCommitNotificationFailures:1,queuePreserved:pendingAfter.length,savedWarning:true,falseFailureActivity:false};
-  evidence.workflows[mode]={storageProtection,zoomFeedback,captureFilterReveal,locatedPin,exactCoverage,planMeasurement,evidenceBundle,photoCallout,freshExports,contextFixture,reportCommitFixture,postCommitCaptureNotificationFailures:1,staleFailure,coincidentPins,triageCorrection:{revision:corrected.revision,originalPhotoVerified:true,retryUUIDPreserved:true,historyEntries:corrected.triageReview.changes.length,exportFormats:["json","csv","html","zip"]},viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:3,reportSnapshot:{offlineReload:true,added:1,changed:1,removed:0,sourcePins:sources.size},photoViewer:true,keyboardCapture:true,drawingLayers:3,postCommitRefreshFailurePreservesCapture:true,failedCommitDraftRetained:true,stableCaptureRetry:true,orphanPhotosAfterAbort:0,verifiedLocalCaptureApiCostUSD:0};
+  evidence.workflows[mode]={storageProtection,zoomFeedback,captureFilterReveal,locatedPin,exactCoverage,planMeasurement,evidenceBundle,evidenceExportCancellation,photoCallout,freshExports,contextFixture,reportCommitFixture,postCommitCaptureNotificationFailures:1,staleFailure,coincidentPins,triageCorrection:{revision:corrected.revision,originalPhotoVerified:true,retryUUIDPreserved:true,historyEntries:corrected.triageReview.changes.length,exportFormats:["json","csv","html","zip"]},viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:3,reportSnapshot:{offlineReload:true,added:1,changed:1,removed:0,sourcePins:sources.size},photoViewer:true,keyboardCapture:true,drawingLayers:3,postCommitRefreshFailurePreservesCapture:true,failedCommitDraftRetained:true,stableCaptureRetry:true,orphanPhotosAfterAbort:0,verifiedLocalCaptureApiCostUSD:0};
   if(!evidence.renderer) evidence.renderer=await page.evaluate(()=>{
     const gl=document.createElement('canvas').getContext('webgl2');
     if(!gl) return 'WebGL2 unavailable';
