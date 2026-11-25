@@ -106,7 +106,11 @@ export async function inspectLocate(page,mode,record,{downloadText,stored,snapsh
 
   // A stale report still links to a current record. Ordinary source selection
   // inspects its details; only the explicit action may change filters or camera.
-  await page.locator('#report-body [data-source-id="'+record.id+'"]').first().click();
+  const reportPin = page.locator('#report-body').getByRole('button', {
+    name: 'Inspect FP-'+String(record.number).padStart(3,'0'), exact: true,
+  }).first();
+  assert.equal(await reportPin.getAttribute('data-source-id'),record.id);
+  await reportPin.click();
   assert.equal(await page.locator('#selected-detail h3').innerText(),record.title);
   assert.equal(await marker.count(),0);
   assert.equal(await viewBox(),cameraBefore);
