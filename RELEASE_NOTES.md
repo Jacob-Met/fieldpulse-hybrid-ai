@@ -1,5 +1,17 @@
 # FieldPulse release notes
 
+## 1.12.0 — Recover a reconnect that arrives during field work
+
+A configured reconnect now records one pending request when another foreground operation or capture draft is active. Once that work settles, the controller rechecks connectivity, Dead zone mode, storage readiness and cloud availability before consuming the request. It reads a fresh durable snapshot and submits only the still-pending revisions. Repeated online notifications coalesce; going offline or enabling Dead zone clears the pending intent. There is no timer or automatic failure loop.
+
+A successful first acknowledgment leaves no second batch to generate. An older acknowledgment cannot clear a newer peer revision; the deferred reconnect can submit that newer revision once. Capture save and cancel both release the pending request after the draft closes. An automatic drain with no remaining work preserves the prior status message.
+
+Verification on the frozen source passed strict TypeScript, 72 unit tests with 644 assertions, seven pending-report browser tests with 30 assertions, the production build and both complete viewport workflows. All fifteen field-browser cases and all six new controlled reconnect cases passed across their original runs and focused reruns. The first field run passed thirteen cases before a ruler timeout during severe host stalls closed Chromium; the unchanged ruler and locate cases passed with their original 30-second limits. The first reconnect run passed two cases before a 90-second timeout during host stalls closed its shared browser; the four remaining cases passed unchanged with their original limits. The evidence records each partial and focused run separately instead of presenting them as one clean run. Reconnect tests use the real controller, UI and IndexedDB store with controlled adapter acknowledgments; no live cloud service is claimed.
+
+The production workflow passed its first attempt in 164 seconds with zero production browser errors or horizontal overflow. The complete web gate, including the interrupted suites and focused reruns, took 816 seconds. Lead and p3 each inspected all twenty-six final images at 1920×1080 and 390×844. Direct browser-view screenshots retain PNG-signature, viewport-dimension, font/frame and overflow checks.
+
+Android 1.12.0 (code 1012000) built offline in 74 seconds. Its v2 debug signature, three compiled native bridge methods and all twelve packaged web payload hashes passed verification. The exact source and APK digest are recorded in media/. Physical-device inference, live Firebase/attestation and iOS compilation remain unverified. Software zoom/layout p95 was 5.8 ms desktop and 17.5 ms mobile, above the below-4 ms target; both medians were 0.8 ms. These shared-host software values do not establish hardware or native-model performance.
+
 ## 1.11.0 — Locate a selected observation on its drawing
 
 The selected detail panel now offers Locate on drawing. It brings an off-screen observation into view, clears only severity or trade filters that hide it, exits the temporary ruler and focuses the actual pin. Current zoom and drawing-layer choices remain intact. A fully visible target keeps the same camera. Sheet-edge and corner observations receive enough temporary camera space for their full 44-pixel target, with letterboxing accounted for. Fit, manual camera movement or changing drawings clears that allowance. Chooser and empty-detail navigation still return to the drawing normally.

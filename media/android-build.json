@@ -1,31 +1,31 @@
 {
   "format": 1,
   "product": "FieldPulse",
-  "release": "1.11.0",
+  "release": "1.12.0",
   "buildVariant": "debug",
   "source": {
-    "commit": "4e43a13ae04c1dfc90791016a2847e81770dad9f",
-    "tree": "6f4a5c2311be4ee3eef54f3ace30aa310d330ecd",
+    "commit": "6b628618fc98ca75dbe6c7e5b7e96e8a26255ace",
+    "tree": "2ca15a1909d1a22e317b51ee612d7f9512839cf4",
     "gitInputsMatchedAtVerification": true,
     "workspaceNote": "Generated screenshots and web verification evidence in media/ changed after this commit. Source, public assets, scripts, mobile installer, native projects, package manifest, lockfile and TypeScript config match the commit.",
-    "publishedCommit": "2bfe517f111c6f608dc37d11ad3da43b5b01a74c"
+    "publishedCommit": "7a8a6d05afeb77f242037e8c108335822ef30d22"
   },
   "built": {
-    "startedUTC": "2026-11-25T02:16:36Z",
-    "completedUTC": "2026-11-25T02:17:24Z",
+    "startedUTC": "2026-11-25T02:42:35Z",
+    "completedUTC": "2026-11-25T02:43:50Z",
     "task": ":app:assembleDebug",
     "finalBuild": "offline incremental following a successful cold compile",
-    "result": "BUILD SUCCESSFUL in 47s",
+    "result": "BUILD SUCCESSFUL in 1m 14s",
     "taskSummary": "76 actionable tasks: 28 executed, 48 up-to-date"
   },
   "apk": {
-    "path": "/workspace/media/fieldpulse-v1.11.0-debug.apk",
+    "path": "/workspace/media/fieldpulse-v1.12.0-debug.apk",
     "generatedPath": "/workspace/fieldpulse/app/android/app/build/outputs/apk/debug/app-debug.apk",
-    "bytes": 7389652,
-    "sha256": "88e5efcc5f2c665d031500571e8120743437270ea7469a0c3a39fe540e80c0f1",
+    "bytes": 7389696,
+    "sha256": "84fb004583629860f361e945f560cc2569cb487260008fda03d7a4ca028d1ef3",
     "applicationId": "app.fieldpulse.inspector",
-    "versionName": "1.11.0",
-    "versionCode": 1011000,
+    "versionName": "1.12.0",
+    "versionCode": 1012000,
     "minimumAPI": 26,
     "targetAPI": 36,
     "compileAPI": 36,
@@ -56,11 +56,11 @@
       "generate",
       "appCheckToken"
     ],
-    "webCache": "fieldpulse-3frvl3oo5xjrn",
+    "webCache": "fieldpulse-i9g4coutsk4k",
     "webPayloadFilesComparedByteForByte": [
       {
         "path": "index.html",
-        "sha256": "a6f6027419f9f6034998b4b652e4eb6df8c53d3a1708edb45032a2f3703ce82f"
+        "sha256": "9ceac0927056473b65bb51a49844eeb9758e3d700a2edb4e78859cdb2ce85be9"
       },
       {
         "path": "mobile/bridge.js",
@@ -68,7 +68,7 @@
       },
       {
         "path": "sw.js",
-        "sha256": "8f4ebe3c0163f41b40f3f32200114ae650c9ff0797cab787cd3835f3305a91fa"
+        "sha256": "f6d1d516ead1a0aa6d6deba13e2723c903be9c5a5c7817fc6e70a68d1907ab0b"
       },
       {
         "path": "manifest.webmanifest",
@@ -80,11 +80,11 @@
       },
       {
         "path": "build.json",
-        "sha256": "0c5cf61b71eda35fbf9dc9daa307a81fd9abba4299389235b6100e16d3a6500b"
+        "sha256": "7526fb53e6318718ab1aa039f2865d60a6fb5823e59189ae3033a4f9682bfda6"
       },
       {
-        "path": "main-vvtrqqta.js",
-        "sha256": "b24fa98cf46003671766ffd1a545878acb9455123cfe2e150a369a2a9d6de6a9"
+        "path": "main-tfv8362s.js",
+        "sha256": "39b1c59e556a6fb06d5eee38a00dde29554da535f7ccdd0655cd79870a388c56"
       },
       {
         "path": "chunk-srdhfjfp.js",
@@ -99,8 +99,8 @@
         "sha256": "5fff565bf73f1782fd4c06998dfd299ab5a509adec78f1224df87ff0ee4c6210"
       },
       {
-        "path": "chunk-mvk8s7kf.js",
-        "sha256": "68be2af1ab37f9e3369810f06766e067ba5661d2bd50ac4ed25d14206059177c"
+        "path": "chunk-rtj7rhhk.js",
+        "sha256": "26258736dcf4694f5f5856d59b808060a44832b77a5deafafced484c2156025c"
       },
       {
         "path": "main-nwrs6z45.css",
@@ -110,23 +110,50 @@
   },
   "scope": "Verified Android compilation, dex and manifest contents, debug signature, and packaged production web assets. Physical-device offline inference, Play Integrity token acquisition, Firebase Auth/AI/Firestore traffic and iOS compilation require separate verification.",
   "webVerification": {
-    "source": "4e43a13ae04c1dfc90791016a2847e81770dad9f",
-    "tree": "6f4a5c2311be4ee3eef54f3ace30aa310d330ecd",
-    "startedUTC": "2026-11-25T02:14:05Z",
-    "completedUTC": "2026-11-25T02:15:56Z",
+    "source": "6b628618fc98ca75dbe6c7e5b7e96e8a26255ace",
+    "tree": "2ca15a1909d1a22e317b51ee612d7f9512839cf4",
+    "startedUTC": "2026-11-25T02:27:59Z",
+    "completedUTC": "2026-11-25T02:41:35Z",
     "unit": {
       "tests": 72,
       "assertions": 644
     },
     "fieldBrowser": {
-      "source": "4e43a13ae04c1dfc90791016a2847e81770dad9f",
-      "tests": 15,
-      "assertions": 143
+      "source": "6b628618fc98ca75dbe6c7e5b7e96e8a26255ace",
+      "uniquePassingCases": 15,
+      "firstRun": {
+        "passed": 13,
+        "failed": 2,
+        "assertions": 108,
+        "reason": "Ruler case exceeded its 30s limit during severe host stalls. Bun killed Chromium; the following locate case could not create a page."
+      },
+      "focusedRun": {
+        "passed": 2,
+        "assertions": 41,
+        "reason": "Fresh browser, same source and 30-second limit. Ruler and locate both passed."
+      }
     },
     "pendingBrowser": {
-      "source": "4e43a13ae04c1dfc90791016a2847e81770dad9f",
+      "source": "6b628618fc98ca75dbe6c7e5b7e96e8a26255ace",
       "tests": 7,
       "assertions": 30
+    },
+    "reconnectBrowser": {
+      "source": "6b628618fc98ca75dbe6c7e5b7e96e8a26255ace",
+      "controlledFixture": true,
+      "liveCloudVerified": false,
+      "uniquePassingCases": 6,
+      "firstRun": {
+        "passed": 2,
+        "failed": 4,
+        "assertions": 9,
+        "reason": "Offline-before-settlement case exceeded its declared 90s limit during host stalls; remaining three cases could not create contexts in the closed browser."
+      },
+      "focusedRun": {
+        "passed": 4,
+        "assertions": 16,
+        "reason": "All four remaining cases passed unchanged with their original 90s limit."
+      }
     },
     "screenshots": 26,
     "screenshotMethods": {
@@ -198,8 +225,8 @@
       "desktop": {
         "samples": 32,
         "interaction": "synchronous zoom handler and layout, per animation frame",
-        "medianMs": 0.6999999992549419,
-        "p95Ms": 33.80000000074506,
+        "medianMs": 0.8000000007450581,
+        "p95Ms": 5.800000000745058,
         "webglDrawCalls": 0,
         "gpuMs": null,
         "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -208,40 +235,10 @@
         "samples": 32,
         "interaction": "synchronous zoom handler and layout, per animation frame",
         "medianMs": 0.8000000007450581,
-        "p95Ms": 6.600000001490116,
+        "p95Ms": 17.5,
         "webglDrawCalls": 0,
         "gpuMs": null,
         "gpuNote": "SVG rendering has no application GPU timer queries."
-      }
-    },
-    "locatedPins": {
-      "desktop": {
-        "id": "df2e1b06-cba4-426a-807c-bcab9da5884f",
-        "position": {
-          "x": 0.36399996253533096,
-          "y": 0.427999977173844
-        },
-        "zoomPercent": 274,
-        "hiddenFiltersClearedIndividually": true,
-        "completeTargetVisible": true,
-        "selectedPinFocused": true,
-        "unchangedLedgerRecords": 6,
-        "unchangedPhotoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890",
-        "unchangedReportId": "5e5935c5-dd68-4fd6-a016-4d7e74f12aac"
-      },
-      "mobile": {
-        "id": "3991e84b-0837-4a22-b202-a907b1cee7b6",
-        "position": {
-          "x": 0.364000006036444,
-          "y": 0.42800001152312106
-        },
-        "zoomPercent": 274,
-        "hiddenFiltersClearedIndividually": true,
-        "completeTargetVisible": true,
-        "selectedPinFocused": true,
-        "unchangedLedgerRecords": 6,
-        "unchangedPhotoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890",
-        "unchangedReportId": "54fd4fd3-9465-42a3-9f8e-29ed3a316ca6"
       }
     }
   }
