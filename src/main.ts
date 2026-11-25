@@ -163,6 +163,28 @@ const actions:UIActions={
       return true;
     }finally{finishOperation();}
   },
+  async onAddPhotoCallout(id,callout){
+    if(!store||!state.storageReady||state.busy)return false;
+    state.busy=true;state.notice='Saving the photo callout on this device…';render();
+    try{
+      let record:DefectRecord;
+      try{record=await store.addPhotoCallout(id,callout);}
+      catch(e){
+        state.notice=`Photo callout not saved. ${errorText(e)} Your photo note remains open.`;
+        try{await refresh();}catch{/* Preserve the failed draft and its opening revision. */}
+        return false;
+      }
+      ++refreshSequence;
+      allRecords=[record,...allRecords.filter(item=>item.id!==record.id)];
+      state.records=allRecords.filter(item=>item.siteId===state.siteId);
+      state.selectedId=record.id;state.selectionIds=[];state.position={...record.position};
+      state.notice=`FP-${String(record.number).padStart(3,'0')} photo callout saved locally · revision ${record.revision}. Original photo bytes are preserved.`;
+      try{event(`FP-${String(record.number).padStart(3,'0')} photo callout recorded`);changed();}
+      catch{state.notice+=' Other open views may need a refresh.';}
+      try{await refresh();}catch{refreshPending=true;state.notice+=' Other register updates could not be refreshed. This photo callout is saved.';}
+      return true;
+    }finally{finishOperation();}
+  },
   onZoom(direction){board.zoom(direction);},
   async onGetPhoto(id){return store?.getPhoto(id) ?? null;},
   async onEvidenceBundle(){
