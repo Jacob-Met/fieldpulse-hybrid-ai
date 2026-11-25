@@ -1,3 +1,4 @@
+import { bounded, trace } from './browser-stage.mjs';
 import assert from 'node:assert/strict';
 
 async function readRegister(page) {
@@ -26,7 +27,7 @@ export async function inspectPlanMeasurement(page,mode,{snapshot,switchSite}) {
     if(mode==='mobile') await page.touchscreen.tap(at.x,at.y);
     else await page.mouse.click(at.x,at.y);
   }
-  const records=await readRegister(page);
+  const records=await bounded('ruler initial ledger read',()=>readRegister(page));
   const marker=records.find(record=>record.id==='sample-mechanical-1');
   assert.ok(marker);
   const x=marker.position.x*1000,y=marker.position.y*610;
@@ -70,6 +71,7 @@ export async function inspectPlanMeasurement(page,mode,{snapshot,switchSite}) {
       'Measurement guidance has its own row above zoom and sheet scale');
   }
   await snapshot(page,mode+'-plan-measurement',{browserView:true});
+  trace('ruler zoom invariance after screenshot');
   await page.locator('[data-zoom="in"]').click();
   assert.equal(await page.locator('#blueprint').getAttribute('data-zoom'),'140');
   assert.deepEqual(await readLine(),coordinates);
@@ -77,6 +79,7 @@ export async function inspectPlanMeasurement(page,mode,{snapshot,switchSite}) {
   await page.locator('[data-zoom="fit"]').click();
   assert.deepEqual(await readLine(),coordinates);
 
+  trace('ruler keyboard points');
   await svg.press('ArrowRight');await svg.press('Enter');
   await status.filter({hasText:'Choose an end point'}).waitFor();
   assert.equal(await line.count(),0,'A third point starts a new span');
@@ -88,6 +91,7 @@ export async function inspectPlanMeasurement(page,mode,{snapshot,switchSite}) {
   assert.equal(await toggle.getAttribute('aria-pressed'),'false');
   assert.equal(await svg.locator('[data-ruler-point]').count(),0);
 
+  trace('ruler site and capture reset');
   await toggle.click();await tapSheet(x,y);await switchSite('solar');
   assert.equal(await toggle.getAttribute('aria-pressed'),'false');
   assert.equal(await page.locator('#blueprint [data-ruler-point]').count(),0);
@@ -97,6 +101,6 @@ export async function inspectPlanMeasurement(page,mode,{snapshot,switchSite}) {
   assert.equal(await page.locator('#reading').inputValue(),'','Ruler estimates must never populate field measurements');
   assert.equal(await toggle.getAttribute('aria-pressed'),'false');
   await page.keyboard.press('Escape');
-  assert.deepEqual(await readRegister(page),records,'Ruler interactions preserve every record and revision');
+  assert.deepEqual(await bounded('ruler final ledger read',()=>readRegister(page)),records,'Ruler interactions preserve every record and revision');
   return {site:'mechanical',knownSpanMeters:9.6,captureMethod:'Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true',displayedEstimate:estimate,input:mode==='mobile'?'touch':'mouse',keyboard:true,transformInvariant:true,registerPreserved:true};
 }

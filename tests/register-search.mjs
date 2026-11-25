@@ -1,3 +1,4 @@
+import { setOffline } from './browser-stage.mjs';
 import assert from 'node:assert/strict';
 
 export async function inspectRegisterSearch(page,mode,record,records,{downloadText,switchSite}) {
@@ -14,8 +15,8 @@ export async function inspectRegisterSearch(page,mode,record,records,{downloadTe
   // Reloads, exports and CDP captures precede this check. Reapply browser
   // emulation if the renderer reports online while the context is set offline.
   if(await page.evaluate(()=>navigator.onLine)) {
-    await page.context().setOffline(false);
-    await page.context().setOffline(true);
+    await setOffline(page.context(),false);
+    await setOffline(page.context(),true);
   }
   await page.waitForFunction(()=>!navigator.onLine);
   assert.equal(await page.evaluate(()=>navigator.onLine),false);
