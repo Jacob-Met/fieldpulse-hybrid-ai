@@ -64,7 +64,7 @@ function verifyTimestamp(value,record) {
   assert.ok(Date.parse(value)>=Date.parse(record.createdAt),'Snapshot includes the later capture');
 }
 
-async function inspectEvidenceBundle(page, photos, expectedReport) {
+export async function downloadEvidenceFiles(page) {
   const button=page.getByTestId('evidence-bundle');
   const bounds=await button.boundingBox();
   assert.ok(bounds && bounds.height>=44 && bounds.width>=44);
@@ -74,6 +74,11 @@ async function inspectEvidenceBundle(page, photos, expectedReport) {
   assert.match(download.suggestedFilename(),/\.zip$/i);
   const files=storedEntries(await readFile(await download.path()));
   await download.delete();
+  return files;
+}
+
+async function inspectEvidenceBundle(page, photos, expectedReport) {
+  const files=await downloadEvidenceFiles(page);
   const manifest=JSON.parse(files.get('manifest.json').toString('utf8'));
   assert.equal(manifest.schemaVersion,1);
   assert.equal(manifest.siteId,expectedReport.siteId);
@@ -117,7 +122,7 @@ async function inspectEvidenceBundle(page, photos, expectedReport) {
   return {entries:files.size,photoCount:manifest.photoCount,verifiedPhotoSha256:photos[0].hash,verifiedPhotoHashes:photos.map(photo=>photo.hash),drawingPins,snapshotAsOf:manifest.snapshotAsOf};
 }
 
-function csvObjects(text) {
+export function csvObjects(text) {
   // FieldPulse quotes every cell, including embedded commas, newlines and double quotes.
   const rows=[];
   let row=[];

@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import { csvObjects, downloadEvidenceFiles } from './evidence-zip.mjs';
+
+// This isolated browser fixture temporarily withholds one recorded observation.
+// The report stays unmodified, and we restore the exact queued record afterward.
+async function setFixturePresence(page,record,present) {
+  await page.evaluate(async({record,present})=>{
+    const open=indexedDB.open('fieldpulse-field-log');
+    const db=await new Promise((resolve,reject)=>{open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);});
+    try {
+      const tx=db.transaction('records','readwrite');
+      const store=tx.objectStore('records');
+      if(present) store.add(record);else store.delete(record.id);
+      await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);});
+    } finally {db.close();}
+    const peer=new BroadcastChannel('fieldpulse-records');peer.postMessage({kind:'changed'});peer.close();
+  },{record,present});
+}
+
+async function printedChanges(page,html) {
+  return page.evaluate(source=>[...new DOMParser().parseFromString(source,'text/html').querySelectorAll('tr[data-report-relation]')].map(row=>{
+    const revision=cell=>cell.textContent==='—'?null:Number(cell.textContent);
+    return {id:row.dataset.recordId,kind:row.dataset.reportRelation,reportedRevision:revision(row.cells[2]),currentRevision:revision(row.cells[3])};
+  }),html);
+}
+
+export async function inspectCoverage(page,mode,{report,ledgerOnly,revised,absent,ready,stored,snapshot,downloadText}) {
+  const panel=page.locator('.coverage-comparison');
+  const row=id=>panel.locator('[data-record-id="'+id+'"]');
+  const expected=[
+    {id:ledgerOnly.id,kind:'ledger-only',reportedRevision:null,currentRevision:ledgerOnly.revision},
+    {id:revised.id,kind:'revised',reportedRevision:report.evidenceRevisions[revised.id],currentRevision:revised.revision},
+    {id:absent.id,kind:'report-only',reportedRevision:report.evidenceRevisions[absent.id],currentRevision:null}
+  ].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+  const labels={'ledger-only':'Only in current ledger',revised:'Revision differs','report-only':'Only in saved report'};
+  await panel.locator('summary').click();
+  await row(ledgerOnly.id).waitFor();
+  await setFixturePresence(page,absent,false);
+  try {
+    await row(absent.id).waitFor();
+    assert.ok(await panel.evaluate(el=>el.open),'A same-report refresh preserves expansion');
+    await page.reload();await ready(page);
+    await panel.locator('summary').click();
+    assert.equal(await panel.locator('li').count(),3);
+    for(const change of expected) {
+      const item=row(change.id);
+      assert.equal(await item.getAttribute('data-report-relation'),change.kind);
+      assert.equal(await item.locator('.coverage-kind').innerText(),labels[change.kind]);
+      assert.equal(await item.locator('code').innerText(),change.id);
+      assert.deepEqual(await item.locator('dd').allTextContents(),[change.reportedRevision,change.currentRevision].map(value=>String(value??'—')));
+      if(change.kind==='report-only') {
+        assert.equal(await item.getByRole('button').count(),0);
+        assert.ok(!(await item.innerText()).includes(absent.title));
+      } else {
+        const current=change.kind==='ledger-only'?ledgerOnly:revised;
+        const button=item.getByRole('button');
+        const target=await button.boundingBox();assert.ok(target && target.height>=44 && target.width>=44);
+        assert.equal(await button.locator('b').innerText(),'FP-'+String(current.number).padStart(3,'0'));
+        assert.ok((await button.innerText()).includes(current.title));
+        await button.click();
+        assert.equal(await page.locator('#selected-detail h3').innerText(),current.title);
+      }
+    }
+    await panel.evaluate(el=>window.scrollBy(0,el.getBoundingClientRect().top-70));
+    await snapshot(page,mode+'-report-comparison');
+    const ledger=JSON.parse(await downloadText(page,'json'));
+    const coverage={status:'stale',added:1,changed:1,removed:1,changes:expected};
+    assert.deepEqual(ledger.reportCoverage,coverage);
+    assert.deepEqual(ledger.report,report);
+    assert.ok(!ledger.records.some(record=>record.id===absent.id));
+    const csv=csvObjects(await downloadText(page,'csv'));
+    assert.equal(csv.length,ledger.records.length+1);
+    for(const change of expected) {
+      const entry=csv.find(entry=>entry.id===change.id);
+      assert.equal(entry.rowKind,change.kind==='report-only'?'report-coverage-only':'observation');
+      assert.equal(entry.reportRelation,change.kind);
+      assert.equal(entry.reportedRecordRevision,String(change.reportedRevision??''));
+      assert.equal(entry.recordRevision,String(change.currentRevision??''));
+      if(change.kind==='report-only') {
+        for(const key of ['title','number','rawNote','createdAt','measurement','severity','photoIds','syncState']) assert.equal(entry[key],'');
+      }
+    }
+    assert.deepEqual(await printedChanges(page,await downloadText(page,'html')),expected);
+    const files=await downloadEvidenceFiles(page);
+    const zipLedger=JSON.parse(files.get('ledger.json').toString('utf8'));
+    assert.deepEqual(zipLedger.reportCoverage,coverage);
+    assert.deepEqual(zipLedger.report,report);
+    assert.deepEqual(await printedChanges(page,files.get('report.html').toString('utf8')),expected);
+  } finally {await setFixturePresence(page,absent,true);}
+  await page.locator('[data-freshness="stale"]').filter({hasText:'Only in saved report 0'}).waitFor();
+  assert.ok(await panel.evaluate(el=>el.open));
+  assert.deepEqual((await stored(page,absent.rawNote)).record,absent);
+  return {fixture:'Temporarily absent queued observation in isolated test storage',restoredId:absent.id,offlineReload:true,
+    differences:expected,comparisonFormats:['screen','json','csv','html','zip'],reportPreserved:true};
+}
