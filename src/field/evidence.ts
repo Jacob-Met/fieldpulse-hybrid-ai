@@ -1,6 +1,6 @@
 import { inspectionDrawing } from './drawing';
-import type { DefectRecord, InspectionReport, SitePlan } from '../types';
-import { downloadBlob, serializeRecords } from './exports';
+import type { DefectRecord, InspectionReport, PhotoCallout, SitePlan } from '../types';
+import { downloadBlob, escapeHTML, photoNotes, serializeRecords } from './exports';
 import { storedZip } from './zip';
 
 type GetPhoto = (id:string)=>Promise<Blob|null>;
@@ -10,7 +10,34 @@ const imageExtensions=new Map(Object.entries({
 }));
 interface Attachment {
   recordId:string; recordNumber:number; photoId:string; path:string; originalName:string|null; mediaType:string; bytes:number; sha256:string;
+  callouts:PhotoCallout[];
 }
+function photoReview(attachments:Attachment[],plan:SitePlan,asOf:string):string {
+  const h=escapeHTML;
+  const figures=attachments.map(file=>{
+    const markers=file.callouts.map((point,index)=>{
+      const {x,y}=point.position;
+      if (![x,y].every(n=>Number.isFinite(n) && n>=0 && n<=1)) throw new Error('A photo callout has invalid image coordinates.');
+      return '<span class="marker" aria-hidden="true" data-callout-id="'+h(point.calloutId)+'" data-x="'+x+'" data-y="'+y+
+        '" style="left:'+x*100+'%;top:'+y*100+'%">'+(index+1)+'</span>';
+    }).join('');
+    const label=file.originalName || file.photoId;
+    return '<section><h2>Observation #'+h(file.recordNumber)+' · '+h(label)+'</h2><p>Photo ID '+h(file.photoId)+'</p>'+
+      '<div class="frame"><img src="'+h(file.path)+'" alt="Original photo for observation '+h(file.recordNumber)+'">'+markers+'</div>'+
+      '<p><a download href="'+h(file.path)+'">Save original photo</a></p>'+
+      (file.callouts.length ? photoNotes(file.callouts) : '<p>No inspector callouts on this photo.</p>')+'</section>';
+  });
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
+    '<title>FieldPulse · Photo review</title><style>*{box-sizing:border-box}body{max-width:880px;padding:16px 28px;margin:auto;font:16px/1.5 system-ui,sans-serif;color:#202b30;overflow-wrap:anywhere}'+
+    'section{border-top:1px solid #819095;padding:8px 0;margin-top:24px}h2{font-size:20px}'+
+    '.frame{display:inline-block;position:relative;max-width:100%;vertical-align:top}.frame img{display:block;max-width:100%;height:auto;image-orientation:from-image}'+
+    '.marker{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;border-radius:50%;width:24px;height:24px;line-height:1;border:2px solid white;background:#9c310e;color:white;font-weight:bold;box-shadow:0 0 0 1px #182126;print-color-adjust:exact}'+
+    'li{margin:.6em 0;white-space:pre-wrap}@media print{.frame{break-inside:avoid}a[download]{display:none}}</style></head><body>'+
+    '<header><h1>Inspector photo callouts</h1><p>'+h(plan.name)+' · '+h(plan.drawingNumber)+' / revision '+h(plan.revision)+
+    '<br>Ledger snapshot as of '+h(asOf)+'</p><p>Numbers identify inspector notes on each original photograph. Positions are normalized from the top left.</p></header>'+
+    (figures.join('') || '<p>No photo evidence recorded.</p>')+'</body></html>';
+}
+
 async function photoDigest(photo:Blob):Promise<string> {
   if (photo.size>10*1024*1024) throw new Error('An evidence photo exceeds the 10 MiB per-file limit.');
   const digest=await crypto.subtle.digest('SHA-256',await photo.arrayBuffer());
@@ -19,7 +46,8 @@ async function photoDigest(photo:Blob):Promise<string> {
 export async function buildEvidenceBundle(records:DefectRecord[],plan:SitePlan,report:InspectionReport|null,getPhoto:GetPhoto,
   at=new Date().toISOString()):Promise<Blob> {
   const ledger=records.filter(record=>record.siteId===plan.id)
-    .map(record=>({...record,photoIds:[...record.photoIds]}))
+    .map(record=>({...record,photoIds:[...record.photoIds],
+      photoCallouts:record.photoCallouts?.map(point=>({...point,position:{...point.position}}))}))
     .sort((a,b)=>a.number-b.number || a.id.localeCompare(b.id));
   const entries=[
     {path:'ledger.json',blob:new Blob([serializeRecords('json',ledger,plan,report,at)])},
@@ -28,6 +56,7 @@ export async function buildEvidenceBundle(records:DefectRecord[],plan:SitePlan,r
   ];
   const attachments:Attachment[]=[];
   for (const [index,record] of ledger.entries()) {
+    if (record.photoCallouts?.some(point=>!record.photoIds.includes(point.photoId))) throw new Error('A photo callout references an attachment outside its observation.');
     for (const [photoIndex,id] of record.photoIds.entries()) {
       const photo=await getPhoto(id);
       if (!photo) throw new Error('Missing photo '+(photoIndex+1)+' for defect #'+record.number+'. Evidence ZIP could not be completed.');
@@ -37,11 +66,13 @@ export async function buildEvidenceBundle(records:DefectRecord[],plan:SitePlan,r
       const path=folder+'/photo-'+String(photoIndex+1).padStart(2,'0')+'.'+ext;
       entries.push({path,blob:photo});
       const name='name' in photo && typeof photo.name==='string' ? photo.name : null;
-      attachments.push({recordId:record.id,recordNumber:record.number,photoId:id,path,originalName:name,mediaType:photo.type,bytes:photo.size,sha256});
+      attachments.push({recordId:record.id,recordNumber:record.number,photoId:id,path,originalName:name,mediaType:photo.type,bytes:photo.size,sha256,
+        callouts:record.photoCallouts?.filter(point=>point.photoId===id) ?? []});
     }
   }
+  entries.push({path:'photo-review.html',blob:new Blob([photoReview(attachments,plan,at)],{type:'text/html;charset=utf-8'})});
   const manifest={schemaVersion:1,exportedAt:at,snapshotAsOf:at,siteId:plan.id,drawingNumber:plan.drawingNumber,drawingRevision:plan.revision,
-    ledger:'ledger.json',printReport:'report.html',drawing:'drawing.svg',recordCount:ledger.length,photoCount:attachments.length,attachments};
+    ledger:'ledger.json',printReport:'report.html',drawing:'drawing.svg',photoReview:'photo-review.html',recordCount:ledger.length,photoCount:attachments.length,attachments};
   entries.push({path:'manifest.json',blob:new Blob([JSON.stringify(manifest,null,2)])});
   return storedZip(entries,new Date(at));
 }

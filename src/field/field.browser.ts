@@ -570,3 +570,103 @@ test('durable human triage corrections preserve evidence, reject concurrent over
     finalRevision:33,changes:32,sameOriginal:true,sameRaw:true,bytes:[0,255,7,42]});
   await page.close();
 });
+
+test('photo callouts share triage revisions across writers, preserve originals and replay at both limits',async()=>{
+  const page=await freshPage();
+  const result=await page.evaluate(async()=>{
+    const a=await window.field.createFieldStore(), b=await window.field.createFieldStore();
+    const inference:InferenceResult={data:{title:'Inspection photo',severity:'medium',trade:'general',codeCategory:'Attachment',
+      safetyAction:'Review the attachment',reasoning:'Inspect visually',confidence:.7},source:'rules',latencyMs:1,modelLabel:'Local fixture'};
+    const photos=[0,1,2,3].map(i=>new File([new Uint8Array([255,0,i,33])],i+'.png',{type:'image/png'}));
+    const draft:CaptureInput={siteId:'parking',position:{x:.3,y:.4},photos,note:'Joint movement',measurement:'2 mm'};
+    const created=await a.saveCapture(draft,inference), id=created.id;
+    const photoId=created.photoIds[0]!;
+    const read=async()=>(await b.getRecords()).find(r=>r.id===id)!;
+    const rejected=(promise:Promise<unknown>)=>promise.then(()=>'',err=>String(err));
+    const time=new Date().toISOString(), reportId='callout-receipt-fixture';
+    const receipt:CloudReceipt={reportId,userId:'fixture',acknowledgedAt:time,defectIds:[id],revisions:{[id]:1}};
+    await a.queue([id]);
+    await a.saveReport({id:reportId,siteId:draft.siteId,createdAt:time,source:'firebase-cloud',modelLabel:'Fixture',title:'Fixture',summary:'Fixture',
+      evidenceRevisions:{[id]:1},correlations:[],limitations:[],remediations:[{defectIds:[id],priority:'medium',trade:'general',action:'Review',costLow:1,costHigh:2}]});
+    await a.markSynced(receipt);
+    const first={calloutId:crypto.randomUUID(),expectedRevision:1,position:{x:0,y:1},text:'  Joint edge  ',photoId};
+    const stored=await a.addPhotoCallout(id,first);
+    await a.markSynced(receipt);
+    const afterReceipt=(await read()).syncState;
+    const left={...first,expectedRevision:2,calloutId:crypto.randomUUID(),text:'Surface abrasion',position:{x:.5,y:0}};
+    const right={expectedRevision:2,correctionId:crypto.randomUUID(),severity:'critical' as const,trade:'structural' as const,reason:'Reviewed on site'};
+    const collisionA=await rejected(b.correctTriage(id,{...right,correctionId:first.calloutId}));
+    const raced=await Promise.allSettled([a.addPhotoCallout(id,left),b.correctTriage(id,right)]);
+    const beforeRetry=await read();
+    // Both independent operations can commit once their authors observe the current evidence revision.
+    const afterRace=raced[0]!.status==='fulfilled' ? await b.correctTriage(id,{...right,expectedRevision:3}) :
+      await a.addPhotoCallout(id,{...left,expectedRevision:3});
+    const collisionB=await rejected(a.addPhotoCallout(id,{...left,calloutId:right.correctionId}));
+    const replay={...first,calloutId:first.calloutId.toUpperCase(),text:first.text.trim()};
+    const replayAfterTriage=await b.addPhotoCallout(id,replay);
+    const conflict=await rejected(a.addPhotoCallout(id,{...first,position:{x:.1,y:1}}));
+    const elsewhere=await a.saveCapture(draft,inference);
+    const foreign=await rejected(a.addPhotoCallout(id,{...left,photoId:elsewhere.photoIds[0]!,calloutId:crypto.randomUUID(),expectedRevision:4}));
+    const proposed={...left,calloutId:crypto.randomUUID(),expectedRevision:4};
+    const invalid=await Promise.all([a.addPhotoCallout(id,{...proposed,text:'   '}),a.addPhotoCallout(id,{...proposed,text:'x'.repeat(121)}),
+      a.addPhotoCallout(id,{...proposed,position:{x:NaN,y:0}}),a.addPhotoCallout(id,{...proposed,position:{x:0,y:1.01}})].map(rejected));
+    const afterInvalid=await read();
+    let current=afterInvalid;
+    for (const pid of created.photoIds) {
+      while ((current.photoCallouts?.filter(point=>point.photoId===pid).length ?? 0)<8) {
+        current=await b.addPhotoCallout(id,{...first,photoId:pid,calloutId:crypto.randomUUID(),expectedRevision:current.revision,text:'Point '+current.revision});
+      }
+      if (pid===photoId) {
+        const error=await rejected(a.addPhotoCallout(id,{...proposed,expectedRevision:current.revision}));
+        if (!error.includes('8 callouts')) throw new Error('Per-photo limit failed: '+error);
+      }
+    }
+    const limit=await rejected(a.addPhotoCallout(id,{...proposed,expectedRevision:current.revision}));
+    const atCap=await a.addPhotoCallout(id,replay);
+    const reopened=await window.field.createFieldStore();
+    const snapshot=await reopened.getExportSnapshot('parking');
+    const durable=snapshot.records.find(r=>r.id===id)!;
+    const originalBytes=await Promise.all(durable.photoIds.map(async pid=>[...new Uint8Array(await (await reopened.getPhoto(pid))!.arrayBuffer())]));
+    const db=await new Promise<IDBDatabase>((resolve,reject)=>{
+      const req=indexedDB.open('fieldpulse-field-log');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+    });
+    // Simulate an unavailable original without removing the attachment ID from its observation.
+    await new Promise<void>((resolve,reject)=>{
+      const tx=db.transaction('photos','readwrite');tx.objectStore('photos').delete(elsewhere.photoIds[0]!);
+      tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);
+    });
+    const missing=await rejected(a.addPhotoCallout(elsewhere.id,{...first,photoId:elsewhere.photoIds[0]!}));
+    const untouched=(await b.getRecords()).find(r=>r.id===elsewhere.id)!;
+    db.close();a.close();b.close();reopened.close();
+    return {reviewed:stored.reviewed,afterReceipt,point:stored.photoCallouts?.[0],firstId:first.calloutId,photoId,
+      winners:raced.filter(r=>r.status==='fulfilled').length,firstRaceRevision:beforeRetry.revision,bothReview:afterRace.reviewed,
+      revisions:[...afterRace.photoCallouts!.map(p=>p.expectedRevision),...afterRace.triageReview!.changes.map(c=>c.expectedRevision)].sort(),
+      replayRevision:replayAfterTriage.revision,collisionA,collisionB,conflict,foreign,invalid:invalid.every(Boolean),
+      rolledBack:JSON.stringify(afterInvalid)===JSON.stringify(afterRace),limit,replayAtCap:atCap.revision,
+      finalRevision:durable.revision,count:durable.photoCallouts?.length,raw:durable.rawNote,originalBytes,missing,untouched:untouched.revision};
+  });
+  expect(result.reviewed).toBe(false);
+  expect(result.afterReceipt).toBe('QUEUED_CLOUD');
+  expect(result.point).toMatchObject({calloutId:result.firstId,expectedRevision:1,photoId:result.photoId,position:{x:0,y:1},text:'Joint edge'});
+  expect(Number.isFinite(Date.parse(result.point!.appliedAt))).toBe(true);
+  expect(result.winners).toBe(1);
+  expect(result.firstRaceRevision).toBe(3);
+  expect(result.bothReview).toBe(true);
+  expect(result.revisions).toEqual([1,2,3]);
+  expect(result.replayRevision).toBe(4);
+  expect(result.collisionA).toContain('photo callout');
+  expect(result.collisionB).toContain('triage correction');
+  expect(result.conflict).toContain('another photo note');
+  expect(result.foreign).toContain('original photo');
+  expect(result.invalid).toBe(true);
+  expect(result.rolledBack).toBe(true);
+  expect(result.limit).toContain('32 photo callouts');
+  expect(result.replayAtCap).toBe(34);
+  expect(result.finalRevision).toBe(34);
+  expect(result.count).toBe(32);
+  expect(result.raw).toBe('Joint movement');
+  expect(result.originalBytes).toEqual([0,1,2,3].map(i=>[255,0,i,33]));
+  expect(result.missing).toContain('original photo');
+  expect(result.untouched).toBe(1);
+  await page.close();
+});
