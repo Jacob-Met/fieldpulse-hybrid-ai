@@ -1,5 +1,6 @@
 import type { Correlation, DefectRecord, InspectionReport, Remediation, SitePlan, Trade } from '../types';
 import { hasFields, readText, severities, trades } from './triage';
+import { validatedTriageReview } from './review';
 
 export type EvidenceReport = InspectionReport & { evidenceRevisions: Record<string, number> };
 export type ReportFreshness = { status: 'unknown' } | { status: 'current' | 'stale'; added: number; changed: number; removed: number };
@@ -119,18 +120,20 @@ export function readReport(value: unknown, records: DefectRecord[]) {
 }
 
 export function defectRevision(value: unknown): number {
-  const revision = value ?? 1;
+  const revision = value === undefined ? 1 : value;
   if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 1) throw new Error('Invalid defect revision.');
   return revision;
 }
 
 export function cloudEvidence(record: DefectRecord) {
+  const review = validatedTriageReview(record);
   return { id: record.id, revision: defectRevision(record.revision), number: record.number, siteId: record.siteId, position: record.position,
     note: record.rawNote, measurement: record.measurement, photoCount: record.photoIds.length,
     severity: record.severity, trade: record.trade, codeCategory: record.codeCategory.slice(0, 160), title: record.title.slice(0, 120),
     reasoning: record.reasoning.slice(0, 650), safetyAction: record.safetyAction.slice(0, 600), confidence: record.confidence,
     modelLabel: record.modelLabel.slice(0, 150), latencyMs: record.latencyMs,
-    source: record.source, reviewed: record.reviewed, sample: Boolean(record.sample), createdAt: record.createdAt };
+    source: record.source, reviewed: record.reviewed, sample: Boolean(record.sample), createdAt: record.createdAt,
+    ...(review ? { triageReview: review } : {}) };
 }
 
 export async function fingerprint(value: unknown): Promise<string> {

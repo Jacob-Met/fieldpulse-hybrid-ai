@@ -3,6 +3,7 @@ import { NativeAppCheckError } from '../firebase/native';
 import { CloudWaitExpired, ReportInProgress, RevisionConflict, waitForCloud } from '../firebase/coordination';
 import type { DefectRecord, EscalationResult, SitePlan } from '../types';
 import { demoReport, maxCloudBatch } from './report';
+import { TriageReviewError } from './review';
 
 export { structureDefect } from './device';
 export { selectEscalationBatch, type EscalationBatch } from './batch';
@@ -36,7 +37,7 @@ export async function escalateInspection(records: DefectRecord[], plan: SitePlan
     const { cloudReport } = await waitForCloud('Firebase code loading', import('../firebase/cloud'), 12_000);
     return await cloudReport(records, plan);
   } catch (error) {
-    if (error instanceof ReportInProgress || error instanceof RevisionConflict || error instanceof CloudWaitExpired || error instanceof NativeAppCheckError) throw error;
+    if (error instanceof TriageReviewError || error instanceof ReportInProgress || error instanceof RevisionConflict || error instanceof CloudWaitExpired || error instanceof NativeAppCheckError) throw error;
     // Surface a service error code without including observation text, tokens or model output.
     const code = typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string' &&
       /^[a-zA-Z0-9_/-]{1,90}$/.test(error.code) ? ' (' + error.code + ')' : '';
