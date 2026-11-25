@@ -1,5 +1,5 @@
 import { severities, trades, triageFields } from '../ai/triage';
-import { triageReviewLimits, type TriageCorrectionInput } from '../types';
+import { photoCalloutLimits, triageReviewLimits, type PhotoCalloutInput, type TriageCorrectionInput } from '../types';
 import { matchesReportRevisions } from '../firebase/coordination';
 import type { CaptureInput, CloudReceipt, DefectRecord, InferenceResult, InspectionReport, SiteId } from '../types';
 import { sampleRecords } from './samples';
@@ -11,6 +11,7 @@ export interface ExportSnapshot {
 }
 
 export interface FieldStore {
+  addPhotoCallout(id:string, input:PhotoCalloutInput):Promise<DefectRecord>;
   correctTriage(id:string, input:TriageCorrectionInput):Promise<DefectRecord>;
   getExportSnapshot(siteId: SiteId): Promise<ExportSnapshot>;
   getRecords(): Promise<DefectRecord[]>;
@@ -109,6 +110,7 @@ function normalizeCorrection(input:TriageCorrectionInput):TriageCorrectionInput 
 }
 
 function applyCorrection(record:DefectRecord,input:TriageCorrectionInput):boolean {
+  if (record.photoCallouts?.some(point=>point.calloutId===input.correctionId)) throw new Error('This operation ID already belongs to a photo callout.');
   const history=record.triageReview?.changes ?? [];
   const prior=history.find(c=>c.correctionId===input.correctionId);
   if (prior) {
@@ -127,6 +129,37 @@ function applyCorrection(record:DefectRecord,input:TriageCorrectionInput):boolea
   Object.assign(record,effective);
   record.revision++;
   record.reviewed=true;
+  if (record.syncState==='SYNCED_FIRESTORE') record.syncState='QUEUED_CLOUD';
+  return true;
+}
+
+function normalizeCallout(input:PhotoCalloutInput):PhotoCalloutInput {
+  const calloutId=input.calloutId.trim().toLowerCase();
+  const text=input.text.trim();
+  const {expectedRevision,photoId}=input;
+  const {x,y}=input.position;
+  if (!uuidPattern.test(calloutId)) throw new Error('A photo callout ID must be a UUID.');
+  if (!Number.isSafeInteger(expectedRevision) || expectedRevision<1) throw new Error('A valid prior revision is required.');
+  if (![x,y].every(n=>Number.isFinite(n) && n>=0 && n<=1)) throw new Error('Place the callout inside the original photograph.');
+  if (!text || text.length>photoCalloutLimits.text) throw new Error('Enter a photo note of 1–'+photoCalloutLimits.text+' characters.');
+  return {calloutId,expectedRevision,photoId,position:{x,y},text};
+}
+
+function applyCallout(record:DefectRecord,input:PhotoCalloutInput,photo:unknown):boolean {
+  if (record.triageReview?.changes.some(change=>change.correctionId===input.calloutId)) throw new Error('This operation ID already belongs to a triage correction.');
+  const history=record.photoCallouts ?? [];
+  const prior=history.find(point=>point.calloutId===input.calloutId);
+  if (prior) {
+    if (prior.expectedRevision!==input.expectedRevision || prior.photoId!==input.photoId || prior.text!==input.text ||
+        prior.position.x!==input.position.x || prior.position.y!==input.position.y) throw new Error('This callout ID already belongs to another photo note.');
+    return false;
+  }
+  if (!record.photoIds.includes(input.photoId) || !(photo instanceof Blob)) throw new Error('This observation must have the original photo before adding a callout.');
+  if (input.expectedRevision!==record.revision) throw new Error('This observation has changed. Reopen the photo to see its current revision.');
+  if (history.length>=photoCalloutLimits.perRecord) throw new Error('This observation already has '+photoCalloutLimits.perRecord+' photo callouts.');
+  if (history.filter(point=>point.photoId===input.photoId).length>=photoCalloutLimits.perPhoto) throw new Error('This photo already has '+photoCalloutLimits.perPhoto+' callouts.');
+  record.photoCallouts=[...history,{...input,appliedAt:timestamp()}];
+  record.revision++;
   if (record.syncState==='SYNCED_FIRESTORE') record.syncState='QUEUED_CLOUD';
   return true;
 }
@@ -274,6 +307,17 @@ export async function createFieldStore(): Promise<FieldStore> {
         return true;
       }, fail);
     }),
+    async addPhotoCallout(id,input) {
+      const callout=normalizeCallout(input);
+      return transact<DefectRecord>(db,[recordTable,photoTable],'readwrite',(tx,set,fail)=>{
+        const original=tx.objectStore(photoTable).get(callout.photoId);
+        original.onsuccess=()=>edit(tx,[id],record=>{
+          const changed=applyCallout(record,callout,original.result);
+          set(record);
+          return changed;
+        },fail);
+      });
+    },
     async correctTriage(id,input) {
       const correction=normalizeCorrection(input);
       return transact<DefectRecord>(db,[recordTable],'readwrite',(tx,set,fail)=>{
