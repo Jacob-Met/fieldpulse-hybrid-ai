@@ -142,7 +142,10 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
     state = next;
     const plan = next.sites.find(site => site.id === next.siteId);
     if (!plan) return;
-    if (siteId && siteId !== plan.id) form.reset();
+    if (siteId && siteId !== plan.id) {
+      form.reset();
+      zoomAnnouncement.textContent = '';
+    }
     siteId = plan.id;
     const all = next.records.filter(item => item.siteId === plan.id);
     const filtered = all.filter(item => (next.filter === 'all' || item.severity === next.filter) && (next.tradeFilter === 'all' || item.trade === next.tradeFilter));

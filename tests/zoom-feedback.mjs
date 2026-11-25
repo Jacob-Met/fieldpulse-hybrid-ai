@@ -55,7 +55,7 @@ export async function inspectZoomFeedback(page,switchSite) {
   assert.equal(await output.innerText(),'Zoom 100%');
   assert.equal(await out.getAttribute('aria-disabled'),'true');
   assert.equal(await zoomIn.getAttribute('aria-disabled'),'false');
-  assert.equal(await live.textContent(),'Drawing zoom 152%.','Site reset quietly updates the footer');
+  assert.equal(await live.textContent(),'','A new drawing clears the previous drawing’s settled announcement');
   await switchSite('mechanical');
   return {minimumPercent:100,maximumPercent:600,focusRetainedAtLimit:true,fitEnabledAtMinimum:true,
     wheelPreviews:burst.map(item=>item.reading),settledAnnouncement:'Drawing zoom 152%.',quietSiteReset:true};
