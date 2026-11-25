@@ -1,4 +1,4 @@
-import { createFieldStore, createPinboard, exportRecords, exportEvidenceBundle, sitePlans, type ExportSnapshot } from './field';
+import { createFieldStore, createPinboard, exportRecords, exportEvidenceBundle, matchesRegisterQuery, sitePlans, type ExportSnapshot } from './field';
 import { getRouteStatus, structureDefect, escalateInspection, selectEscalationBatch } from './ai';
 import { createUI } from './ui';
 import { reportAcceptanceFailure } from './operation-notices';
@@ -9,7 +9,7 @@ const saved=(key:string,fallback:string)=>{try{return localStorage.getItem(key)?
 const remember=(key:string,value:string)=>{try{localStorage.setItem(key,value);}catch{/* Records use IndexedDB. */}};
 const initialSite=saved('fieldpulse.site','mechanical');
 const route=getRouteStatus();
-const state:AppState={siteId:sitePlans.some(p=>p.id===initialSite)?initialSite as SiteId:'mechanical',sites:sitePlans,records:[],selectedId:null,selectionIds:[],position:null,deadZone:saved('fieldpulse.deadZone','true')==='true',online:navigator.onLine,busy:false,activity:[],notice:'Opening the local inspection register…',report:null,lastInference:null,filter:'all',tradeFilter:'all',storageReady:false,cloudReady:route.cloudReady,routeLabel:route.label,captureOpen:false,planMeasurement:null};
+const state:AppState={siteId:sitePlans.some(p=>p.id===initialSite)?initialSite as SiteId:'mechanical',sites:sitePlans,records:[],selectedId:null,selectionIds:[],position:null,deadZone:saved('fieldpulse.deadZone','true')==='true',online:navigator.onLine,busy:false,activity:[],notice:'Opening the local inspection register…',report:null,lastInference:null,filter:'all',tradeFilter:'all',registerQuery:'',storageReady:false,cloudReady:route.cloudReady,routeLabel:route.label,captureOpen:false,planMeasurement:null};
 let store:Awaited<ReturnType<typeof createFieldStore>>|null=null;
 let allRecords:DefectRecord[]=[];
 let refreshSequence=0;
@@ -18,6 +18,14 @@ let reconnectPending=false;
 let captureId:string|null=null;
 const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('fieldpulse-records'):null;
 const plan=()=>sitePlans.find(p=>p.id===state.siteId)??sitePlans[0]!;
+const matchesView=(record:DefectRecord)=>(state.filter==='all'||record.severity===state.filter)&&(state.tradeFilter==='all'||record.trade===state.tradeFilter)&&matchesRegisterQuery(record,state.registerQuery??'');
+function revealRecordFilters(record:DefectRecord){
+  let cleared=false;
+  if(state.filter!=='all'&&state.filter!==record.severity){state.filter='all';cleared=true;}
+  if(state.tradeFilter!=='all'&&state.tradeFilter!==record.trade){state.tradeFilter='all';cleared=true;}
+  if(!matchesRegisterQuery(record,state.registerQuery??'')){state.registerQuery='';cleared=true;}
+  return cleared;
+}
 const errorText=(e:unknown)=>e instanceof Error?e.message.slice(0,240):'The operation could not be completed.';
 const event=(text:string,kind:'capture'|'sync'|'system'='system')=>{state.activity=[{id:crypto.randomUUID(),at:new Date().toISOString(),text,kind},...state.activity].slice(0,30);};
 const changed=()=>channel?.postMessage({kind:'changed'});
@@ -129,7 +137,7 @@ const actions:UIActions={
   onSite(id){
     if(state.busy||state.captureOpen||!sitePlans.some(p=>p.id===id))return;
     endMeasuring();
-    captureId=null;state.siteId=id;state.selectedId=null;state.selectionIds=[];state.position=null;state.filter='all';state.tradeFilter='all';
+    captureId=null;state.siteId=id;state.selectedId=null;state.selectionIds=[];state.position=null;state.filter='all';state.tradeFilter='all';state.registerQuery='';
     state.records=allRecords.filter(r=>r.siteId===id);state.report=null;state.notice='Tap the drawing to locate a field observation.';
     remember('fieldpulse.site',id);render();void refresh().then(render).catch(e=>{state.notice=errorText(e);render();});
   },
@@ -158,6 +166,7 @@ const actions:UIActions={
       captureId=null;
       // The transaction already committed. Show its result even if a subsequent read fails.
       showRecord(record);
+      revealRecordFilters(record);
       state.lastInference={data:record,source:record.source,modelLabel:record.modelLabel,latencyMs:record.latencyMs};
       state.selectedId=record.id;state.selectionIds=[];state.captureOpen=false;state.routeLabel=record.modelLabel;
       state.notice=`FP-${String(record.number).padStart(3,'0')} saved locally. ${record.modelLabel} · ${Math.round(record.latencyMs)} ms. Review the suggested severity.`;
@@ -172,19 +181,17 @@ const actions:UIActions={
     if(!record||!point||!Number.isFinite(point.x)||!Number.isFinite(point.y)||point.x<0||point.x>1||point.y<0||point.y>1)return;
     const viewport=ui.blueprint.getBoundingClientRect();
     if(!Number.isFinite(viewport.width)||!Number.isFinite(viewport.height)||viewport.width<=0||viewport.height<=0)return;
-    const severityHidden=state.filter!=='all'&&state.filter!==record.severity;
-    const tradeHidden=state.tradeFilter!=='all'&&state.tradeFilter!==record.trade;
     endMeasuring();
-    if(severityHidden)state.filter='all';
-    if(tradeHidden)state.tradeFilter='all';
+    const filtersCleared=revealRecordFilters(record);
     state.selectionIds=[];state.position={...point};
     state.notice=`FP-${String(record.number).padStart(3,'0')} located on the drawing.`+
-      (severityHidden||tradeHidden?' Filters that hid this observation were cleared.':'');
+      (filtersCleared?' Filters that hid this observation were cleared.':'');
     render();ui.revealDrawing();
     if(!board.locate(id)){state.notice='The selected observation could not be located on this drawing.';render();}
   },
   onFilter(value){state.filter=value;state.selectionIds=[];render();},
   onTradeFilter(value){state.tradeFilter=value;state.selectionIds=[];render();},
+  onRegisterQuery(value){state.registerQuery=value.slice(0,160);state.selectionIds=[];render();},
   onEscalate(){return escalate();},
   async onExport(format){
     if(!store||state.busy)return;
@@ -233,8 +240,7 @@ const actions:UIActions={
       allRecords=[record,...allRecords.filter(item=>item.id!==record.id)];
       state.records=allRecords.filter(item=>item.siteId===state.siteId);
       state.selectedId=record.id;state.selectionIds=[];state.position={...record.position};
-      if(state.filter!=='all'&&state.filter!==record.severity)state.filter='all';
-      if(state.tradeFilter!=='all'&&state.tradeFilter!==record.trade)state.tradeFilter='all';
+      revealRecordFilters(record);
       state.notice=`FP-${String(record.number).padStart(3,'0')} correction saved locally. ${record.severity} · ${record.trade} · revision ${record.revision}. Original evidence is preserved.`;
       try{event(`FP-${String(record.number).padStart(3,'0')} human triage · ${record.severity} / ${record.trade}`);changed();}
       catch{state.notice+=' Other open views may need a refresh.';}
@@ -296,7 +302,7 @@ const board=createPinboard(ui.blueprint,{
   },
   onSelectGroup(ids){
     if(!state.storageReady||state.busy)return;
-    const available=new Set(state.records.filter(record=>(state.filter==='all'||record.severity===state.filter)&&(state.tradeFilter==='all'||record.trade===state.tradeFilter)).map(record=>record.id));
+    const available=new Set(state.records.filter(matchesView).map(record=>record.id));
     const choices=[...new Set(ids)].filter(id=>available.has(id));
     if(choices.length===1){actions.onSelect(choices[0]!);return;}
     if(choices.length<2)return;
@@ -307,7 +313,7 @@ const board=createPinboard(ui.blueprint,{
 });
 function render(){
   ui.render(state);
-  const visible=state.records.filter(r=>(state.filter==='all'||r.severity===state.filter)&&(state.tradeFilter==='all'||r.trade===state.tradeFilter));
+  const visible=state.records.filter(matchesView);
   board.render(plan(),visible,state.selectedId,state.captureOpen||!state.selectedId?state.position:null);
 }
 render();
