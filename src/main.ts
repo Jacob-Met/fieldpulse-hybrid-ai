@@ -59,6 +59,8 @@ function protectStorage(){
   state.persistenceRequest='pending';render();
   const finish=(result:PersistenceRequestResult)=>{
     invalidateStorageRead();state.persistenceRequest=result;
+    // A timed-out native request can still be pending. The next probe owns availability.
+    if(state.storageProtection)state.storageProtection={...state.storageProtection,canRequest:false};
     if(result==='granted'){
       const prior:OriginStorageStatus=state.storageProtection??{protection:'unknown',canRequest:false,usageBytes:null,quotaBytes:null};
       state.storageProtection={...prior,protection:'persistent'};
