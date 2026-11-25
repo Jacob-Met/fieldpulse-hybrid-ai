@@ -1,19 +1,19 @@
 {
   "source": {
-    "commit": "1d54bc27681d31420db27fad8abf5d899e36020e",
-    "tree": "ae40906bf2a5aac82f1933d72a621a73e4e74672",
+    "commit": "3be3f55986d83266b638f8f7dd9959252d7e6838",
+    "tree": "d8c605d6ec1bb51599848ac8be6f4400eb1ed905",
     "trackedChanges": "",
-    "publishedCommit": "c641d77e88f02fad27232a4550d7e18d4163e549"
+    "publishedCommit": "67b5cfcba9f0736bfa936608858bf5df6104719a"
   },
-  "testedAt": "2026-11-25T04:19:02.626Z",
+  "testedAt": "2026-11-25T04:33:20.029Z",
   "browser": "158.0.8127.0",
   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
   "frames": {
     "desktop": {
       "samples": 32,
       "interaction": "synchronous zoom handler and layout, per animation frame",
-      "medianMs": 1.6000000014901161,
-      "p95Ms": 14.899999998509884,
+      "medianMs": 1.1000000014901161,
+      "p95Ms": 7.299999997019768,
       "webglDrawCalls": 0,
       "gpuMs": null,
       "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -21,8 +21,8 @@
     "mobile": {
       "samples": 32,
       "interaction": "synchronous zoom handler and layout, per animation frame",
-      "medianMs": 1,
-      "p95Ms": 1.1999999955296516,
+      "medianMs": 1.2000000029802322,
+      "p95Ms": 2.9000000059604645,
       "webglDrawCalls": 0,
       "gpuMs": null,
       "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -44,7 +44,7 @@
         "quietSiteReset": true
       },
       "locatedPin": {
-        "id": "609672aa-be10-4e99-936e-f89d14397310",
+        "id": "e7fc86cc-e1c5-4a37-9ce0-6282bd97d889",
         "position": {
           "x": 0.36399996253533096,
           "y": 0.427999977173844
@@ -57,7 +57,7 @@
           },
           "canceledDrafts": 2,
           "abandonedCursorCleared": true,
-          "directSelection": "92eecde9-d8fa-4b7f-9ee5-50e7fb7f5e70"
+          "directSelection": "682df08b-d9bf-49b1-a5e0-81e4708a0f01"
         },
         "zoomPercent": 274,
         "hiddenFiltersClearedIndividually": true,
@@ -65,30 +65,30 @@
         "selectedPinFocused": true,
         "unchangedLedgerRecords": 6,
         "unchangedPhotoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890",
-        "unchangedReportId": "dee97488-92ba-477e-9778-cdf5e36cf572"
+        "unchangedReportId": "7c48b550-1567-4346-8c9d-d3e6bcbb5ff3"
       },
       "exactCoverage": {
         "fixture": "Temporarily absent queued observation in isolated test storage",
-        "restoredId": "92eecde9-d8fa-4b7f-9ee5-50e7fb7f5e70",
+        "restoredId": "682df08b-d9bf-49b1-a5e0-81e4708a0f01",
         "offlineReload": true,
         "differences": [
           {
-            "id": "609672aa-be10-4e99-936e-f89d14397310",
-            "kind": "revised",
-            "reportedRevision": 3,
-            "currentRevision": 4
-          },
-          {
-            "id": "74073db0-e59e-4ba0-a67a-f4017bbbd280",
+            "id": "414ef3d2-6954-4ca2-a3c3-a7be24a94298",
             "kind": "ledger-only",
             "reportedRevision": null,
             "currentRevision": 1
           },
           {
-            "id": "92eecde9-d8fa-4b7f-9ee5-50e7fb7f5e70",
+            "id": "682df08b-d9bf-49b1-a5e0-81e4708a0f01",
             "kind": "report-only",
             "reportedRevision": 1,
             "currentRevision": null
+          },
+          {
+            "id": "e7fc86cc-e1c5-4a37-9ce0-6282bd97d889",
+            "kind": "revised",
+            "reportedRevision": 3,
+            "currentRevision": 4
           }
         ],
         "comparisonFormats": [
@@ -112,6 +112,32 @@
       },
       "evidenceBundle": {
         "entries": 7,
+        "verifiedDocuments": [
+          {
+            "path": "ledger.json",
+            "mediaType": "application/json",
+            "bytes": 12234,
+            "sha256": "1f7eb62275fe5d4fe729830b0d9fc8a80e4070925c6411e9054ef38ba64e7772"
+          },
+          {
+            "path": "report.html",
+            "mediaType": "text/html",
+            "bytes": 28859,
+            "sha256": "3af9a3d1261c33c7eb6a7acdbeecc062d31dbcd8fddd645d35207d093ba83b26"
+          },
+          {
+            "path": "drawing.svg",
+            "mediaType": "image/svg+xml",
+            "bytes": 16264,
+            "sha256": "7c60772e468541cddade2890b895d3113ffb3f9038d99b90ccf3c1dfe74da2fc"
+          },
+          {
+            "path": "photo-review.html",
+            "mediaType": "text/html",
+            "bytes": 2321,
+            "sha256": "43fbf1494c7471ab489102be99fa4f31219396b40448dd3a1f0b1cd9504750c6"
+          }
+        ],
         "photoCount": 2,
         "verifiedPhotoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890",
         "verifiedPhotoHashes": [
@@ -119,7 +145,7 @@
           "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933"
         ],
         "drawingPins": 6,
-        "snapshotAsOf": "2026-11-25T04:20:11.823Z"
+        "snapshotAsOf": "2026-11-25T04:35:17.182Z"
       },
       "photoCallout": {
         "callouts": 1,
@@ -144,10 +170,10 @@
         "recordCount": 6,
         "peerPhotoSha256": "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933",
         "snapshotAsOf": {
-          "json": "2026-11-25T04:20:11.623Z",
-          "csv": "2026-11-25T04:20:11.696Z",
-          "html": "2026-11-25T04:20:11.755Z",
-          "zip": "2026-11-25T04:20:11.823Z"
+          "json": "2026-11-25T04:35:16.671Z",
+          "csv": "2026-11-25T04:35:16.734Z",
+          "html": "2026-11-25T04:35:16.933Z",
+          "zip": "2026-11-25T04:35:17.182Z"
         }
       },
       "contextFixture": {
@@ -171,7 +197,7 @@
         "escalationHistory": {
           "fixture": "Test-only local-demo report generation failure",
           "liveCloudVerified": false,
-          "recordId": "92eecde9-d8fa-4b7f-9ee5-50e7fb7f5e70",
+          "recordId": "682df08b-d9bf-49b1-a5e0-81e4708a0f01",
           "recordedFailures": 1,
           "lastRecordedError": "Test local report generation failed for <sample> & retry.",
           "unchangedRecordRevision": 1,
@@ -213,7 +239,7 @@
       },
       "source": "rules",
       "modelLabel": "Local rules",
-      "latencyMs": 25.8,
+      "latencyMs": 9.4,
       "position": {
         "x": 0.36399996253533096,
         "y": 0.427999977173844
@@ -258,7 +284,7 @@
         "quietSiteReset": true
       },
       "locatedPin": {
-        "id": "c4be35ac-8434-47cd-856d-8d1dccaa1be1",
+        "id": "3c1cae1a-e4b7-47ae-b77a-894bc435982c",
         "position": {
           "x": 0.364000006036444,
           "y": 0.42800001152312106
@@ -271,7 +297,7 @@
           },
           "canceledDrafts": 2,
           "abandonedCursorCleared": true,
-          "directSelection": "10039e3e-1338-49a3-ac65-6d5f4bb751fa"
+          "directSelection": "cbed270a-39a4-4b06-95cf-cf1ca7c3e113"
         },
         "zoomPercent": 274,
         "hiddenFiltersClearedIndividually": true,
@@ -279,30 +305,30 @@
         "selectedPinFocused": true,
         "unchangedLedgerRecords": 6,
         "unchangedPhotoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890",
-        "unchangedReportId": "2eb4dde2-9383-4d98-b849-b50348e31cd1"
+        "unchangedReportId": "7cc0bb21-2ca1-44b6-8388-dbe331f41c30"
       },
       "exactCoverage": {
         "fixture": "Temporarily absent queued observation in isolated test storage",
-        "restoredId": "10039e3e-1338-49a3-ac65-6d5f4bb751fa",
+        "restoredId": "cbed270a-39a4-4b06-95cf-cf1ca7c3e113",
         "offlineReload": true,
         "differences": [
           {
-            "id": "10039e3e-1338-49a3-ac65-6d5f4bb751fa",
-            "kind": "report-only",
-            "reportedRevision": 1,
-            "currentRevision": null
-          },
-          {
-            "id": "c4be35ac-8434-47cd-856d-8d1dccaa1be1",
+            "id": "3c1cae1a-e4b7-47ae-b77a-894bc435982c",
             "kind": "revised",
             "reportedRevision": 3,
             "currentRevision": 4
           },
           {
-            "id": "e42412f6-0629-40f2-8b1e-0528e099f549",
+            "id": "560d5846-9e6c-4060-ab68-b3517dd35903",
             "kind": "ledger-only",
             "reportedRevision": null,
             "currentRevision": 1
+          },
+          {
+            "id": "cbed270a-39a4-4b06-95cf-cf1ca7c3e113",
+            "kind": "report-only",
+            "reportedRevision": 1,
+            "currentRevision": null
           }
         ],
         "comparisonFormats": [
@@ -326,6 +352,32 @@
       },
       "evidenceBundle": {
         "entries": 7,
+        "verifiedDocuments": [
+          {
+            "path": "ledger.json",
+            "mediaType": "application/json",
+            "bytes": 12236,
+            "sha256": "e7dd33fdf8113419923e8c0e49d0c3feaca1cb0bd8cbedfc12ec626dcd025584"
+          },
+          {
+            "path": "report.html",
+            "mediaType": "text/html",
+            "bytes": 28857,
+            "sha256": "4ee602bba46f3e45f94b2e89e66234718814b0c7c354e8635149f28302e06382"
+          },
+          {
+            "path": "drawing.svg",
+            "mediaType": "image/svg+xml",
+            "bytes": 16262,
+            "sha256": "deffc656110a35b8246a42897a2d15da27673aa3957f355d234e5a8a06169ac8"
+          },
+          {
+            "path": "photo-review.html",
+            "mediaType": "text/html",
+            "bytes": 2310,
+            "sha256": "31ad0d703c790688b600b2f6340e1821804960c899839aa9c18edcce515da440"
+          }
+        ],
         "photoCount": 2,
         "verifiedPhotoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890",
         "verifiedPhotoHashes": [
@@ -333,7 +385,7 @@
           "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933"
         ],
         "drawingPins": 6,
-        "snapshotAsOf": "2026-11-25T04:21:30.302Z"
+        "snapshotAsOf": "2026-11-25T04:36:55.964Z"
       },
       "photoCallout": {
         "callouts": 1,
@@ -358,10 +410,10 @@
         "recordCount": 6,
         "peerPhotoSha256": "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933",
         "snapshotAsOf": {
-          "json": "2026-11-25T04:21:30.102Z",
-          "csv": "2026-11-25T04:21:30.174Z",
-          "html": "2026-11-25T04:21:30.234Z",
-          "zip": "2026-11-25T04:21:30.302Z"
+          "json": "2026-11-25T04:36:55.749Z",
+          "csv": "2026-11-25T04:36:55.818Z",
+          "html": "2026-11-25T04:36:55.898Z",
+          "zip": "2026-11-25T04:36:55.964Z"
         }
       },
       "contextFixture": {
@@ -385,7 +437,7 @@
         "escalationHistory": {
           "fixture": "Test-only local-demo report generation failure",
           "liveCloudVerified": false,
-          "recordId": "10039e3e-1338-49a3-ac65-6d5f4bb751fa",
+          "recordId": "cbed270a-39a4-4b06-95cf-cf1ca7c3e113",
           "recordedFailures": 1,
           "lastRecordedError": "Test local report generation failed for <sample> & retry.",
           "unchangedRecordRevision": 1,
@@ -427,7 +479,7 @@
       },
       "source": "rules",
       "modelLabel": "Local rules",
-      "latencyMs": 8.9,
+      "latencyMs": 16.3,
       "position": {
         "x": 0.364000006036444,
         "y": 0.42800001152312106
@@ -522,11 +574,11 @@
   "testGates": {
     "strictTypeScript": "passed",
     "unit": {
-      "tests": 82,
-      "assertions": 737
+      "tests": 83,
+      "assertions": 748
     },
     "fieldBrowser": {
-      "source": "1d54bc27681d31420db27fad8abf5d899e36020e",
+      "source": "3be3f55986d83266b638f8f7dd9959252d7e6838",
       "tests": 18,
       "assertions": 185,
       "namedCasesVerified": true,
@@ -538,17 +590,17 @@
           "assertionsPassed": 185,
           "teardown": "clean",
           "exitCode": 0,
-          "elapsedSeconds": 17.5
+          "elapsedSeconds": 43.8
         }
       ]
     },
     "pendingBrowser": {
-      "source": "1d54bc27681d31420db27fad8abf5d899e36020e",
+      "source": "3be3f55986d83266b638f8f7dd9959252d7e6838",
       "tests": 7,
       "assertions": 30
     },
     "reconnectBrowser": {
-      "source": "1d54bc27681d31420db27fad8abf5d899e36020e",
+      "source": "3be3f55986d83266b638f8f7dd9959252d7e6838",
       "tests": 7,
       "assertions": 47,
       "controlledFixture": true,
@@ -559,58 +611,58 @@
     "commands": [
       {
         "command": "bunx tsc --noEmit",
-        "startedUTC": "2026-11-25T04:18:09Z",
-        "completedUTC": "2026-11-25T04:18:14Z",
-        "elapsedSeconds": 5,
+        "startedUTC": "2026-11-25T04:30:35Z",
+        "completedUTC": "2026-11-25T04:31:00Z",
+        "elapsedSeconds": 25,
         "exitCode": 0
       },
       {
         "command": "bun test",
-        "startedUTC": "2026-11-25T04:18:14Z",
-        "completedUTC": "2026-11-25T04:18:15Z",
+        "startedUTC": "2026-11-25T04:31:00Z",
+        "completedUTC": "2026-11-25T04:31:01Z",
         "elapsedSeconds": 1,
         "exitCode": 0
       },
       {
         "command": "bun test ./src/field/field.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T04:18:15Z",
-        "completedUTC": "2026-11-25T04:18:33Z",
-        "elapsedSeconds": 18,
+        "startedUTC": "2026-11-25T04:31:01Z",
+        "completedUTC": "2026-11-25T04:31:45Z",
+        "elapsedSeconds": 44,
         "exitCode": 0
       },
       {
         "command": "bun test ./src/firebase/pending.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T04:18:33Z",
-        "completedUTC": "2026-11-25T04:18:35Z",
-        "elapsedSeconds": 2,
+        "startedUTC": "2026-11-25T04:31:45Z",
+        "completedUTC": "2026-11-25T04:32:03Z",
+        "elapsedSeconds": 18,
         "exitCode": 0
       },
       {
         "command": "bun test ./src/firebase/reconnect.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T04:18:35Z",
-        "completedUTC": "2026-11-25T04:19:01Z",
-        "elapsedSeconds": 26,
+        "startedUTC": "2026-11-25T04:32:03Z",
+        "completedUTC": "2026-11-25T04:33:18Z",
+        "elapsedSeconds": 75,
         "exitCode": 0
       },
       {
         "command": "bun run build",
-        "startedUTC": "2026-11-25T04:19:01Z",
-        "completedUTC": "2026-11-25T04:19:02Z",
+        "startedUTC": "2026-11-25T04:33:18Z",
+        "completedUTC": "2026-11-25T04:33:19Z",
         "elapsedSeconds": 1,
         "exitCode": 0
       },
       {
         "command": "bun run verify",
-        "startedUTC": "2026-11-25T04:19:02Z",
-        "completedUTC": "2026-11-25T04:21:43Z",
-        "elapsedSeconds": 161,
+        "startedUTC": "2026-11-25T04:33:19Z",
+        "completedUTC": "2026-11-25T04:37:07Z",
+        "elapsedSeconds": 228,
         "exitCode": 0
       }
     ],
-    "startedUTC": "2026-11-25T04:18:09Z",
-    "completedUTC": "2026-11-25T04:21:43Z",
-    "completeGateSeconds": 214,
-    "productionWorkflowSeconds": 161,
+    "startedUTC": "2026-11-25T04:30:35Z",
+    "completedUTC": "2026-11-25T04:37:07Z",
+    "completeGateSeconds": 392,
+    "productionWorkflowSeconds": 228,
     "firstRunPassed": true,
     "reruns": 0
   },
@@ -630,7 +682,7 @@
         "height": 844
       }
     ],
-    "result": "All twenty-eight final images independently inspected. The mobile footer displays the full ruler estimate and guidance above a separate live-zoom and labeled sheet-scale/revision row. Text does not truncate at 390 pixels, including the 274% located-pin view. Capture, original-photo callouts, triage correction, report comparison, cost schedule and escalation history remain legible. No horizontal page overflow or clipped controls.",
+    "result": "Lead and p3 independently inspected all 28 final viewport images. The reviewed files match their recorded SHA-256 hashes.",
     "mobileFooter": {
       "readings": [
         "Plan estimate",
@@ -657,15 +709,16 @@
     "applicationActionDeadlineMs": 30000,
     "fontsAndTwoAnimationFramesAwaited": true,
     "pngSignatureAndViewportDimensionsVerified": true,
-    "workflowAttempt": "All seven commands passed on their first attempt with no reruns. The full field suite completed cleanly in 17.50 seconds; prior v1.16 failed attempts remain recorded in that release evidence and are not overwritten by this result."
+    "workflowAttempt": "All seven commands passed on their first attempt. The field suite completed cleanly in 43.8 seconds. Earlier v1.16 failures remain recorded in that release evidence."
   },
   "scope": {
     "route": "Labeled local demo with original-photo and historical synced-row test fixtures",
-    "photoIdentity": "Unit tests cover capture-order attachment IDs, escaped IDs/notes, HTML parity after independent ZIP extraction, duplicate-membership rejection before photo loading and raw JSON preservation.",
-    "localTriage": "Priority hazard rules inspect all 8000 accepted UTF-16 note units and the accepted reading, retaining negation, field/line boundaries and bounded model/title projection. This is deterministic text interpretation, not a measured on-device model or inference of engineering thresholds.",
-    "appCheck": "Scheduled refresh is disabled in the Web App Check SDK; each explicit configured escalation still requests a valid token. Other SDK background traffic and live attestation remain unverified.",
+    "documentIntegrity": "The unsigned manifest records paths, base MIME types, byte lengths and SHA-256 digests for the four archived documents alongside the original photo hashes. Matching values establish consistency with the included manifest. Authorship and chain of custody require independent evidence.",
+    "photoIdentity": "Original photo identifiers remain in capture order. Existing photo hashes are checked against the archived attachment bytes.",
+    "localTriage": "When a local high or critical finding has a general trade in the bounded projection, the rules retry the existing trade patterns against the complete controller-accepted note (up to 8,000 UTF-16 units) and reading. Existing specific assignments retain precedence. Title and model projections, negation and line/field boundaries are preserved. The rules interpret field text and do not establish engineering thresholds.",
+    "appCheck": "Scheduled Web App Check refresh is disabled. Configured escalations explicitly request a valid token. Other SDK background traffic and live attestation remain unverified.",
     "liveFirebaseVerified": false,
     "physicalDeviceInferenceVerified": false,
-    "performance": "32 software zoom/layout samples per viewport; desktop median/p95 1.6/14.9 ms, mobile 1/1.2 ms. Desktop p95 exceeded the 4 ms target. These shared-host software values are not device, GPU or native-model timing."
+    "performance": "Across 32 software zoom/layout samples per viewport, desktop median/p95 was 1.1/7.3 ms and mobile was 1.2/2.9 ms. Desktop p95 exceeded the 4 ms target. These shared-host SwiftShader measurements cover synchronous application work and layout. GPU and physical-device inference timing remain unverified."
   }
 }
