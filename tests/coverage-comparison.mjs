@@ -73,6 +73,12 @@ export async function inspectCoverage(page,mode,{report,ledgerOnly,revised,absen
       assert.deepEqual(await item.locator('dd').allTextContents(),[change.reportedRevision,change.currentRevision].map(value=>String(value??'—')));
       if(change.kind==='report-only') {
         assert.equal(await item.getByRole('button').count(),0);
+        assert.equal(await page.locator('#report-body [data-source-id="'+change.id+'"]').count(),0);
+        const selection=await page.locator('#selected-detail').innerText();
+        const view=await page.locator('#blueprint > svg').getAttribute('viewBox');
+        await item.locator('code').click();
+        assert.equal(await page.locator('#selected-detail').innerText(),selection);
+        assert.equal(await page.locator('#blueprint > svg').getAttribute('viewBox'),view);
         assert.ok(!(await item.innerText()).includes(withheld.title));
       } else {
         const current=change.kind==='ledger-only'?ledgerOnly:revised;

@@ -5,6 +5,7 @@ import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { once } from 'node:events';
 import { chromium } from 'playwright';
+import { inspectLocate } from './locate-on-drawing.mjs';
 import { inspectCoverage } from './coverage-comparison.mjs';
 import { inspectTabExports } from './evidence-zip.mjs';
 import { abortCaptureOnce, confirmCaptureRetry } from './capture-retry.mjs';
@@ -115,6 +116,7 @@ async function inspectCoincidentPins(page,mode,pair) {
     assert.ok((await option.textContent()).includes(record.severity));
     const box=await option.boundingBox();
     assert.ok(box && box.width>=44 && box.height>=44);
+    assert.equal(await page.getByRole('button',{name:'Return to drawing'}).count(),1);
     if(record===first) await snapshot(page,mode+'-pin-chooser');
     await option.click();
     await chooser.waitFor({state:'hidden'});
@@ -122,8 +124,8 @@ async function inspectCoincidentPins(page,mode,pair) {
     assert.equal(await page.locator('[data-defect-id="'+record.id+'"]').getAttribute('aria-pressed'),'true');
     assert.equal(await page.locator('#blueprint [data-placement-cursor]').count(),0);
     assert.equal(await page.locator('#blueprint [data-pin-id]').last().getAttribute('data-pin-id'),record.id);
-    await page.getByRole('button',{name:'Return to drawing'}).click();
-    assert.ok(await page.locator('#drawing').evaluate(node=>node===document.activeElement));
+    await page.getByRole('button',{name:'Locate on drawing'}).click();
+    assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('data-pin-id')),record.id);
   }
   const keyboardPin=page.locator('#blueprint [data-pin-id="'+first.id+'"]');
   await keyboardPin.focus();await keyboardPin.press('Enter');
@@ -426,11 +428,12 @@ async function runWorkflow(browser, url, mode, viewport) {
   await page.locator('#report').evaluate(el=>el.scrollIntoView({block:'start'}));
   await snapshot(page,mode+'-report-stale');
   const exactCoverage=await inspectCoverage(page,mode,{report:json.report,ledgerOnly:peerRecord,revised:corrected,absentId:second.record.id,ready,snapshot,downloadText});
+  const locatedPin=await inspectLocate(page,mode,corrected,{downloadText,stored,snapshot});
   const coincidentPins=await inspectCoincidentPins(page,mode,[second.record,third.record]);
   const staleFailure=await verifyOlderFailure(page,{fresh:third.record,unchanged:second.record,ready,stored});
   const contextFixture={source:'Test-only IndexedDB fixture',historicalSyncState:'SYNCED_FIRESTORE',preservedRows:priorSync.length,reportSource:'local-demo',liveCloudVerified:false};
   const reportCommitFixture={route:savedDemo.report.source,postQueueReadFailures:savedDemo.queueReadFailures,postCommitReadFailures:savedDemo.readFailures,postCommitNotificationFailures:1,queuePreserved:pendingAfter.length,savedWarning:true,falseFailureActivity:false};
-  evidence.workflows[mode]={exactCoverage,planMeasurement,evidenceBundle,photoCallout,freshExports,contextFixture,reportCommitFixture,postCommitCaptureNotificationFailures:1,staleFailure,coincidentPins,triageCorrection:{revision:corrected.revision,originalPhotoVerified:true,retryUUIDPreserved:true,historyEntries:corrected.triageReview.changes.length,exportFormats:["json","csv","html","zip"]},viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:3,reportSnapshot:{offlineReload:true,added:1,changed:1,removed:0,sourcePins:sources.size},photoViewer:true,keyboardCapture:true,drawingLayers:3,postCommitRefreshFailurePreservesCapture:true,failedCommitDraftRetained:true,stableCaptureRetry:true,orphanPhotosAfterAbort:0,verifiedLocalCaptureApiCostUSD:0};
+  evidence.workflows[mode]={locatedPin,exactCoverage,planMeasurement,evidenceBundle,photoCallout,freshExports,contextFixture,reportCommitFixture,postCommitCaptureNotificationFailures:1,staleFailure,coincidentPins,triageCorrection:{revision:corrected.revision,originalPhotoVerified:true,retryUUIDPreserved:true,historyEntries:corrected.triageReview.changes.length,exportFormats:["json","csv","html","zip"]},viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:3,reportSnapshot:{offlineReload:true,added:1,changed:1,removed:0,sourcePins:sources.size},photoViewer:true,keyboardCapture:true,drawingLayers:3,postCommitRefreshFailurePreservesCapture:true,failedCommitDraftRetained:true,stableCaptureRetry:true,orphanPhotosAfterAbort:0,verifiedLocalCaptureApiCostUSD:0};
   if(!evidence.renderer) evidence.renderer=await page.evaluate(()=>{
     const gl=document.createElement('canvas').getContext('webgl2');
     if(!gl) return 'WebGL2 unavailable';
