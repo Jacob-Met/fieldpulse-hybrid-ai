@@ -1,5 +1,17 @@
 # FieldPulse release notes
 
+## 1.14.0 — Place keyboard observations from the focused drawing pin
+
+After locating an existing observation, the first arrow key now starts from that pin's actual normalized position and moves by the current zoom-adjusted step. Focus then moves to the drawing, where Enter or Space opens capture at the displayed cursor. Direct pin activation still selects its existing record and clears an abandoned placement cursor. Escape clears placement; measurement and overlap selection retain their existing behavior. This change does not write existing observation data.
+
+A real field-browser regression covers off-center Locate at 196% zoom, adjacent placement, Escape, direct Space activation, and leaving and returning through another pin. Production workflows exercise two canceled keyboard capture paths at 274% on both viewports, compare precise cursor and displayed capture coordinates, and verify that all six stored records, the report and original photo bytes remain unchanged.
+
+All gates passed on the same frozen source on their first runs: strict TypeScript; 73 unit tests with 659 assertions; sixteen field-browser cases with 162 assertions; seven pending-report cases with 30 assertions; seven controlled reconnect cases with 47 assertions; production build and both full viewport workflows. Lead and p3 each inspected all twenty-eight final images at 1920×1080 and 390×844. Production browser errors and horizontal overflow remained zero. The production workflow took 337 seconds; the complete web gate took 467 seconds including shared-host pauses, without retries or deadline changes.
+
+Setup and submission instructions now explicitly turn Dead zone off after reconnecting. They distinguish the atomic durable capture commit from preliminary structuring, describe the pending report cache's 24-hour reuse eligibility and access-triggered expiry pruning, and identify post-acknowledgment deletion as best effort. The live Firebase checklist observes the returned receipt and verifies persisted report/revision/state records after reload without claiming a separately persisted local receipt.
+
+Android 1.14.0 (code 1014000) built offline: BUILD SUCCESSFUL in 50s. Its v2 debug signature, three compiled native bridge methods and all twelve packaged web payload hashes passed verification. The exact source and APK digest are recorded in media/. Physical-device inference, live Firebase/attestation and iOS compilation remain unverified. Software zoom/layout p95 was 6.4 ms desktop and 7.2 ms mobile, above the 4 ms target; both medians were 1.1 ms. These shared-host software values do not establish hardware or native-model performance.
+
 ## 1.13.0 — Preserve escalation history in field detail and printed evidence
 
 Selected observation details now distinguish current sync status, recorded escalation failures and the last recorded escalation error. The count is the existing cumulative observation-level history, including earlier revisions; it is not a count of Firebase calls. An error can survive a human correction and is shown as historical text without an inferred timestamp or originating revision. A matching accepted cloud receipt clears the last error while retaining the count. Error text is escaped and wraps across the detail panel.
