@@ -207,3 +207,64 @@ test('record detail preserves escalation history through human correction, ackno
   expect(durable.photoIds).toEqual(original.photoIds);
   expect(await page.evaluate(id=>window.reconnectFixture.photoBytes(id),durable.photoIds[0]!)).toEqual([...bytes]);
 }), 90_000);
+
+test('keyboard ZIP cancellation restores focus across a queued reconnect unless the user moves it', () => scenario(async page => {
+  const bundle = page.getByTestId('evidence-bundle');
+  const cancel = page.getByRole('button', { name: 'Cancel export', exact: true });
+  const query = page.locator('#register-query');
+
+  // The first controlled refusal leaves pending evidence for the second reconnect.
+  for (const [index, moveFocus] of [false, true].entries()) {
+    const request = index + 1;
+    await connection(page, false);
+    const held = await page.evaluateHandle(() => {
+      const original = Blob.prototype.arrayBuffer;
+      let release!: () => void;
+      const gate = new Promise<void>(resolve => { release = resolve; });
+      const fixture = {
+        hit: false,
+        restore() {
+          if (Blob.prototype.arrayBuffer === read) Blob.prototype.arrayBuffer = original;
+          release();
+        }
+      };
+      async function read(this: Blob): Promise<ArrayBuffer> {
+        // The evidence builder hashes ledger.json first among its generated documents.
+        if (this.type.split(';')[0] === 'application/json' && !fixture.hit) {
+          fixture.hit = true;
+          await gate;
+        }
+        return original.call(this);
+      }
+      Blob.prototype.arrayBuffer = read;
+      return fixture;
+    });
+    try {
+      await bundle.focus();
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(fixture => fixture.hit, held);
+      await page.waitForFunction(() => document.activeElement?.matches('[data-testid=cancel-evidence-export]'));
+      await connection(page, true);
+      expect(await page.evaluate(() => window.reconnectFixture.attempts.length)).toBe(index);
+
+      await page.keyboard.press('Enter');
+      await cancel.waitFor({ state: 'hidden' });
+      await attempts(page, request);
+      expect(await bundle.isDisabled()).toBe(true);
+      if (moveFocus) {
+        await query.focus();
+        expect(await query.evaluate(input => input === document.activeElement)).toBe(true);
+      }
+      await settle(page, request, moveFocus);
+      await idle(page);
+      // Keep the canceled ledger read held until the reconnect has finished.
+      const selector = moveFocus ? '#register-query' : '[data-testid=evidence-bundle]';
+      await page.waitForFunction(selector => document.activeElement?.matches(selector), selector);
+      expect(await bundle.isEnabled()).toBe(true);
+    } finally {
+      try { await held.evaluate(fixture => fixture.restore()); }
+      finally { await held.dispose(); }
+    }
+  }
+  expect(await page.evaluate(() => window.reconnectFixture.attempts.length)).toBe(2);
+}), 90_000);
