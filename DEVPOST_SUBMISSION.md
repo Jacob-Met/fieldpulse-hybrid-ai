@@ -6,7 +6,7 @@ Status: private development preview, not submitted. The target contest/date come
 
 FieldPulse turns a phone or field tablet into a durable inspection register: capture a defect on a drawing in a dead zone, then escalate the evidence for a joined-up engineering review.
 
-Field recording cannot depend on reception. The local path preserves raw notes, readings, photos and coordinates first, uses a ready device model where available and otherwise identifies its fast rules fallback. The cloud path handles cross-observation synthesis, priorities and preliminary remediation allowances. Evidence and generated output remain distinguishable through the register and exports.
+Field recording cannot depend on reception. The local path structures an observation with a ready device model or a clearly labeled rules fallback, then commits the raw notes, readings, photos, coordinates and triage together. A save succeeds when that IndexedDB transaction commits. The cloud path handles cross-observation synthesis, priorities and preliminary remediation allowances. Evidence and generated output remain distinguishable through the register and exports.
 
 Built with Bun, strict TypeScript, native DOM/CSS, SVG, IndexedDB, service workers, Capacitor, Firebase AI Logic, App Check, Auth, Remote Config and Firestore Lite. Local native bridges use ML Kit GenAI Prompt and guarded Apple Foundation Models.
 
@@ -18,7 +18,7 @@ Built with Bun, strict TypeScript, native DOM/CSS, SVG, IndexedDB, service worke
 | 0:15–0:40 | Enable Dead zone, disconnect the browser, place a pin, record an observation/reading and attach a photo: “Capture stays on this device. The processing route and measured time are visible.” |
 | 0:40–0:55 | Save, reload offline and reopen the photo. Place a numbered callout: “The photo remains unchanged. This note records exactly where the inspector looked.” |
 | 0:55–1:10 | Toggle layers, zoom and measure a span on the drawing: “The temporary ruler uses the sample drawing's scale. A plan estimate stays separate from the reading taken in the field.” |
-| 1:10–1:35 | Reconnect and prepare a report. Without configuration say “This is a local demo report; records remain queued.” Only after separate live proof show and describe actual Firebase acknowledgment. |
+| 1:10–1:35 | Reconnect and turn Dead zone off. On a configured installation this requests a cloud batch. Without configuration choose Escalate and say “This is a local demo report; records remain queued.” Only after separate live proof show and describe actual Firebase acknowledgment. |
 | 1:35–1:50 | Show the cost schedule and select a source pin: “Findings refer to submitted observations. Costs are planning ranges and the report does not certify compliance.” |
 | 1:50–2:00 | Disconnect again and export an evidence ZIP: “The drawing, original photos, photo callouts, register and printable report travel together. Every photo has a digest; the report states which revisions it reviewed.” |
 

@@ -137,6 +137,12 @@ JSON adds `reportCoverage` beside the existing ledger/report, null when no repor
 
 The selected-detail control says 'Locate on drawing' and has a 44-pixel target; chooser and empty-detail return controls remain ordinary navigation. `createUI` exposes `revealDrawing()` using its existing section navigation so controller actions can establish section focus before pin focus. Tests must cover hidden filters, an off-screen pin, retained matching filters/zoom, edge and corner targets at wide and tall aspect ratios, coincident markers, keyboard focus, ruler exit, invalid IDs and unchanged record/coordinate data.
 
+### Keyboard placement from a focused observation
+
+In normal drawing mode, the first arrow from a focused visible pin anchors the temporary placement cursor to that record's exact normalized position, applies the existing zoom-adjusted step and focuses the drawing SVG with `preventScroll`. Later arrows continue the same cursor. Enter or Space then invokes the ordinary capture path at the visible cursor; Escape clears it. A direct Enter or Space on a pin still selects that existing record and first clears any abandoned normal placement cursor. This transition does not change ruler behavior, pin grouping, stored positions, revisions or evidence.
+
+Browser verification must combine locate, an off-center pin, zoom, arrow movement and capture activation. It must also cover leaving a pending cursor by tabbing back to a pin, direct activation, and returning to the drawing without reusing the abandoned point. Controller-level verification should cancel the resulting capture draft and compare the pre-existing records and original photo bytes.
+
 ## Reconnect recovery after a foreground operation
 
 A configured online event or leaving Dead zone requests one current-drawing escalation. A boolean latch coalesces requests received during a busy operation, initial storage loading or an open capture draft. Before consuming it, the controller rechecks online state, Dead zone, configuration, storage readiness, the active operation and capture state. Offline events and enabling Dead zone clear the intent. Capture save or cancellation and completed foreground work drain it. The latch is consumed before starting: a failed attempt without a new reconnect does not loop.
