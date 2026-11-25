@@ -11,7 +11,7 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
   root.innerHTML = layout;
   const el = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   el<HTMLDetailsElement>('.map-layers').hidden = !actions.onLayer;
-  const gallery = createPhotoGallery(root, actions.onGetPhoto);
+
   const bundle = el<HTMLButtonElement>('[data-testid="evidence-bundle"]');
   bundle.hidden = !actions.onEvidenceBundle;
   let exportingBundle = false;
@@ -32,6 +32,7 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
   const trade = el<HTMLSelectElement>('#trade');
   const mobileSite = el<HTMLSelectElement>('#mobile-site');
   let state: AppState | undefined;
+  const gallery = createPhotoGallery(root, actions, () => state?.notice ?? '');
   const editor = createCorrectionEditor(root, actions.onCorrectTriage, () => state?.notice ?? '');
   let siteId: SiteId | undefined;
   let submitPending = false;
@@ -148,7 +149,7 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
     let panel = chooser;
     if (selected) panel += detail(selected, Boolean(actions.onCorrectTriage));
     html('#selected-detail', panel ? panel + returnToDrawing : '<div class="panel-kicker"><i></i> Record detail</div><h2>Selected defect</h2><p>Select a numbered pin or register entry to inspect the observation and its triage.</p>');
-    gallery.render(root.querySelector('[data-evidence]'), selected?.photoIds ?? []);
+    gallery.render(root.querySelector('[data-evidence]'), selected);
     html('#report-body', reportBody(next.report, all));
     html('#activity', next.activity.slice(0, 4).map(item => `<li><time>${esc(new Date(item.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))}</time><span>${esc(item.text)}</span></li>`).join('') || '<li>No activity yet.</li>');
     txt('#notice', next.notice); txt('#capture-notice', next.notice);
