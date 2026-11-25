@@ -165,20 +165,37 @@ async function downloadText(page, format) {
   return text;
 }
 async function frameSample(page) {
-  return await page.evaluate(async () => {
-    const values=[];
+  const {samples,webglDrawCalls}=await page.evaluate(async () => {
+    const samples=[];
     const buttons = ['in','out'].map(dir=>document.querySelector('button[data-zoom="'+dir+'"]'));
     for(let i=0;i<32;i++){
       await new Promise(requestAnimationFrame);
       const start=performance.now();
       buttons[i%2].click();
+      const afterClick=performance.now();
       document.querySelector('#blueprint svg').getBoundingClientRect();
-      values.push(performance.now()-start);
+      const end=performance.now();
+      samples.push({combined:end-start,clickDispatch:afterClick-start,postClickGeometryRead:end-afterClick});
     }
     document.querySelector('button[data-zoom="fit"]').click();
-    values.sort((a,b)=>a-b);
-    return {samples:values.length, interaction:'synchronous zoom handler and layout, per animation frame',medianMs:values[16],p95Ms:values[30],webglDrawCalls:window.__fpDrawCount, gpuMs:null, gpuNote:'SVG rendering has no application GPU timer queries.'};
+    return {samples,webglDrawCalls:window.__fpDrawCount};
   });
+  assert.equal(samples.length,32);
+  for(const {combined,clickDispatch,postClickGeometryRead} of samples){
+    assert.ok([combined,clickDispatch,postClickGeometryRead].every(ms=>Number.isFinite(ms) && ms>=0));
+    assert.ok(Math.abs(clickDispatch+postClickGeometryRead-combined)<1e-9);
+  }
+  function summarize(key) {
+    const sorted=samples.map(sample=>sample[key]).sort((a,b)=>a-b);
+    return {medianMs:sorted[16],p95Ms:sorted[30]};
+  }
+  return {
+    samples:samples.length, interaction:'synchronous zoom handler and layout, per animation frame',
+    ...summarize('combined'),
+    phases:{clickDispatch:summarize('clickDispatch'),postClickGeometryRead:summarize('postClickGeometryRead')},
+    timingScope:'Toolbar clicks in software Chromium include host scheduling. Click dispatch includes synchronous work triggered by the handler. The subsequent SVG lookup and geometry read include any remaining forced layout. Each percentile is computed independently. Paint, pointer moves and physical-device frame duration are outside this measurement.',
+    webglDrawCalls,gpuMs:null,gpuNote:'SVG rendering has no application GPU timer queries.',
+  };
 }
 async function inspectControls(page, mode) {
   await page.evaluate(()=>window.scrollTo(0,0));
