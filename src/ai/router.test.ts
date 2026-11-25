@@ -5,7 +5,7 @@ import { cloudEvidence, demoReport, readReport, snapshotId } from './report';
 import { rulesTriage } from './triage';
 import { cloudSetup } from '../firebase/setup';
 import { clearAcknowledged, pendingOrGenerate } from '../firebase/pending';
-import { CloudWaitExpired, matchesReportRevisions, shouldWriteEvidence, waitForCloud } from '../firebase/coordination';
+import { CloudWaitExpired, confirmReport, matchesReportRevisions, shouldWriteEvidence, waitForCloud } from '../firebase/coordination';
 
 const input: CaptureInput = { note: 'Arcing at exposed live conductors.', measurement: '', siteId: 'mechanical', position: { x: 0.3, y: 0.5 }, photos: [] };
 const plan: SitePlan = { id: 'mechanical', name: 'Mechanical room', shortName: 'Mechanical', drawingNumber: 'M-01', revision: 'B',
@@ -190,6 +190,36 @@ describe('preliminary reports', () => {
     await token;
     expect(started).toBe(false);
     await expect(waitForCloud('Auth restoration', new Promise<never>(() => {}), 10)).rejects.toThrow('timed out');
+  });
+  test('a confirmed Firestore commit returns its receipt while pending-cache deletion stalls or fails', async () => {
+    const report = { ...demoReport(records, plan), source: 'firebase-cloud' as const };
+    const receipt = { userId: 'fixture-user', reportId: report.id, defectIds: ['A','B'], revisions: { A: 1, B: 1 } };
+    let commit!: () => void, cleanupStarted!: () => void, rejectCleanup!: (error: Error) => void;
+    const committed = new Promise<void>(resolve => { commit = resolve; });
+    const started = new Promise<void>(resolve => { cleanupStarted = resolve; });
+    const cleanup = vi.fn(() => {
+      cleanupStarted();
+      return new Promise<void>((_, reject) => { rejectCleanup = reject; });
+    });
+    vi.useFakeTimers({ now: 0 });
+    try {
+      const waiting = waitForCloud('Cloud report acknowledgment', confirmReport(committed, report, receipt, cleanup), 10);
+      vi.advanceTimersByTime(9);
+      expect(cleanup).not.toHaveBeenCalled();
+      commit();
+      await started;
+      await Promise.resolve();
+      vi.advanceTimersByTime(1);
+      const result = await waiting;
+      expect(result.receipt).toEqual({ ...receipt, acknowledgedAt: new Date(9).toISOString() });
+      expect(result.report).toBe(report);
+      expect(cleanup).toHaveBeenCalledTimes(1);
+      rejectCleanup(new Error('Cache unavailable after commit'));
+      await Promise.resolve();
+      const aborted = vi.fn(async () => {});
+      await expect(confirmReport(Promise.reject(new Error('Firestore refused commit')), report, receipt, aborted)).rejects.toThrow('Firestore refused commit');
+      expect(aborted).not.toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
   });
   test('a saved report is reusable only with exactly the submitted revision map', () => {
     const expected = { A: 1, B: 2 };

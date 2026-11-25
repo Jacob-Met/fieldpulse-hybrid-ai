@@ -1,3 +1,4 @@
+import type { CloudReceipt, EscalationResult, InspectionReport } from '../types';
 import { defectRevision, type cloudEvidence } from '../ai/report';
 import { hasFields } from '../ai/triage';
 
@@ -20,6 +21,18 @@ export async function waitForCloud<T>(stage: string, operation: Promise<T>, time
   } finally {
     clearTimeout(timer);
   }
+}
+
+// Create the receipt only after Firestore confirms the write. The disk cleanup has its
+// own bounded wait and can fail independently of the confirmed transaction.
+export async function confirmReport(commit: Promise<void>, report: InspectionReport, receipt: Omit<CloudReceipt, 'acknowledgedAt'>,
+  clearPending: () => Promise<void>): Promise<EscalationResult> {
+  await commit;
+  const acknowledgedAt = new Date().toISOString();
+  void Promise.resolve().then(clearPending).catch(() => { /* Firestore retains the authoritative report. */ });
+  const count = receipt.defectIds.length;
+  return { report, receipt: { ...receipt, acknowledgedAt },
+    message: 'Firebase acknowledged the report and ' + count + ' defect record' + (count === 1 ? '.' : 's.') };
 }
 
 export function matchesReportRevisions(stored: unknown, expected: Record<string, number>): boolean {
