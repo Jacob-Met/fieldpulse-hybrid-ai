@@ -1,5 +1,6 @@
 import type { AppState, ExportFormat, SiteId, UIActions } from '../types';
 import { icon } from './icons';
+import { createCorrectionEditor } from './corrections';
 import { createPhotoGallery } from './photos';
 import { layout } from './layout';
 import { esc, pad, registerRow, detail, reportBody, selectionChooser } from './records';
@@ -31,6 +32,7 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
   const trade = el<HTMLSelectElement>('#trade');
   const mobileSite = el<HTMLSelectElement>('#mobile-site');
   let state: AppState | undefined;
+  const editor = createCorrectionEditor(root, actions.onCorrectTriage, () => state?.notice ?? '');
   let siteId: SiteId | undefined;
   let submitPending = false;
   let section = 'workspace';
@@ -80,6 +82,10 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
       void actions.onEvidenceBundle().catch(() => txt('#notice', 'Evidence export failed. Your field records remain on this device.')).finally(() => {
         exportingBundle = false; bundle.disabled = !state?.storageReady || state.busy;
       });
+    }
+    if (d.correct && !state?.busy) {
+      const record = state?.records.find(item => item.id === d.correct);
+      if (record) editor.open(record);
     }
     if (d.review) void actions.onMarkReviewed(d.review);
     if (d.export) actions.onExport(d.export as ExportFormat);
@@ -140,7 +146,7 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
     const chooser = nearby.length > 1 ? selectionChooser(nearby) : '';
     const returnToDrawing = `<button type="button" class="secondary return-drawing" data-section="drawing">${icon('plan')}Return to drawing</button>`;
     let panel = chooser;
-    if (selected) panel += detail(selected);
+    if (selected) panel += detail(selected, Boolean(actions.onCorrectTriage));
     html('#selected-detail', panel ? panel + returnToDrawing : '<div class="panel-kicker"><i></i> Record detail</div><h2>Selected defect</h2><p>Select a numbered pin or register entry to inspect the observation and its triage.</p>');
     gallery.render(root.querySelector('[data-evidence]'), selected?.photoIds ?? []);
     html('#report-body', reportBody(next.report, all));
@@ -155,5 +161,5 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
     if (next.captureOpen && !dialog.open) { previousFocus = document.activeElement as HTMLElement; dialog.showModal(); note.focus({ preventScroll: true }); }
     if (!next.captureOpen && dialog.open) { dialog.close(); (previousFocus?.isConnected ? previousFocus : newDefect)?.focus({ preventScroll: true }); }
   }
-  return { blueprint, render, revealSelection, destroy() { blueprint.removeEventListener('touchstart', drawingTouchStart); gallery.destroy(); root.removeEventListener('click', click); root.removeEventListener('change', change); note.removeEventListener('input', input); form.removeEventListener('submit', submit); dialog.removeEventListener('cancel', cancel); dialog.close(); root.replaceChildren(); } };
+  return { blueprint, render, revealSelection, destroy() { blueprint.removeEventListener('touchstart', drawingTouchStart); editor.destroy(); gallery.destroy(); root.removeEventListener('click', click); root.removeEventListener('change', change); note.removeEventListener('input', input); form.removeEventListener('submit', submit); dialog.removeEventListener('cancel', cancel); dialog.close(); root.replaceChildren(); } };
 }

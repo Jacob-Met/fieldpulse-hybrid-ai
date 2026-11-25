@@ -122,11 +122,18 @@ function csvObjects(text) {
 
 export async function inspectTabExports(page,downloadText,photos,report) {
   const peer=photos.at(-1).record;
+  const corrected=photos[0].record;
+  const audit=corrected.triageReview;
   const ledger=JSON.parse(await downloadText(page,'json'));
   assert.deepEqual(ledger.report,report);
   assert.deepEqual(ledger.records.find(row=>row.id===peer.id),peer);
+  assert.deepEqual(ledger.records.find(row=>row.id===corrected.id),corrected);
   verifyTimestamp(ledger.snapshotAsOf,peer);
   const csv=csvObjects(await downloadText(page,'csv'));
+  const history=csv.find(entry=>entry.id===corrected.id);
+  assert.equal(history.originalSeverity,audit.original.severity);
+  assert.equal(history.originalTrade,audit.original.trade);
+  assert.deepEqual(JSON.parse(history.correctionHistory),audit.changes);
   const row=csv.find(entry=>entry.id===peer.id);
   assert.equal(csv.length,ledger.records.length);
   assert.equal(row.rawNote,peer.rawNote);
@@ -136,6 +143,8 @@ export async function inspectTabExports(page,downloadText,photos,report) {
   assert.equal(new Set(csv.map(entry=>entry.snapshotAsOf)).size,1);
   verifyTimestamp(row.snapshotAsOf,peer);
   const html=await downloadText(page,'html');
+  for(const text of ['Current human triage','Original suggested triage','Human correction history',audit.changes[0].reason])
+    assert.ok(html.includes(text),'Printable correction audit includes '+text);
   assert.ok(html.includes(peer.rawNote) && html.includes(peer.id));
   assert.ok(html.includes('data-coverage="stale"'));
   const printed=html.match(/<dt>Ledger snapshot as of<\/dt><dd>([^<]+)<\/dd>/)?.[1];

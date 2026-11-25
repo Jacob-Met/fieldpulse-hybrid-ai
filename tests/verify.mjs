@@ -7,6 +7,7 @@ import { once } from 'node:events';
 import { chromium } from 'playwright';
 import { inspectTabExports } from './evidence-zip.mjs';
 import { abortCaptureOnce, confirmCaptureRetry } from './capture-retry.mjs';
+import { correctOffline } from './triage-correction.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const media = resolve(process.env.FP_VERIFY_MEDIA || join(root, 'media'));
@@ -408,9 +409,9 @@ async function runWorkflow(browser, url, mode, viewport) {
   await page.waitForFunction(()=>!navigator.onLine);
   const initialSnapshot=json.report.evidenceRevisions;
   assert.deepEqual(new Set(Object.keys(initialSnapshot)),sources);
-  await schedule.locator('[data-source-id="'+second.record.id+'"]').first().click();
-  assert.ok((await page.locator('#selected-detail').innerText()).includes(secondNote));
-  await page.getByRole('button',{name:'Mark reviewed'}).click();
+  await schedule.locator('[data-source-id="'+first.record.id+'"]').first().click();
+  assert.ok((await page.locator('#selected-detail').innerText()).includes(rawNote));
+  const corrected=await correctOffline(page,mode,queued,stored,snapshot);
   const stale=page.locator('[data-freshness="stale"]');
   await stale.filter({hasText:'0 observations outside this report · 1 changed since report · 0 removed from register'}).waitFor();
   const thirdNote='New crack along the west pump base recorded after the engineering review.';
@@ -420,7 +421,7 @@ async function runWorkflow(browser, url, mode, viewport) {
   assert.equal(await page.locator('[data-defect-id="'+peerRecord.id+'"]').count(),0);
   assert.match(await stale.innerText(),/0 observations outside this report/);
   const {evidenceBundle,freshExports}=await inspectTabExports(page,downloadText,
-    [{record:queued.record,hash},{record:peerRecord,hash:secondHash}],json.report);
+    [{record:corrected,hash},{record:peerRecord,hash:secondHash}],json.report);
   const staleCounts='1 observation outside this report · 1 changed since report · 0 removed from register';
   await page.reload();await ready(page);
   await stale.filter({hasText:staleCounts}).waitFor();
@@ -430,13 +431,14 @@ async function runWorkflow(browser, url, mode, viewport) {
   const third=await stored(page,thirdNote);
   assert.ok(third?.record);
   assert.ok(!Object.hasOwn(initialSnapshot,third.record.id));
-  assert.equal((await stored(page,secondNote)).record.revision,initialSnapshot[second.record.id]+1);
+  assert.deepEqual((await stored(page,rawNote)),{record:corrected,digest:hash});
+  assert.equal(corrected.revision,initialSnapshot[corrected.id]+1);
   await page.locator('#report').evaluate(el=>el.scrollIntoView({block:'start'}));
   await snapshot(page,mode+'-report-stale');
   const coincidentPins=await inspectCoincidentPins(page,mode,[second.record,third.record]);
   const contextFixture={source:'Test-only IndexedDB fixture',historicalSyncState:'SYNCED_FIRESTORE',preservedRows:priorSync.length,reportSource:'local-demo',liveCloudVerified:false};
   const reportCommitFixture={route:savedDemo.report.source,postCommitReadFailures:savedDemo.readFailures,queuePreserved:pendingAfter.length,savedWarning:true,falseFailureActivity:false};
-  evidence.workflows[mode]={evidenceBundle,freshExports,contextFixture,reportCommitFixture,coincidentPins,viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:3,reportSnapshot:{offlineReload:true,added:1,changed:1,removed:0,sourcePins:sources.size},photoViewer:true,keyboardCapture:true,drawingLayers:3,postCommitRefreshFailurePreservesCapture:true,failedCommitDraftRetained:true,stableCaptureRetry:true,orphanPhotosAfterAbort:0,verifiedLocalCaptureApiCostUSD:0};
+  evidence.workflows[mode]={evidenceBundle,freshExports,contextFixture,reportCommitFixture,coincidentPins,triageCorrection:{revision:corrected.revision,originalPhotoVerified:true,retryUUIDPreserved:true,historyEntries:corrected.triageReview.changes.length,exportFormats:["json","csv","html","zip"]},viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:3,reportSnapshot:{offlineReload:true,added:1,changed:1,removed:0,sourcePins:sources.size},photoViewer:true,keyboardCapture:true,drawingLayers:3,postCommitRefreshFailurePreservesCapture:true,failedCommitDraftRetained:true,stableCaptureRetry:true,orphanPhotosAfterAbort:0,verifiedLocalCaptureApiCostUSD:0};
   if(!evidence.renderer) evidence.renderer=await page.evaluate(()=>{
     const gl=document.createElement('canvas').getContext('webgl2');
     if(!gl) return 'WebGL2 unavailable';
