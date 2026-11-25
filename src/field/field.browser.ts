@@ -1092,3 +1092,66 @@ test('pinch zoom previews silently and announces once when the second contact li
     expect((await events()).filter(event=>event.announce)).toHaveLength(0);
   } finally {await devtools.detach();await page.close();}
 });
+
+test('keyboard crosshairs stay visible at the same sheet position across rotation, hidden resize and travel to the edge',async()=>{
+  const page=await freshPage();
+  for (const measuring of [false,true]) {
+    const result=await page.evaluate(async measuring=>{
+      const host=document.querySelector<HTMLElement>('#drawing')!;
+      window.board?.destroy();
+      host.style.cssText='width:1000px;height:305px';
+      const field=window.field,plan=field.sitePlans[0]!;
+      const store=await field.createFieldStore(),sample=(await store.getRecords()).find(r=>r.siteId===plan.id)!;
+      store.close();
+      const record={...sample,position:{x:.5,y:.5}};
+      window.pinPosition=undefined;window.measurements=[];
+      const board=window.board=field.createPinboard(host,{onPin:p=>{window.pinPosition=p;},onSelect:()=>{},
+        onMeasure:m=>window.measurements.push(m)});
+      board.render(plan,[record],record.id,null);board.zoom('in');board.zoom('in');
+      const svg=host.querySelector('svg')!;
+      const key=(key:string,shiftKey=false)=>document.activeElement!.dispatchEvent(new KeyboardEvent('keydown',{key,shiftKey,bubbles:true,cancelable:true}));
+      if (measuring) {
+        board.setMeasuring(true);svg.focus();key('Enter');key('ArrowDown');key('Enter');
+      } else board.locate(record.id);
+      const originalMeasurement=JSON.stringify(window.measurements);
+      const frame=()=>new Promise<void>(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())));
+      const cursor=()=>{
+        const marker=svg.querySelector<SVGGElement>('[data-placement-cursor]')!;
+        const {e,f}=marker.transform.baseVal.getItem(0)!.matrix;
+        const point=new DOMPoint(e,f).matrixTransform(svg.getScreenCTM()!);
+        const box=svg.getBoundingClientRect();
+        return {position:{x:e/plan.width,y:f/plan.height},right:box.right-point.x,
+          nearestEdge:Math.min(point.x-box.left,box.right-point.x,point.y-box.top,box.bottom-point.y)};
+      };
+      const initialView=svg.getAttribute('viewBox');
+      for(let i=0;i<12;i++) key('ArrowRight',true);
+      const wide=cursor(),wideUnmoved=svg.getAttribute('viewBox')===initialView;
+      const initialY=svg.viewBox.baseVal.y;
+      host.style.cssText='width:500px;height:610px';await frame();
+      const tall=cursor(),focused=document.activeElement===svg,verticalPan=svg.viewBox.baseVal.y-initialY;
+      const other=document.createElement('button');document.body.append(other);other.focus();
+      host.style.cssText='display:none';await frame();
+      host.style.cssText='width:400px;height:610px';await frame();
+      const revealed=cursor(),focusStayedOutside=document.activeElement===other;
+      other.remove();svg.focus();
+      key('Enter');
+      const committed=measuring ? window.measurements.at(-1)!.start : window.pinPosition;
+      const measurementPreserved=JSON.stringify(measuring ? window.measurements.slice(0,-1) : window.measurements)===originalMeasurement;
+      for(let i=0;i<50;i++) key('ArrowRight',true);
+      board.render(plan,[record],record.id,null);
+      const edge=cursor(),zoom=host.dataset.zoom;
+      return {wide,wideUnmoved,tall,focused,verticalPan,revealed,focusStayedOutside,committed,measurementPreserved,edge,zoom};
+    },measuring);
+    expect(result.wideUnmoved && result.focused && result.focusStayedOutside && result.measurementPreserved).toBe(true);
+    expect(result.wide.position.x).toBeCloseTo(.5+12*.05/1.96,6);
+    expect(result.tall.position).toEqual(result.wide.position);
+    expect(result.revealed.position).toEqual(result.wide.position);
+    expect(result.tall.right).toBeCloseTo(17,3);expect(result.verticalPan).toBe(0);
+    expect(result.revealed.nearestEdge).toBeGreaterThanOrEqual(16.99);
+    expect(result.committed!.x).toBeCloseTo(result.wide.position.x,7);
+    expect(result.committed!.y).toBeCloseTo(result.wide.position.y,7);
+    expect(result.edge.position.x).toBe(1);expect(result.edge.nearestEdge).toBeGreaterThanOrEqual(16.99);
+    expect(result.zoom).toBe('196');
+  }
+  await page.close();
+});
