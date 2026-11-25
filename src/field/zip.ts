@@ -1,5 +1,34 @@
 // ZIP32, stored entries. Original photos and the archive Blob can share backing storage.
 interface Entry { path: string; blob: Blob }
+
+export function checkZipEntryCount(count:number) {
+  if (count>=0xffff) throw new Error('This site has too many files for one evidence ZIP.');
+}
+
+const encoder=new TextEncoder();
+export class Zip32Layout {
+  private readonly paths=new Set<string>();
+  localBytes=0;
+  directoryBytes=0;
+
+  add(path:string,size:number) {
+    // Original filenames belong in the manifest. Only archive-generated paths are valid.
+    if (!/^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\.[a-z0-9]+$/.test(path) || this.paths.has(path)) {
+      throw new Error('Evidence archive contains an invalid or repeated path.');
+    }
+    const name=encoder.encode(path);
+    const offset=this.localBytes;
+    const nextLocal=offset+30+name.length+size;
+    const nextDirectory=this.directoryBytes+46+name.length;
+    // Reserve all-ones lengths and offsets for ZIP64, including space for the end record.
+    if (name.length>=0xffff || nextLocal+nextDirectory+22>=0xffffffff) throw new Error('Site evidence exceeds the 4 GiB ZIP limit.');
+    this.paths.add(path);
+    this.localBytes=nextLocal;
+    this.directoryBytes=nextDirectory;
+    return {name,offset};
+  }
+}
+
 const crcTable=Uint32Array.from({length:256},(_,i)=>{
   let value=i;
   for (let bit=0;bit<8;bit++) value=value&1 ? (value>>>1)^0xedb88320 : value>>>1;
@@ -19,26 +48,14 @@ async function crc32(blob:Blob):Promise<number> {
 }
 
 export async function storedZip(entries: Entry[], date:Date):Promise<Blob> {
-  // Reserve all-ones sizes, offsets and counts for ZIP64. Never truncate a field.
-  const max=0xffffffff;
-  if (entries.length>=0xffff) throw new Error('This site has too many files for one evidence ZIP.');
-  const encoder=new TextEncoder();
+  checkZipEntryCount(entries.length);
+  const layout=new Zip32Layout();
+  const planned=entries.map(({path,blob})=>({blob,...layout.add(path,blob.size)}));
   const local:BlobPart[]=[], central:BlobPart[]=[];
   const year=Math.max(1980,Math.min(2107,date.getUTCFullYear()));
   const day=(year-1980)<<9 | (date.getUTCMonth()+1)<<5 | date.getUTCDate();
   const time=date.getUTCHours()<<11 | date.getUTCMinutes()<<5 | date.getUTCSeconds()>>>1;
-  const seen=new Set<string>();
-  let offset=0, directorySize=0;
-  for (const {path,blob} of entries) {
-    // Application-generated path components only. Original user filenames are manifest metadata.
-    if (!/^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\.[a-z0-9]+$/.test(path) || seen.has(path)) {
-      throw new Error('Evidence archive contains an invalid or repeated path.');
-    }
-    seen.add(path);
-    const name=encoder.encode(path);
-    const nextOffset=offset+30+name.length+blob.size;
-    directorySize+=46+name.length;
-    if (name.length>=0xffff || nextOffset+directorySize+22>=max) throw new Error('Site evidence exceeds the 4 GiB ZIP limit.');
+  for (const {blob,name,offset} of planned) {
     const crc=await crc32(blob);
     // The local and central headers share identical sizes, checksum, timestamp and name length.
     const common=new ArrayBuffer(24), fields=new DataView(common);
@@ -62,13 +79,12 @@ export async function storedZip(entries: Entry[], date:Date):Promise<Blob> {
     new Uint8Array(descriptor).set(new Uint8Array(common),6);
     directoryHeader.setUint32(42,offset,true);
     central.push(descriptor,name);
-    offset=nextOffset;
   }
   const end=new ArrayBuffer(22), footer=new DataView(end);
   footer.setUint32(0,0x06054b50,true);
   footer.setUint16(8,entries.length,true);
   footer.setUint16(10,entries.length,true);
-  footer.setUint32(12,directorySize,true);
-  footer.setUint32(16,offset,true);
+  footer.setUint32(12,layout.directoryBytes,true);
+  footer.setUint32(16,layout.localBytes,true);
   return new Blob([...local,...central,end],{type:'application/zip'});
 }
