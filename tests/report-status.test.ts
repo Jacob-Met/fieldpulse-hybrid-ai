@@ -22,7 +22,7 @@ test('a missing observation keeps its original source ID in the retained report'
   const missing = records[0]!;
   const body = reportBody(report, records.slice(1));
   expect(body).toContain('data-freshness="stale"');
-  expect(body).toContain('0 observations outside this report · 0 changed since report · 1 removed from register');
+  expect(body).toContain('Only in current ledger 0 · Revision differs 0 · Only in saved report 1');
   expect(body).toContain('<span class="unknown-pin">' + missing.id + '</span>');
 });
 
@@ -39,4 +39,21 @@ test('acceptance notices distinguish acknowledged cloud output from a generated 
   expect(demo).toStartWith('Report generated but not saved locally.');
   expect(demo).toContain(reason);
   expect(demo).not.toMatch(/Firebase acknowledged/i);
+});
+
+test('malformed references keep the saved report readable and expose no inferred difference rows', () => {
+  const source = records[0]!;
+  const invalid = {
+    ...report, correlations: [null, { title: 'Saved correlation', detail: 'Retained detail', defectIds: [source.id, null] }],
+    remediations: [null, { ...report.remediations[0], defectIds: [source.id, 7] }]
+  } as unknown as typeof report;
+  const untouched = structuredClone(invalid);
+  const body = reportBody(invalid, records);
+  expect(body).toContain('data-freshness="unknown"');
+  expect(body).toContain('Saved correlation');
+  expect(body).toContain('Source IDs unavailable');
+  expect(body).not.toContain('data-coverage-report');
+  expect(body).not.toContain('data-source-id');
+  expect(invalid).toEqual(untouched);
+  expect(reportBody({ ...report, evidenceRevisions: null } as unknown as typeof report, records)).toContain('could not be verified');
 });
