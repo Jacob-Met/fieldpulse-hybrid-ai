@@ -245,3 +245,15 @@ test('per-photo and observation limits reject overflow without dropping any reco
   expect(() => cloudEvidence(over)).toThrow('1–32');
   expect(over.photoCallouts).toHaveLength(33);
 });
+
+test('malformed stored photo references cannot use substring matching to establish ownership', () => {
+  const withPoint = { ...captured, revision: 2, photoCallouts: [callout(1)] };
+  for (const photoIds of ['another-photo', null, ['photo', 'photo'], ['photo', 42]]) {
+    expect(() => cloudEvidence({ ...withPoint, photoIds } as DefectRecord)).toThrow('list of original photo IDs');
+  }
+  for (const photoCallouts of [null, {}, [null], [{ ...callout(1), position: null }]]) {
+    expect(() => cloudEvidence({ ...withPoint, photoCallouts } as DefectRecord)).toThrow('Photo callouts could not be verified.');
+  }
+  expect(() => cloudEvidence({ ...withPoint, revision: 3, reviewed: 'false' } as unknown as DefectRecord)).toThrow('valid review status');
+  expect(() => cloudEvidence({ ...reviewed(), reviewed: 'false' } as unknown as DefectRecord)).toThrow('reviewed record revision is invalid');
+});

@@ -40,7 +40,7 @@ export function validatedTriageReview(record: DefectRecord): TriageReview | unde
   if (!hasFields(raw) || !Array.isArray(raw.changes) || !raw.changes.length || raw.changes.length > triageReviewLimits.changes) {
     throw new TriageReviewError('The complete history must contain 1–' + triageReviewLimits.changes + ' changes.');
   }
-  if (!record.reviewed || !Number.isSafeInteger(record.revision)) throw new TriageReviewError('The reviewed record revision is invalid.');
+  if (record.reviewed !== true || !Number.isSafeInteger(record.revision)) throw new TriageReviewError('The reviewed record revision is invalid.');
   const original = fields(raw.original);
   let previous = original;
   let lastApplied = 1;
@@ -91,6 +91,10 @@ export function validatedPhotoCallouts(record: DefectRecord, review: TriageRevie
   if (raw === undefined) return;
   if (!Array.isArray(raw) || !raw.length || raw.length > photoCalloutLimits.perRecord || !Number.isSafeInteger(record.revision)) {
     throw new PhotoCalloutError('The complete callout history must contain 1–' + photoCalloutLimits.perRecord + ' entries at a valid revision.');
+  }
+  if (typeof record.reviewed !== 'boolean' || !Array.isArray(record.photoIds) ||
+      !record.photoIds.every(id => typeof id === 'string' && id.length > 0) || new Set(record.photoIds).size !== record.photoIds.length) {
+    throw new PhotoCalloutError('The observation must have a valid review status and an unambiguous list of original photo IDs.');
   }
   const changes = review?.changes ?? [];
   const operationIds = new Set(changes.map(change => change.correctionId.toLowerCase()));
