@@ -31,7 +31,7 @@ export function matchesReportRevisions(stored: unknown, expected: Record<string,
 
 export class RevisionConflict extends Error {}
 
-function equalEvidenceValue(actual: unknown, expected: unknown): boolean {
+export function equalEvidenceValue(actual: unknown, expected: unknown): boolean {
   if (actual === expected) return true;
   if (Array.isArray(expected)) {
     return Array.isArray(actual) && actual.length === expected.length && expected.every((value, index) => equalEvidenceValue(actual[index], value));
