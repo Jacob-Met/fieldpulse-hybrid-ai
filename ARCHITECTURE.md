@@ -175,4 +175,12 @@ The controller forwards the handler directly to `ui.setZoomStatus`. Camera feedb
 
 On phones, the ruler estimate and guidance use the full footer width. Live zoom and the explicit sheet scale/revision occupy a separate row with readable text. The existing ruler workflow measures all four rendered text ranges for containment and separation before taking its screenshot; the zoom announcement and focus contracts remain unchanged.
 
+## Offline register search
+
+`AppState.registerQuery` is optional transient view state, defaulting to an empty string. `UIActions.onRegisterQuery(query)` updates it without a storage write or cloud request. Bound the query to 160 UTF-16 units. The field module's pure `matchesRegisterQuery(record, query)` trims the bounded query, splits whitespace, lowercases and matches every literal fragment across the displayed padded FP number, title, complete raw note and measurement. Empty queries match all records; punctuation has no special query syntax.
+
+Apply the same matcher alongside severity and trade filters to the register, drawing pins and overlapping-pin chooser. Preserve the search field and its caret while results update. On phones the labeled search input and its clear control provide 44-pixel targets. A site change resets the query. Locate clears only filters, including the query, that hide the selected observation; retain the drawing's camera and layers. After a successful capture or correction, clear a query that hides the saved observation so the selected evidence remains discoverable. Search does not alter the ledger, revisions, photos or report. Export and escalation continue to use the full durable site snapshot, independently of visible results.
+
+Browser proof must exercise literal matching, terms across note/reading, intersection with severity/trade, an empty result, the clear control, focus/caret stability, filtered pins, site reset and Locate revealing a hidden selection. Compare existing stored records and photo bytes before and after searching, and verify that export still contains the full snapshot while the register is narrowed.
+
 Browser checks cover exact versus rounded limits, gesture settlement and cancellation, no-op silence, focus retention and a quiet site reset. Existing record, report and original-photo integrity checks remain in the full production workflow.

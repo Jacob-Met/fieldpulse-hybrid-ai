@@ -51,7 +51,7 @@ export interface AppState {
   position: Position | null; deadZone: boolean; online: boolean; busy: boolean; activity: Activity[];
   notice: string; report: InspectionReport | null; lastInference: InferenceResult | null;
   filter: Severity | 'all'; tradeFilter: Trade | 'all'; storageReady: boolean; cloudReady: boolean;
-  routeLabel: string; captureOpen: boolean; planMeasurement?: PlanMeasurement | null;
+  routeLabel: string; captureOpen: boolean; planMeasurement?: PlanMeasurement | null; registerQuery?: string;
 }
 export interface UIActions {
   onSite(id: SiteId): void; onToggleDeadZone(): void; onCapture(draft: NoteDraft): Promise<void>;
@@ -65,4 +65,5 @@ export interface UIActions {
   onLayer?(layer: 'equipment' | 'services' | 'grid', visible: boolean): void;
   onToggleMeasuring?(): void;
   onLocateOnDrawing?(id: string): void;
+  onRegisterQuery?(query: string): void;
 }
