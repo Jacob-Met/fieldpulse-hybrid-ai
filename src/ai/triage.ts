@@ -65,7 +65,8 @@ export function fieldEvidence(input: CaptureInput) {
 
 export function rulesTriage(input: CaptureInput): StructuredDefect {
   const evidence = fieldEvidence(input);
-  const text = [evidence.note, evidence.measurement].join(' ');
+  // A note and a reading are independent observations. Keep a clause boundary between them.
+  const text = [evidence.note, evidence.measurement].join('\n');
   const trade = (['electrical', 'structural', 'mechanical', 'plumbing'] as const).find(candidate => tradeSignals[candidate].test(text)) ?? 'general';
   let severity: Severity = 'medium';
   let reasoning = 'Routine review pending inspection. The observation does not establish the extent of work.';
