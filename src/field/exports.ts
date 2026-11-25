@@ -118,7 +118,8 @@ function printDocument(records: DefectRecord[],plan: SitePlan,report: Inspection
     '</div><h3>'+h(r.title)+'</h3><p class="note">'+h(r.rawNote)+'</p>'+(r.triageReview?'<h4>Current human triage</h4>':'')+fields([
       ['Measurement',r.measurement],['Sheet coordinates',r.position.x.toFixed(4)+', '+r.position.y.toFixed(4)+' (normalized)'],
       ['Review category',r.codeCategory],['Immediate action',r.safetyAction],['Assessment',r.triageReview ? undefined : r.reasoning],
-      ['Field review',r.reviewed?'Reviewed':'Pending'],['Synchronization',r.syncState],['Triage source',r.modelLabel],
+      ['Field review',r.reviewed?'Reviewed':'Pending'],['Synchronization',r.syncState],['Recorded escalation failures',r.attempts],
+      ['Last recorded escalation error',r.lastError],['Triage source',r.modelLabel],
       ['Local photos',r.photoIds.length],['Recorded at',r.createdAt],['Record ID',r.id],['Record revision',r.revision]])+reviewHistory(r)+photoHistory(r)+'</article>').join('');
   const review=report && coverage ? '<section><div class="kicker">'+(report.source==='local-demo'?'Local demo report':'Firebase cloud report')+
     ' · '+h(report.modelLabel)+' · '+h(report.createdAt)+'</div><h2>'+h(report.title)+'</h2>'+coverageNotice(coverage,records)+'<p>'+h(report.summary)+'</p>'+

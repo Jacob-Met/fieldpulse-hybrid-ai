@@ -57,6 +57,8 @@ test('missing evidence rejects the bundle and the ZIP writer rejects unsafe or d
 
 test.skipIf(!unzip)('Info-ZIP checks every CRC, restores original bytes, and reads the ledger/manifest/report',async () => {
   const {records,a,b,other,bytes,photo,files}=evidence();
+  a.syncState='QUEUED_CLOUD';a.attempts=3;a.lastError='Adapter <x> & unconfirmed response';
+  b.syncState='SYNCED_FIRESTORE';b.attempts=2;
   a.title='Seal <failure> & bearing\u0000 status';
   a.position={x:.123456,y:.786543};
   const point={calloutId:'04dfdf62-37d0-4bc4-83b5-89ec2dd58380',photoId:a.photoIds[0]!,expectedRevision:1,position:{x:0,y:1},text:'<gap> & "edge"',appliedAt:at};
@@ -127,6 +129,8 @@ test.skipIf(!unzip)('Info-ZIP checks every CRC, restores original bytes, and rea
     expect(photoReview).not.toMatch(/(?:src|href)="(?:https?:|blob:|data:|\/|\.\.)/);
     expect(reportHTML).toContain('Inspector photo callouts');
     expect(reportHTML).toContain('Position (0.625, 0.125) · Revision 3 · '+at);
+    expect(reportHTML).toContain('<dt>Recorded escalation failures</dt><dd>3</dd><dt>Last recorded escalation error</dt><dd>Adapter &lt;x&gt; &amp; unconfirmed response</dd>');
+    expect(reportHTML).toContain('<dt>Synchronization</dt><dd>SYNCED_FIRESTORE</dd><dt>Recorded escalation failures</dt><dd>2</dd><dt>Triage source</dt>');
     expect(reportHTML).toContain('@media print');
     expect(reportHTML).toContain(svg);
   } finally { await rm(dir,{recursive:true,force:true}); }
