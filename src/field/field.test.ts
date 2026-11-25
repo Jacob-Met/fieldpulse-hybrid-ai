@@ -4,6 +4,31 @@ import { demoReport } from '../ai/report';
 import { serializeRecords } from './exports';
 import { sampleRecords } from './samples';
 import { sitePlans } from './plans';
+import { matchesRegisterQuery } from './register-search';
+
+test('register search matches all literal terms across the original observation fields',()=>{
+  const record=Object.freeze({...sampleRecords()[0]!,number:8,title:'Drain flange [A+B]',
+    rawNote:'Checked. '.repeat(500)+'Corrosion along joint.',measurement:'−2.4 °C ± 0.2'});
+  const before=structuredClone(record);
+  expect(matchesRegisterQuery(record,'  fp-008\u202ffLAN\u0085ROSION\n−2.4\t°C ±  ')).toBe(true);
+  expect(matchesRegisterQuery(record,'FP-009 corrosion')).toBe(false);
+  expect(matchesRegisterQuery(record,'[A+B]')).toBe(true);
+  expect(matchesRegisterQuery(record,'[A.B]')).toBe(false);
+  expect(matchesRegisterQuery(record,'flange .*')).toBe(false);
+  expect(matchesRegisterQuery(record,'-2.4')).toBe(false);
+  expect(matchesRegisterQuery(record,record.trade)).toBe(false);
+  expect(matchesRegisterQuery(record,'')).toBe(true);
+  expect(matchesRegisterQuery(record,'\u2002\t\u0085')).toBe(true);
+  expect(record).toEqual(before);
+});
+
+test('register search bounds trimmed terms to 160 UTF-16 units',()=>{
+  const title='🔎'.repeat(79)+'xy';
+  const record={...sampleRecords()[0]!,title};
+  expect(title.length).toBe(160);
+  expect(matchesRegisterQuery(record,'  '+title+'z')).toBe(true);
+  expect(matchesRegisterQuery(record,title.slice(0,-1)+'z')).toBe(false);
+});
 test('site-scoped exports preserve raw evidence, escape active HTML, and neutralize spreadsheet formulas',() => {
   const records=sampleRecords();
   records[0]!.rawNote='=HYPERLINK("x")\n<script>alert(1)</script>';

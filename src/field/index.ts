@@ -3,3 +3,4 @@ export { createPinboard, type Pinboard, type ZoomStatus } from './pinboard';
 export { sitePlans, type DrawingLayer } from './plans';
 export { exportRecords } from './exports';
 export { exportEvidenceBundle } from './evidence';
+export { matchesRegisterQuery } from './register-search';
