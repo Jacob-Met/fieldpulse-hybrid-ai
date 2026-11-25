@@ -359,20 +359,32 @@ test('ready CRC streams yield to a cancellation task within large chunks and acr
   for (const large of [false,true]) {
     const controller=new AbortController();
     const bytes=new Uint8Array(large?2*1024*1024:1), blob=new Blob([bytes]);
-    let opened=0;
+    let opened=0, byteReads=0;
+    // Only numeric indexing by the CRC loop counts. Blob and stream metadata stay ordinary.
+    const chunk=large ? new Proxy(bytes,{
+      get(target,key) {
+        if (typeof key==='string' && /^(0|[1-9]\d*)$/.test(key)) byteReads++;
+        return Reflect.get(target,key,target);
+      },
+    }) : bytes;
     Object.defineProperty(blob,'stream',{value:()=>{
       opened++;
-      return new ReadableStream<Uint8Array>({start(source){ source.enqueue(bytes); source.close(); }});
+      return new ReadableStream<Uint8Array>({start(source){ source.enqueue(chunk); source.close(); }});
     }});
     const entries=Array.from({length:large?2:100},(_,i)=>({path:'item-'+i+'.bin',blob}));
-    const timer=setTimeout(()=>controller.abort(),0);
+    const reason=new DOMException('Stop scanning evidence','AbortError');
+    const timer=setTimeout(()=>controller.abort(reason),0);
     try {
       const result=storedZip(entries,new Date(at),controller.signal);
-      await expect(result).rejects.toThrow();
+      await expect(result).rejects.toBe(reason);
       expect(controller.signal.aborted).toBe(true);
       expect(opened).toBeGreaterThan(0);
       expect(opened).toBeLessThan(entries.length);
-      if (large) expect(opened).toBe(1);
+      if (large) {
+        expect(opened).toBe(1);
+        expect(byteReads).toBeGreaterThan(0);
+        expect(byteReads).toBeLessThan(bytes.length);
+      }
     } finally { clearTimeout(timer); }
   }
 });
