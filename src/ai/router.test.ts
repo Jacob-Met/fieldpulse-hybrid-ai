@@ -3,7 +3,7 @@ import type { CaptureInput, DefectRecord, SitePlan } from '../types';
 import { escalateInspection, getRouteStatus, reportFreshness, selectEscalationBatch, structureDefect } from './index';
 import { planDistance } from '../geometry';
 import { cloudEvidence, cloudReportPayload, demoReport, readReport, snapshotId } from './report';
-import { rulesTriage } from './triage';
+import { fieldEvidence, rulesTriage } from './triage';
 import { cloudSetup } from '../firebase/setup';
 import { clearAcknowledged, pendingOrGenerate } from '../firebase/pending';
 import { CloudWaitExpired, confirmReport, equalEvidenceValue, matchesReportRevisions, shouldWriteEvidence, waitForCloud } from '../firebase/coordination';
@@ -99,6 +99,33 @@ describe('only-on-device capture (capability doubles)', () => {
     await hanging;
     expect((await structureDefect(input)).source).toBe('native-model');
     expect(calls).toBe(2);
+  });
+  test('a terminal No in the note cannot negate an observation in the separate reading', () => {
+    const measurement = 'Arcing observed; clamp reading −2.4 A ± 0.2 A';
+    for (const note of ['Panel label legible? No', 'Panel label legible? No.']) {
+      const draft = { ...input, note, measurement };
+      expect(rulesTriage(draft).severity).toBe('critical');
+      expect(fieldEvidence(draft).measurement).toBe(measurement);
+    }
+    const negated = { ...input, note: 'Panel label legible? No', measurement: 'No arcing observed; clamp reading −2.4 A ± 0.2 A' };
+    expect(rulesTriage(negated).severity).toBe('low');
+    expect(rulesTriage({ ...input, note: 'Arcing', measurement: 'Not observed at the second panel' }).severity).toBe('critical');
+    expect(rulesTriage({ ...input, note: 'Arcing not observed at the second panel', measurement: '' }).severity).toBe('medium');
+  });
+  test('explicit line breaks end hazard negation in notes and readings', () => {
+    for (const field of ['note', 'measurement'] as const) {
+      const draft = { ...input, note: '', measurement: '' };
+      const severity = (value: string) => rulesTriage({ ...draft, [field]: value }).severity;
+      expect(severity('No arcing. Sparking observed')).toBe('critical');
+      expect(severity('No arcing or sparking observed')).toBe('medium');
+      for (const separator of ['\n', '\r\n']) {
+        const multiline = { ...draft, [field]: ['No arcing', 'Sparking observed'].join(separator) };
+        const result = rulesTriage(multiline);
+        expect(result.severity).toBe('critical');
+        expect(fieldEvidence(multiline)[field]).toBe('No arcing Sparking observed');
+        if (field === 'note') expect(result.title).toBe('No arcing Sparking observed');
+      }
+    }
   });
   test('explicitly negated hazards preserve independent observations and missing guards', () => {
     const severity = (note: string) => rulesTriage({ ...input, note }).severity;
