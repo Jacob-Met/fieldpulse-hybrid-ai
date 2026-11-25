@@ -67,6 +67,7 @@ export function createStorageDialog(root: HTMLElement, actions: UIActions) {
     const result = state.persistenceRequest;
     const message = pending ? 'Waiting for the browser’s decision…'
       : state.storageChecking ? 'Checking browser storage…'
+      : status?.protection === 'persistent' ? ''
       : result === 'not-granted' ? 'The browser did not grant the request.'
       : result === 'unconfirmed' ? 'The browser’s decision is unconfirmed. Check status again.'
       : result === 'unsupported' ? 'This browser cannot request persistent storage.'

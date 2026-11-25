@@ -1,6 +1,59 @@
 import assert from 'node:assert/strict';
 import { readRegister } from './plan-measurement.mjs';
 
+// Drive only the production 15-second request deadline. Browser reads and
+// automation retain their normal clocks. The host request settles separately.
+async function inspectLateGrant(page, dialog, check, request) {
+  const feedback = dialog.locator('[data-storage="feedback"]');
+  await page.evaluate(() => {
+    const f = window.__fpStorageFixture;
+    f.lateRequests = 0;
+    const realTimeout = window.setTimeout;
+    f.restoreClock = () => { window.setTimeout = realTimeout; };
+    f.manager.persist = () => {
+      f.lateRequests++;
+      window.setTimeout = function(callback, delay, ...args) {
+        const timer = realTimeout.call(window, callback, delay, ...args);
+        if (delay === 15000) {
+          f.restoreClock();
+          f.advanceRequestDeadline = () => {
+            clearTimeout(timer);
+            callback(...args);
+          };
+        }
+        return timer;
+      };
+      return new Promise(resolve => { f.resolveLateGrant = resolve; });
+    };
+    f.manager.persisted = () => {
+      f.hiddenAtFollowUp = document.querySelector('[data-storage="request"]').hidden;
+      return new Promise(resolve => { f.releaseFollowUp = resolve; });
+    };
+  });
+  await request.click();
+  await page.evaluate(() => window.__fpStorageFixture.advanceRequestDeadline());
+  await page.waitForFunction(() => typeof window.__fpStorageFixture.releaseFollowUp === 'function');
+  assert.ok(await page.evaluate(() => window.__fpStorageFixture.hiddenAtFollowUp), 'Request is already unavailable when the passive probe starts');
+  assert.equal(await request.count(), 0, 'A timed-out host request stays unavailable during the follow-up read');
+  assert.ok(await page.getByTestId('new-defect').isEnabled());
+  await page.evaluate(() => window.__fpStorageFixture.releaseFollowUp(false));
+  await feedback.filter({hasText:'unconfirmed'}).waitFor();
+  assert.equal(await request.count(), 0, 'The unsettled browser permission request cannot be started again');
+  await page.evaluate(() => {
+    const f = window.__fpStorageFixture;
+    f.manager.persisted = async () => true;
+    f.resolveLateGrant(true);
+  });
+  await check.click();
+  await dialog.locator('[data-storage="protection"]').filter({hasText:/^Persistent$/}).waitFor();
+  assert.equal(await feedback.textContent(), '', 'A confirmed status clears the earlier unconfirmed message');
+  assert.equal(await request.count(), 0);
+  assert.ok(await page.getByTestId('new-defect').isEnabled());
+  const calls = await page.evaluate(() => window.__fpStorageFixture.lateRequests);
+  assert.equal(calls, 1);
+  return {hostRequests:calls, deadlineMilliseconds:15000, captureEnabled:true, confirmedOnManualCheck:true, staleFeedbackCleared:true};
+}
+
 // Replace this page's origin-storage methods only. The real browser permission
 // prompt is never invoked; IndexedDB, the controller and the dialog remain real.
 export async function inspectStorageProtection(page, mode, snapshot) {
@@ -16,6 +69,7 @@ export async function inspectStorageProtection(page, mode, snapshot) {
     const f = window.__fpStorageFixture = {
       reads: 0, requests: 0,
       restore() {
+        f.restoreClock?.();
         if (original) Object.defineProperty(navigator, 'storage', original);
         else delete navigator.storage;
         delete window.__fpStorageFixture;
@@ -84,6 +138,7 @@ export async function inspectStorageProtection(page, mode, snapshot) {
     await field('protection').filter({hasText:/^Best effort$/}).waitFor();
     assert.equal(await field('usage').innerText(), '0 B');
     assert.equal(await field('capacity').innerText(), 'Unavailable');
+    const lateGrant = await inspectLateGrant(page, dialog, check, request);
     await page.evaluate(() => {
       const manager = window.__fpStorageFixture.manager;
       delete manager.persisted;
@@ -102,7 +157,7 @@ export async function inspectStorageProtection(page, mode, snapshot) {
     assert.ok(await trigger.evaluate(button => button === document.activeElement));
     assert.ok(await capture.isEnabled());
     assert.deepEqual(await readRegister(page), records);
-    return {controlledStorageAPI:true, realPermissionRequested:false, explicitRequests:1,
+    return {controlledStorageAPI:true, realPermissionRequested:false, explicitRequests:1 + lateGrant.hostRequests, grantedRaceRequests:1, lateGrant,
       coalescedPassiveReads:1, confirmedGrantPreserved:true, newerBestEffortObserved:true,
       missingEstimatesUnavailable:true, zeroUsagePreserved:true, registerUnchanged:true, captureEnabled:true};
   } finally {
