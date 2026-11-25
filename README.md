@@ -26,6 +26,8 @@ Open `http://localhost:4175`. No API credentials are needed for the local demo. 
 
 Drag to pan, pinch or scroll to zoom, and toggle equipment, services and grid layers. Pin hit targets stay 44 pixels across as you zoom; choosing an overlapping observation brings its marker to the front without moving any evidence. Scale bars are calibrated to the sample geometry, not a surveyed real site. `1`–`3` switch drawings, `O` toggles dead-zone mode, `N` opens capture. Focus the drawing, move with arrows and press Enter to place a pin. A focused record pin opens that specific observation with Enter or Space.
 
+Choose **Measure plan** and place two endpoints with touch, mouse or arrow keys plus Enter/Space. The ruler uses the same calibration as the drawing's dimension line and scale bar. Its **Plan estimate** survives pan, zoom and same-drawing refreshes; a third endpoint starts another span. Escape, exiting the tool, changing the drawing or opening capture clears it. Ruler points are temporary and never change an observation, report revision or captured field reading. A distance on these schematic training drawings does not establish actual clearance, routing or elevation on site.
+
 ## Implementation and proof
 
 | Path | Implementation | Evidence here |
