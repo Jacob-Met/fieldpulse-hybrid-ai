@@ -345,6 +345,28 @@ describe('preliminary reports', () => {
     expect(equalEvidenceValue(original, structuredClone(changed))).toBe(false);
     expect(equalEvidenceValue(changed, original)).toBe(false);
   });
+  test('moisture correlations cite only nearby pins with affirmative field evidence', () => {
+    const panel = defect('panel', 1, 'Panel label legible.');
+    const pump = defect('pump', 2, 'No leaking observed at the pump.');
+    const pipe = defect('pipe', 3, 'Dusty water pipe label.');
+    const distant = { ...panel, id:'remote-panel', position:{x:.99,y:.99} };
+    const correlate = (rawNote: string, measurement = '') => demoReport([panel, { ...pump, rawNote, measurement }, pipe, distant], plan)
+      .correlations.filter(group => group.title === 'Possible moisture and electrical interface');
+    expect(correlate(pump.rawNote)).toEqual([]);
+    const expected = [['panel', 'pump']];
+    const refs = (note: string, measurement = '') => correlate(note, measurement).map(group => group.defectIds);
+    expect(refs('Water leaking from the pump.')).toEqual(expected);
+    expect(refs('No standing water here, but condensate is dripping at the pump.')).toEqual(expected);
+    expect(refs('No standing water.\r\nWater seeping from pump.')).toEqual(expected);
+    expect(refs('Check the pump for standing water.', '18 mm standing water')).toEqual(expected);
+    expect(refs('Pump inspection.', '2.4 mm standing water')).toEqual(expected);
+    expect(refs('Pump inspection.', 'Possible 2.4 mm standing water')).toEqual([]);
+    for (const note of ['No evidence of standing water.', 'Standing water was not observed.', 'Standing water isn’t present.',
+      'Possible water leaking from the pump.', 'Is water leaking from the pump?', 'Water pipe leak detector label.']) {
+      expect(refs(note)).toEqual([]);
+    }
+    expect(refs('Pump ready. Water', 'leaking from the pump.')).toEqual([]);
+  });
   test('sheet-space proximity treats equal horizontal and vertical offsets alike on a rectangular drawing', () => {
     const sheet = { ...plan, width: 1000, height: 610 };
     const panel = { ...records[0]!, trade: 'electrical' as const, position: { x: 0, y: 0 } };

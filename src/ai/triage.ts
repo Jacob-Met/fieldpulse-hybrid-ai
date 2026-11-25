@@ -37,13 +37,15 @@ export function triageFields(severity: Severity, trade: Trade): TriageFields {
 const criticalSignal = /\b(?:arcing|sparking|electrical fire|electric shock|gas (?:odor|odour|leak)|smell of gas|active collapse|falling concrete|exposed (?:live|energized)|live (?:wire|conductor)s?)\b/i;
 const highSignal = /\b(?:exposed|unguarded|missing (?:safety |protective )?guard|(?:no|without) (?:a |an )?(?:safety |protective )?guard|guard (?:is )?(?:missing|absent)|overheat\w*|overheated|scorch\w*|burnt|loose connection|deflect\w*|spall\w*|severe|deep crack|active leak|leaking|fractur\w*|delaminat\w*|trip hazard)\b/i;
 const lowSignal = /\b(?:cosmetic|paint|label|sticker|scuff|housekeeping)\b/i;
+const contrastWords = /\b(?:but|however|although|yet|except)\b/i;
+const clauseBoundary = new RegExp('[.!?;\\n]|' + contrastWords.source, 'i');
 
 // Only suppress a hazard on an explicit, local negation. A new clause resets its scope.
 function mentionsHazard(text: string, signal: RegExp): boolean {
   const negativePrefix = /\b(?:no(?: longer)?|without|neither|not)\s+(?:(?:visible|active|apparent|current|observed|reported|any|signs? of|evidence of|indications? of)\s+)*$/i;
   const negativeSuffix = /^\s*(?:(?:is|was|were|could be|has been)\s+)?(?:not\s+(?:observed|seen|detected|present|found|noted|reported)|absent)\b/i;
   const matcher = new RegExp(signal.source, 'gi');
-  for (const clause of text.split(/[.!?;\n]|\b(?:but|however|although|yet|except)\b/i)) {
+  for (const clause of text.split(clauseBoundary)) {
     let previousEnd = 0;
     let lastNegated = false;
     for (const match of clause.matchAll(matcher)) {
@@ -61,6 +63,25 @@ function mentionsHazard(text: string, signal: RegExp): boolean {
 
 function normalizeLines(value: string): string {
   return value.replace(/[\s\u0000-\u001F\u007F]+/g, run => /[\r\n]/.test(run) ? '\n' : ' ').trim();
+}
+
+// A preliminary moisture correlation needs a stated liquid condition. Equipment
+// names and questions about possible leaks do not establish an observation.
+const moistureCondition = /\b(?:(?:water|condensate|liquid) (?:is |was )?(?:leaking|seeping|dripping|pooling|ponding|pooled|beneath)|(?:standing|pooled|pooling|ponding) water|(?:water|condensate|moisture) (?:was |is )?(?:observed|visible|present|detected))\b/i;
+const qualifiedMoisture = /n['’]t\b|\b(?:no|not|never|neither|without|absent|possible|possibly|potential(?:ly)?|suspect(?:ed)?|maybe|may|might|could|if|whether|check|inspect|verify|monitor|history|previous(?:ly)?|resolved|ruled out)\b/i;
+// Keep question marks as terminators and decimal points inside field readings.
+const moistureBoundary = new RegExp('(\\.(?!\\d)|[!?;\\n]|' + contrastWords.source + ')', 'i');
+
+export function hasObservedMoisture(note: string, measurement: string): boolean {
+  const fields = [normalizeLines(note.slice(0, 8000)), normalizeLines(measurement.slice(0, 250))];
+  for (const field of fields) {
+    const parts = field.split(moistureBoundary);
+    for (let i = 0; i < parts.length; i += 2) {
+      const clause = parts[i]!;
+      if (parts[i + 1] !== '?' && moistureCondition.test(clause) && !qualifiedMoisture.test(clause)) return true;
+    }
+  }
+  return false;
 }
 
 function boundedLines(value: string, max: number): string {
