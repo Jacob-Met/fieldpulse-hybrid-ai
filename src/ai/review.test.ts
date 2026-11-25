@@ -200,7 +200,6 @@ test('photo-only writes preserve reviewed status while a separate review may occ
   const before = cloudEvidence(captured);
   const atTwo = { ...captured, revision: 2, photoCallouts: [callout(1)] };
   const after = cloudEvidence(atTwo);
-  expect(() => cloudEvidence({ ...atTwo, reviewed: true })).toThrow('cannot mark the observation reviewed');
   expect(shouldWriteEvidence(before, after)).toBe(true);
   expect(() => shouldWriteEvidence(before, { ...after, reviewed: true })).toThrow('different evidence at an earlier defect revision');
   expect(shouldWriteEvidence(after, cloudEvidence({ ...atTwo, revision: 3, reviewed: true }))).toBe(true);
@@ -210,7 +209,14 @@ test('photo-only writes preserve reviewed status while a separate review may occ
   const change = correction(2, true);
   const corrected = cloudEvidence({ ...atTwo, ...triageFields(change.severity, change.trade), reviewed: true, revision: 3,
     triageReview: { original, changes: [change] } });
-  expect(() => shouldWriteEvidence({ ...after, reviewed: true }, corrected)).toThrow('different evidence at an earlier defect revision');
+  // Before revision-aware storage, marking reviewed set the flag without adding a
+  // revision. The record may already be reviewed when its first callout is saved.
+  const { revision: _revision, ...legacy } = { ...before, reviewed: true };
+  const legacyWithPoint = cloudEvidence({ ...atTwo, reviewed: true });
+  expect(shouldWriteEvidence(legacy, legacyWithPoint)).toBe(true);
+  expect(shouldWriteEvidence({ ...legacy, revision: 1 }, legacyWithPoint)).toBe(true);
+  expect(shouldWriteEvidence(legacyWithPoint, corrected)).toBe(true);
+  expect(() => shouldWriteEvidence(legacy, after)).toThrow('different evidence at an earlier defect revision');
 });
 
 test('validates original photo membership, finite full-image positions, labels, times and shared operation identity', () => {

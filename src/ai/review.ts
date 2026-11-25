@@ -126,8 +126,5 @@ export function validatedPhotoCallouts(record: DefectRecord, review: TriageRevie
     priorRevision = expectedRevision;
     callouts.push({ calloutId, expectedRevision, photoId, position: { x: position.x, y: position.y }, text, appliedAt });
   }
-  if (!review && record.reviewed && callouts.length === record.revision - 1) {
-    throw new PhotoCalloutError('A photo callout cannot mark the observation reviewed.');
-  }
   return callouts;
 }

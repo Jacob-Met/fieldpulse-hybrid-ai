@@ -60,11 +60,11 @@ function preservesEarlierEvidence(stored: Record<string, unknown>, prior: number
   const reviewed = changes.length > 0 || stored.reviewed === true;
   if (reviewed && !submitted.reviewed) return false;
 
-  // A callout preserves the review flag. A separate, unlogged "Mark reviewed" can
+  // Legacy records can already be reviewed at revision one. A callout preserves the
+  // flag observed on the stored ancestor. A separate, unlogged "Mark reviewed" can
   // account for a change only if a revision remains available for it.
   const laterPoints = (photoCallouts?.length ?? 0) - points.length;
   if (!reviewed && submitted.reviewed && !triageReview && submitted.revision - prior === laterPoints) return false;
-  if (points.length && !changes.length && reviewed && points.length === prior - 1) return false;
 
   const last = changes.at(-1);
   const historicalTriage = triageReview && changes.length < triageReview.changes.length
