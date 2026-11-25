@@ -55,32 +55,41 @@ function mentionsHazard(text: string, signal: RegExp): boolean {
   return false;
 }
 
-function plainText(value: string, max: number): string {
-  return value.slice(0, max * 2).replace(/[\u0000-\u001F\u007F]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+function boundedLines(value: string, max: number): string {
+  return value.slice(0, max * 2)
+    .replace(/[\s\u0000-\u001F\u007F]+/g, run => /[\r\n]/.test(run) ? '\n' : ' ')
+    .trim().slice(0, max);
+}
+
+function observationLines(input: CaptureInput) {
+  return { note: boundedLines(input.note, 3000), measurement: boundedLines(input.measurement, 250) };
 }
 
 export function fieldEvidence(input: CaptureInput) {
-  return { note: plainText(input.note, 3000), measurement: plainText(input.measurement, 250), site: input.siteId, photoCount: input.photos.length };
+  const { note, measurement } = observationLines(input);
+  return { note: note.replaceAll('\n', ' '), measurement: measurement.replaceAll('\n', ' '), site: input.siteId, photoCount: input.photos.length };
 }
 
 export function rulesTriage(input: CaptureInput): StructuredDefect {
-  const evidence = fieldEvidence(input);
-  // A note and a reading are independent observations. Keep a clause boundary between them.
-  const text = [evidence.note, evidence.measurement].join('\n');
+  const { note, measurement } = observationLines(input);
+  // Negation ends at a line break or a change of evidence field.
+  const hazardText = [note, measurement].join('\n');
+  const flatNote = note.replaceAll('\n', ' ');
+  const text = [flatNote, measurement.replaceAll('\n', ' ')].join('\n');
   const trade = (['electrical', 'structural', 'mechanical', 'plumbing'] as const).find(candidate => tradeSignals[candidate].test(text)) ?? 'general';
   let severity: Severity = 'medium';
   let reasoning = 'Routine review pending inspection. The observation does not establish the extent of work.';
-  if (mentionsHazard(text, criticalSignal)) {
+  if (mentionsHazard(hazardText, criticalSignal)) {
     severity = 'critical';
     reasoning = 'The observation mentions a potential immediate hazard. Confirm the condition from a safe location.';
-  } else if (mentionsHazard(text, highSignal)) {
+  } else if (mentionsHazard(hazardText, highSignal)) {
     severity = 'high';
     reasoning = 'The observation contains a condition flagged for prompt qualified review.';
   } else if (lowSignal.test(text)) {
     severity = 'low';
     reasoning = 'The note describes a finish, labeling or housekeeping item. Verify that scope on site.';
   }
-  const title = evidence.note.split(/[.!?](?:\s|$)/)[0]?.slice(0, 90).trim() || 'Field observation';
+  const title = flatNote.split(/[.!?](?:\s|$)/)[0]?.slice(0, 90).trim() || 'Field observation';
   return { title, ...triageFields(severity, trade), reasoning,
     confidence: trade === 'general' ? 0.45 : 0.65 };
 }
