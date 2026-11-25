@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
+import { demoReport } from '../ai/report';
 import { inspectionDrawing } from './drawing';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -62,7 +63,9 @@ test.skipIf(!unzip)('Info-ZIP checks every CRC, restores original bytes, and rea
   const third={...point,calloutId:'49bca9a3-96cf-47c5-b16c-cb04a935fc8c',expectedRevision:3,photoId:a.photoIds[1]!,text:'Second photo'};
   a.photoCallouts=[point,second,third];a.revision=4;
   const retrieved:string[]=[];
-  const pending=buildEvidenceBundle(records,plan,null,async id=>{retrieved.push(id);return files.get(id) ?? null;},at);
+  const historicalOnly={...b,id:'former-attachment-record',revision:2};
+  const report=demoReport([{...a,revision:1},b,historicalOnly],plan);
+  const pending=buildEvidenceBundle(records,plan,report,async id=>{retrieved.push(id);return files.get(id) ?? null;},at);
   // A caller can continue editing local state while the bundle retrieves stored Blobs.
   a.photoCallouts[0]={...point,position:{x:.9,y:.5},text:'Later edit'};
   const zip=await pending;
@@ -106,6 +109,10 @@ test.skipIf(!unzip)('Info-ZIP checks every CRC, restores original bytes, and rea
     expect(svg.match(/data-pin-id=/g)?.length).toBe(3);
     expect(svg).not.toContain(other.id);
     const reportHTML=extract('report.html').toString();
+    expect(ledger.reportCoverage.changes).toContainEqual({id:historicalOnly.id,kind:'report-only',reportedRevision:2,currentRevision:null});
+    expect(ledger.reportCoverage.changes).toContainEqual({id:a.id,kind:'revised',reportedRevision:1,currentRevision:4});
+    expect(reportHTML).toContain('data-report-relation="report-only" data-record-id="'+historicalOnly.id+'"');
+    expect(reportHTML).toContain('data-report-relation="revised" data-record-id="'+a.id+'"');
     expect(ledger.records[0].photoCallouts).toEqual([point,second,third]);
     expect(manifest.attachments.map((file:{callouts:unknown[]})=>file.callouts)).toEqual([[point,second],[third],[]]);
     const photoReview=extract(manifest.photoReview).toString();
