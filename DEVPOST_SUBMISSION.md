@@ -20,11 +20,13 @@ Built with Bun, strict TypeScript, native DOM/CSS, SVG, IndexedDB, service worke
 | 0:55–1:10 | Toggle layers, zoom and measure a span on the drawing: “The temporary ruler uses the sample drawing's scale. A plan estimate stays separate from the reading taken in the field.” |
 | 1:10–1:35 | Reconnect and turn Dead zone off. On a configured installation this requests a cloud batch. Without configuration choose Escalate and say “This is a local demo report; records remain queued.” Only after separate live proof show and describe actual Firebase acknowledgment. |
 | 1:35–1:50 | Show the cost schedule and select a source pin: “Findings refer to submitted observations. Costs are planning ranges and the report does not certify compliance.” |
-| 1:50–2:00 | Disconnect again and export an evidence ZIP: “The drawing, original photos, photo callouts, register and printable report travel together. Every photo has a digest; the report states which revisions it reviewed.” |
+| 1:50–2:00 | Disconnect again and export an evidence ZIP: “The drawing, original photos, photo callouts, register and printable report travel together. The manifest inventories photo and document digests; the report states which revisions it reviewed.” |
 
 ## Evidence and claim boundaries
 
 The `media/` screenshots and verification JSON document both requested viewports, actual offline capture/reload, original photo bytes/viewing, drawing layers, keyboard placement, cost totals and exports. Evidence ZIP tests check the directory, CRCs, manifest and original photo hashes while the browser is disconnected. Browser integration tests exercise concurrent storage and revision-aware receipt guards. Model capability doubles and native JavaScript transport stubs are explicitly identified in tests.
+
+The archive manifest also records the exact byte length and SHA-256 of each generated document. Unit tests independently extract those files and compare their bytes with the inventory. The manifest is unsigned: it supports consistency checks, not a claim of authenticated origin or custody.
 
 Human corrections retain the original suggested triage and require a reason. Photo callouts retain normalized coordinates, an inspector note and an operation history alongside the original image. Both use revision checks and stable retry IDs. The cloud prompt identifies photo labels as inspector observations; it receives no image pixels. Portable photo reviews work after extracting the ZIP, subject to the viewer's support for the original image format.
 
