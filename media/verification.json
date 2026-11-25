@@ -1,19 +1,19 @@
 {
   "source": {
-    "commit": "0f626c200ee76843b43ed29a9fbd581f39f9feff",
-    "tree": "40f1820f1521426cef7310e86d56a481df6fb77a",
+    "commit": "7f16d47ee047a08d87e8276c9aef8d67a4d4fd6a",
+    "tree": "6993c1aee76ae42f462da8bdc7dc15b7401e38ba",
     "trackedChanges": "",
-    "publishedCommit": "2e2b8f791915497a50993ee9102ae6d41bdc9409"
+    "publishedCommit": "4c22c90c9fa3438b40efe249f7080020270f39ef"
   },
-  "testedAt": "2026-11-25T00:12:51.249Z",
+  "testedAt": "2026-11-25T00:31:03.357Z",
   "browser": "158.0.8127.0",
   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
   "frames": {
     "desktop": {
       "samples": 32,
       "interaction": "synchronous zoom handler and layout, per animation frame",
-      "medianMs": 0.5999999977648258,
-      "p95Ms": 7.300000000745058,
+      "medianMs": 0.6999999992549419,
+      "p95Ms": 4,
       "webglDrawCalls": 0,
       "gpuMs": null,
       "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -21,8 +21,8 @@
     "mobile": {
       "samples": 32,
       "interaction": "synchronous zoom handler and layout, per animation frame",
-      "medianMs": 0.6999999992549419,
-      "p95Ms": 1.199999999254942,
+      "medianMs": 0.8000000007450581,
+      "p95Ms": 12.5,
       "webglDrawCalls": 0,
       "gpuMs": null,
       "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -39,7 +39,7 @@
           "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933"
         ],
         "drawingPins": 6,
-        "snapshotAsOf": "2026-11-25T00:13:30.013Z"
+        "snapshotAsOf": "2026-11-25T00:31:47.140Z"
       },
       "photoCallout": {
         "callouts": 1,
@@ -64,10 +64,10 @@
         "recordCount": 6,
         "peerPhotoSha256": "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933",
         "snapshotAsOf": {
-          "json": "2026-11-25T00:13:29.753Z",
-          "csv": "2026-11-25T00:13:29.855Z",
-          "html": "2026-11-25T00:13:29.947Z",
-          "zip": "2026-11-25T00:13:30.013Z"
+          "json": "2026-11-25T00:31:46.883Z",
+          "csv": "2026-11-25T00:31:47.004Z",
+          "html": "2026-11-25T00:31:47.069Z",
+          "zip": "2026-11-25T00:31:47.140Z"
         }
       },
       "contextFixture": {
@@ -79,10 +79,19 @@
       },
       "reportCommitFixture": {
         "route": "local-demo",
+        "postQueueReadFailures": 1,
         "postCommitReadFailures": 1,
+        "postCommitNotificationFailures": 1,
         "queuePreserved": 2,
         "savedWarning": true,
         "falseFailureActivity": false
+      },
+      "postCommitCaptureNotificationFailures": 1,
+      "staleFailure": {
+        "revisionSubmitted": 1,
+        "revisionPreserved": 2,
+        "unchangedRevisionFailureRecorded": true,
+        "reviewNotificationFailures": 1
       },
       "coincidentPins": {
         "choices": 2,
@@ -111,7 +120,7 @@
       },
       "source": "rules",
       "modelLabel": "Local rules",
-      "latencyMs": 15.6,
+      "latencyMs": 11.8,
       "position": {
         "x": 0.36400001812925425,
         "y": 0.42800002900680684
@@ -151,7 +160,7 @@
           "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933"
         ],
         "drawingPins": 6,
-        "snapshotAsOf": "2026-11-25T00:13:55.812Z"
+        "snapshotAsOf": "2026-11-25T00:32:16.752Z"
       },
       "photoCallout": {
         "callouts": 1,
@@ -176,10 +185,10 @@
         "recordCount": 6,
         "peerPhotoSha256": "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933",
         "snapshotAsOf": {
-          "json": "2026-11-25T00:13:55.595Z",
-          "csv": "2026-11-25T00:13:55.666Z",
-          "html": "2026-11-25T00:13:55.745Z",
-          "zip": "2026-11-25T00:13:55.812Z"
+          "json": "2026-11-25T00:32:16.524Z",
+          "csv": "2026-11-25T00:32:16.617Z",
+          "html": "2026-11-25T00:32:16.685Z",
+          "zip": "2026-11-25T00:32:16.752Z"
         }
       },
       "contextFixture": {
@@ -191,10 +200,19 @@
       },
       "reportCommitFixture": {
         "route": "local-demo",
+        "postQueueReadFailures": 1,
         "postCommitReadFailures": 1,
+        "postCommitNotificationFailures": 1,
         "queuePreserved": 2,
         "savedWarning": true,
         "falseFailureActivity": false
+      },
+      "postCommitCaptureNotificationFailures": 1,
+      "staleFailure": {
+        "revisionSubmitted": 1,
+        "revisionPreserved": 2,
+        "unchangedRevisionFailureRecorded": true,
+        "reviewNotificationFailures": 1
       },
       "coincidentPins": {
         "choices": 2,
@@ -223,7 +241,7 @@
       },
       "source": "rules",
       "modelLabel": "Local rules",
-      "latencyMs": 13.7,
+      "latencyMs": 12.6,
       "position": {
         "x": 0.364000006036444,
         "y": 0.42800001152312106
@@ -278,70 +296,53 @@
   ],
   "errors": [],
   "testGates": {
-    "typecheck": "passed",
+    "strictTypeScript": "passed",
     "unit": {
-      "tests": 61,
-      "assertions": 505
+      "tests": 64,
+      "assertions": 521
     },
     "fieldBrowser": {
-      "tests": 12,
-      "assertions": 87
+      "tests": 13,
+      "assertions": 102
     },
     "pendingBrowser": {
       "tests": 7,
       "assertions": 30
     },
     "productionBuild": "passed",
-    "workflow": "passed",
-    "sourceCommit": "0f626c200ee76843b43ed29a9fbd581f39f9feff"
+    "productionWorkflow": "passed",
+    "startedUTC": "2026-11-25T00:30:29Z",
+    "completedUTC": "2026-11-25T00:32:25Z"
   },
   "visualReview": {
     "reviewers": [
       "lead",
       "p3"
     ],
-    "screenshots": [
-      "desktop-mechanical.png",
-      "desktop-solar.png",
-      "desktop-parking.png",
-      "desktop-capture.png",
-      "desktop-photo-callout.png",
-      "desktop-report.png",
-      "desktop-cost-schedule.png",
-      "desktop-triage-correction.png",
-      "desktop-report-stale.png",
-      "desktop-pin-chooser.png",
-      "mobile-mechanical.png",
-      "mobile-solar.png",
-      "mobile-parking.png",
-      "mobile-capture.png",
-      "mobile-photo-callout.png",
-      "mobile-report.png",
-      "mobile-cost-schedule.png",
-      "mobile-triage-correction.png",
-      "mobile-report-stale.png",
-      "mobile-pin-chooser.png"
+    "screenshots": 20,
+    "viewports": [
+      {
+        "width": 1920,
+        "height": 1080
+      },
+      {
+        "width": 390,
+        "height": 844
+      }
     ],
-    "viewportSizes": [
-      "1920x1080",
-      "390x844"
-    ],
-    "horizontalOverflow": false
+    "result": "All twenty screenshots inspected independently by both reviewers; no clipping, horizontal overflow or blocked field controls observed."
   },
   "runtime": {
     "playwright": "1.65.0",
     "expectedChromium": "158.0.8127.18",
     "actualChromium": "158.0.8127.0",
-    "rendering": "SwiftShader software renderer",
-    "patchVersionsDiffer": true
+    "renderer": "SwiftShader software rendering",
+    "patchMismatch": true
   },
   "scope": {
-    "liveCloudVerified": false,
+    "route": "Labeled local demo; original photo and historical synced-row test fixtures",
+    "liveFirebaseVerified": false,
     "physicalDeviceInferenceVerified": false,
-    "iosCompiled": false,
-    "historicalSyncRows": "Test-only IndexedDB fixtures",
-    "reports": "Local demo; queued defects remain queued",
-    "photoInput": "Small deterministic PNG test fixtures; original byte hashes retained",
-    "timing": "Synchronous zoom handler and layout on shared software-rendered host; desktop p95 7.3 ms exceeds the below-4 ms target. Not a physical device or GPU measurement."
+    "performance": "Software zoom-handler and layout timings from 32 samples per viewport. Desktop p95 of 4.0 ms is at the strict below-4 ms boundary; mobile p95 of 12.5 ms exceeds it. These shared-host values do not establish device or GPU performance."
   }
 }

@@ -1,5 +1,15 @@
 # FieldPulse release notes
 
+## 1.8.0 — Atomic report acceptance and accurate save outcomes
+
+A single IndexedDB transaction now stores an immutable report and advances only the exact local revisions covered by a matching Firebase receipt. Invalid receipts, missing records and conflicting report bodies roll back the whole acceptance. A newer local revision is skipped while the older report remains available. Repeated acceptance is idempotent, and legacy reports may acquire a verified revision map only when their original body is unchanged. Local demo reports never mark observations synced.
+
+The controller distinguishes preparation, cloud acknowledgment, local acceptance and later display work. A local acceptance error after a genuine cloud receipt reports that Firebase acknowledged the report but the local save is pending. Capture, human review and report saves remain successful if a later display read or peer notification fails. Generation failure bookkeeping affects only the queued revisions originally submitted, preserving newer peer edits. A successful Firestore commit now returns its receipt without waiting for pending-cache cleanup; controlled test doubles verify this boundary without claiming a live Firebase run.
+
+Validation on the frozen source: strict TypeScript, 64 unit tests with 521 assertions, thirteen real field-browser tests with 102 assertions, seven pending-report browser tests with 30 assertions, production build and both requested viewport workflows. Tests forced transaction rollback, stalled cache cleanup, post-commit reads and notifications, a queue-display read failure, and a peer review during generation. Accepted reports and saved captures remained intact, and a stale failure did not overwrite the newer revision. Lead and p3 each reviewed all twenty screenshots with zero browser errors or horizontal overflow. Test photos and historical synced rows are explicit fixtures; production workflow reports used the labeled local demo route.
+
+Android 1.8.0 (code 1008000) built offline in 1 minute 37 seconds. Its v2 debug signature, three compiled bridge methods and all twelve packaged web payload hashes passed verification. Source and APK digest are recorded in media/android-build.json. Physical-device inference, live Firebase/attestation and iOS compilation remain unverified. Software zoom/layout p95 was 4.0 ms desktop and 12.5 ms mobile, with medians of 0.7 ms and 0.8 ms. Desktop is at the strict below-4 ms boundary and mobile exceeds it; shared-host software timing does not establish physical-device performance.
+
 ## 1.7.0 — Numbered callouts on original photo evidence
 
 Inspectors can place numbered points on a photo using touch, mouse or keyboard, preview the location, add a short note and save while offline. Coordinates refer to the full oriented image. The original photo bytes remain unchanged. Each saved callout has its own operation UUID, prior record revision and timestamp; the shared revision advances once without marking the observation reviewed. Limits preserve up to eight points per photo and 32 per observation, with explicit messages at capacity.

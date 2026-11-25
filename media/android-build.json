@@ -1,31 +1,31 @@
 {
   "format": 1,
   "product": "FieldPulse",
-  "release": "1.7.0",
+  "release": "1.8.0",
   "buildVariant": "debug",
   "source": {
-    "commit": "0f626c200ee76843b43ed29a9fbd581f39f9feff",
-    "tree": "40f1820f1521426cef7310e86d56a481df6fb77a",
+    "commit": "7f16d47ee047a08d87e8276c9aef8d67a4d4fd6a",
+    "tree": "6993c1aee76ae42f462da8bdc7dc15b7401e38ba",
     "gitInputsMatchedAtVerification": true,
     "workspaceNote": "Generated screenshots and web verification evidence in media/ changed after this commit. Source, public assets, scripts, mobile installer, native projects, package manifest, lockfile and TypeScript config match the commit.",
-    "publishedCommit": "2e2b8f791915497a50993ee9102ae6d41bdc9409"
+    "publishedCommit": "4c22c90c9fa3438b40efe249f7080020270f39ef"
   },
   "built": {
-    "startedUTC": "2026-11-25T00:15:46Z",
-    "completedUTC": "2026-11-25T00:16:34Z",
+    "startedUTC": "2026-11-25T00:33:10Z",
+    "completedUTC": "2026-11-25T00:34:49Z",
     "task": ":app:assembleDebug",
     "finalBuild": "offline incremental following a successful cold compile",
-    "result": "BUILD SUCCESSFUL in 47s",
+    "result": "BUILD SUCCESSFUL in 1m 37s",
     "taskSummary": "76 actionable tasks: 28 executed, 48 up-to-date"
   },
   "apk": {
-    "path": "/workspace/media/fieldpulse-v1.7.0-debug.apk",
+    "path": "/workspace/media/fieldpulse-v1.8.0-debug.apk",
     "generatedPath": "/workspace/fieldpulse/app/android/app/build/outputs/apk/debug/app-debug.apk",
-    "bytes": 7383936,
-    "sha256": "fcd2ccaf8e19dff55f9f7c017451d8af8acf4c408d6a6e5529aa2065d65784fc",
+    "bytes": 7384924,
+    "sha256": "2f80bf54c3bf559b896826667714772bff0b5f85c8a59119c2a8f2b6563f874d",
     "applicationId": "app.fieldpulse.inspector",
-    "versionName": "1.7.0",
-    "versionCode": 1007000,
+    "versionName": "1.8.0",
+    "versionCode": 1008000,
     "minimumAPI": 26,
     "targetAPI": 36,
     "compileAPI": 36,
@@ -56,11 +56,11 @@
       "generate",
       "appCheckToken"
     ],
-    "webCache": "fieldpulse-3gg4wfeaz2x44",
+    "webCache": "fieldpulse-3ny5yjdoe5z7a",
     "webPayloadFilesComparedByteForByte": [
       {
         "path": "index.html",
-        "sha256": "5546d88e1cb2a3f1661e97d827f4da5cee1b53b1b1331a3ecfa545643e50c5c5"
+        "sha256": "f8300341639c8bc9d9705d673f39e37fbd74c010f674735c19feb27eac98c418"
       },
       {
         "path": "mobile/bridge.js",
@@ -68,7 +68,7 @@
       },
       {
         "path": "sw.js",
-        "sha256": "37346b77bb9a2da4ffecef524980cc6d16a5d3fd5d7cf8b53ef6a8e04125ccae"
+        "sha256": "f9b07d75636d051eeacaea28d8b99c63396fbbbaee6e40ddf3ebe673fb604595"
       },
       {
         "path": "manifest.webmanifest",
@@ -80,27 +80,27 @@
       },
       {
         "path": "build.json",
-        "sha256": "209c8f1fc94090964885202744050c47f03625afb4684aba834769cc31c0288c"
+        "sha256": "4aef7761b1fb8d7b94e4bd4cfddbb4baaf6d3f5a9421843823ba405949b4e55e"
       },
       {
-        "path": "main-qxbwnnmw.js",
-        "sha256": "afc0a2323d13a8c56c49feafb3000720e9e5165fb02e0c43b9d476a6d35b9082"
+        "path": "main-h3fvbg4b.js",
+        "sha256": "b1d1eaeaadcea3dc822f2138e50c01557cc6d987ee427f797d2ce0a1d503bcbe"
       },
       {
-        "path": "chunk-vd0zeccw.js",
-        "sha256": "b4ecaca3a436ebeec001abc771dc59c85408346f6fcce0b4916c521cd015407f"
+        "path": "chunk-0ym7hb2e.js",
+        "sha256": "03a74f44dba090049265ca2838b6063b0e3dd8d4f0355fd0f1cdef8f22f3acc2"
       },
       {
-        "path": "chunk-ajggy4dx.js",
-        "sha256": "933d63827b47b516f4917fe3b9599c5b6fe66452b424b3fe488da684f5c9c688"
+        "path": "chunk-xjks7az6.js",
+        "sha256": "1f81876fc05524f4c63b6ea22082703712165e31004a5616314373c2ccbae17c"
       },
       {
-        "path": "chunk-nj1babvk.js",
-        "sha256": "380573661bb6ea6d1ec38b90f472b26a0976e7078a22f4f2e3a4cc25f2a01b02"
+        "path": "chunk-q5s789jp.js",
+        "sha256": "5cd19f62e43df89795f2e95657998420f4d78e8b0a86844a54173c1fd6f9e834"
       },
       {
-        "path": "chunk-knjtxswq.js",
-        "sha256": "e597a32374eff1b458464b5bcd781a097662a8d143b292731adb012598627a37"
+        "path": "chunk-94pt66ht.js",
+        "sha256": "2f66e0d2c1fb50bd38f34bf1123c7c3771d248aba1228ded2cdd9e8357e3b29f"
       },
       {
         "path": "main-1fzqmrw3.css",
@@ -110,17 +110,17 @@
   },
   "scope": "Verified Android compilation, dex and manifest contents, debug signature, and packaged production web assets. Physical-device offline inference, Play Integrity token acquisition, Firebase Auth/AI/Firestore traffic and iOS compilation require separate verification.",
   "webVerification": {
-    "source": "0f626c200ee76843b43ed29a9fbd581f39f9feff",
-    "tree": "40f1820f1521426cef7310e86d56a481df6fb77a",
-    "startedUTC": "2026-11-25T00:12:33Z",
-    "completedUTC": "2026-11-25T00:13:58Z",
+    "source": "7f16d47ee047a08d87e8276c9aef8d67a4d4fd6a",
+    "tree": "6993c1aee76ae42f462da8bdc7dc15b7401e38ba",
+    "startedUTC": "2026-11-25T00:30:29Z",
+    "completedUTC": "2026-11-25T00:32:25Z",
     "unit": {
-      "tests": 61,
-      "assertions": 505
+      "tests": 64,
+      "assertions": 521
     },
     "fieldBrowser": {
-      "tests": 12,
-      "assertions": 87
+      "tests": 13,
+      "assertions": 102
     },
     "pendingBrowser": {
       "tests": 7,
@@ -152,14 +152,18 @@
         "mobile-triage-correction.png",
         "mobile-report-stale.png",
         "mobile-pin-chooser.png"
+      ],
+      "reviewers": [
+        "lead",
+        "p3"
       ]
     },
     "frames": {
       "desktop": {
         "samples": 32,
         "interaction": "synchronous zoom handler and layout, per animation frame",
-        "medianMs": 0.5999999977648258,
-        "p95Ms": 7.300000000745058,
+        "medianMs": 0.6999999992549419,
+        "p95Ms": 4,
         "webglDrawCalls": 0,
         "gpuMs": null,
         "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -167,8 +171,8 @@
       "mobile": {
         "samples": 32,
         "interaction": "synchronous zoom handler and layout, per animation frame",
-        "medianMs": 0.6999999992549419,
-        "p95Ms": 1.199999999254942,
+        "medianMs": 0.8000000007450581,
+        "p95Ms": 12.5,
         "webglDrawCalls": 0,
         "gpuMs": null,
         "gpuNote": "SVG rendering has no application GPU timer queries."
