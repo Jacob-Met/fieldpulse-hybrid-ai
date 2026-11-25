@@ -140,7 +140,7 @@ const actions:UIActions={
       state.notice=result.message;
       if(result.receipt){
         const current=pendingIds.filter(id=>accepted.acceptedRevisions[id]===pendingRevisions[id]).length;
-        state.notice=`Firebase acknowledged a report covering ${batch.records.length} observations. ${current} of ${pendingIds.length} pending revisions accepted locally${current<pendingIds.length?'; newer evidence remains queued':''}.`;
+        state.notice=`Firebase acknowledged a report covering ${batch.records.length} observations. ${current} of ${pendingIds.length} pending revisions accepted locally${current<pendingIds.length?'; newer revisions were skipped':''}.`;
       }
       if(!refreshed)state.notice+=' The displayed register could not be refreshed. The report is saved.';
       if(batch.omitted)state.notice+=` ${batch.omitted} observations are outside this report.`;
