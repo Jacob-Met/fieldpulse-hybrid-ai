@@ -5,9 +5,11 @@ export type SyncState = 'LOCAL_ONLY' | 'QUEUED_CLOUD' | 'SYNCED_FIRESTORE';
 export type InferenceSource = 'rules' | 'browser-model' | 'native-model';
 export type ExportFormat = 'json' | 'csv' | 'html';
 export interface Position { x: number; y: number }
+export interface PlanMeasurement { start: Position | null; end: Position | null; meters: number | null }
 export interface SitePlan {
   id: SiteId; name: string; shortName: string; drawingNumber: string; revision: string;
   subtitle: string; width: number; height: number; scaleLabel: string; area: string; svg: string;
+  calibration?: { metersPerSheetUnit: number; basis: 'sample-dimension' };
 }
 export interface TriageFields { severity: Severity; trade: Trade; codeCategory: string; safetyAction: string }
 export interface StructuredDefect extends TriageFields { title: string; reasoning: string; confidence: number }
@@ -49,7 +51,7 @@ export interface AppState {
   position: Position | null; deadZone: boolean; online: boolean; busy: boolean; activity: Activity[];
   notice: string; report: InspectionReport | null; lastInference: InferenceResult | null;
   filter: Severity | 'all'; tradeFilter: Trade | 'all'; storageReady: boolean; cloudReady: boolean;
-  routeLabel: string; captureOpen: boolean;
+  routeLabel: string; captureOpen: boolean; planMeasurement?: PlanMeasurement | null;
 }
 export interface UIActions {
   onSite(id: SiteId): void; onToggleDeadZone(): void; onCapture(draft: NoteDraft): Promise<void>;
@@ -61,4 +63,5 @@ export interface UIActions {
   onGetPhoto?(id: string): Promise<Blob | null>;
   onEvidenceBundle?(): Promise<void>;
   onLayer?(layer: 'equipment' | 'services' | 'grid', visible: boolean): void;
+  onToggleMeasuring?(): void;
 }
