@@ -83,6 +83,7 @@ select{max-width:100%;min-width:0;border:1px solid #56615b;color:var(--ink);back
 .export-controls{display:flex;align-items:center;gap:6px;border-top:1px solid var(--edge);padding:10px 22px}.export-controls>span{font-size:10px;text-transform:uppercase;margin-right:auto;font-weight:bold;letter-spacing:.06em}.export-controls .fp-icon{width:16px}
 .export-controls button{background:transparent;border:1px solid #62706a;padding:6px 9px;font-size:11px}
 .selected-detail p{margin:8px 0 12px}.detail-data{display:grid;grid-template-columns:auto 1fr;gap:7px 12px;font-size:12px;line-height:1.4;margin:14px 0;padding:12px 0;border-block:1px solid var(--edge)}.detail-data dt{color:var(--muted)}.detail-data dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.detail-data .error-history-label,.detail-data .error-history-text{grid-column:1/-1}.detail-data .error-history-text{text-align:left;white-space:pre-wrap;min-width:0}
 .activity{padding:22px 0 12px}.activity h2{font-size:17px;letter-spacing:-.025em}.activity ul{margin:8px 0 0;padding:0;list-style:none}.activity li{display:flex;align-items:center;gap:10px;margin:5px 0;color:var(--muted);font-size:13px}.activity time{font-size:10px;white-space:nowrap}
 .notice:not(:empty){padding:10px 13px;border-left:3px solid #9d7e43;background:#292a24;color:#d7d3ba;font-size:13px;line-height:1.5}
 dialog{padding:0;width:min(510px,calc(100% - 28px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid #2b302d;color:var(--ink);background:var(--card);border-radius:2px}
