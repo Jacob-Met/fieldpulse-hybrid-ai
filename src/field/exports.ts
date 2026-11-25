@@ -11,6 +11,22 @@ function csvCell(value: unknown) {
   if (typeof value==='string' && /^(?:[\t\r\n]|\s*[=+@-])/.test(text)) text="'"+text;
   return '"'+text.replace(/"/g,'""')+'"';
 }
+// Legacy report text remains printable even when its observation references cannot be used.
+function displayItems<T extends {defectIds:string[]}>(items:T[],minimum:number):T[] {
+  if (!Array.isArray(items)) return [];
+  return items.filter(item=>item && typeof item==='object' && !Array.isArray(item)).map(item=>{
+    const ids=item.defectIds;
+    const valid=Array.isArray(ids) && ids.length>=minimum && new Set(ids).size===ids.length &&
+      [...ids].every(id=>typeof id==='string' && id.trim().length>0);
+    return valid ? item : {...item,defectIds:[]};
+  });
+}
+function displayReport(report:InspectionReport|null):InspectionReport|null {
+  if (!report) return null;
+  return {...report,correlations:displayItems(report.correlations,2),remediations:displayItems(report.remediations,1),
+    limitations:Array.isArray(report.limitations) ? report.limitations.filter(value=>typeof value==='string') : []};
+}
+
 function csv(records: DefectRecord[], plan: SitePlan, report: InspectionReport | null, asOf:string, coverage:ReportFreshness|null) {
   const status=coverage?.status ?? '';
   const known=coverage && coverage.status!=='unknown' ? coverage : null;
@@ -86,7 +102,7 @@ function printDocument(records: DefectRecord[],plan: SitePlan,report: Inspection
   const h=escapeHTML;
   const fields=(items: [string, unknown][])=>'<dl>'+items.filter(([,v])=>v!==undefined && v!=='').map(([k,v])=>'<dt>'+h(k)+'</dt><dd>'+h(v)+'</dd>').join('')+'</dl>';
   const numberFor=new Map(records.map(r=>[r.id,'#'+r.number]));
-  const refs=(ids:string[])=>ids.map(id=>numberFor.get(id) ?? id).join(', ');
+  const refs=(ids:string[])=>ids.length ? ids.map(id=>numberFor.get(id) ?? id).join(', ') : 'Observation references unavailable';
   function reviewHistory(record:DefectRecord) {
     const review=record.triageReview;
     if (!review) return '';
@@ -127,8 +143,8 @@ export function serializeRecords(format: ExportFormat, records: DefectRecord[], 
   const ledger=records.filter(r=>r.siteId===plan.id).sort((a,b)=>a.number-b.number);
   const siteReport=report?.siteId===plan.id ? report : null;
   const coverage=siteReport ? reportFreshness(siteReport,ledger) : null;
-  if (format==='csv') return csv(ledger,plan,siteReport,at,coverage);
-  if (format==='html') return printDocument(ledger,plan,siteReport,at,coverage);
+  if (format==='csv') return csv(ledger,plan,displayReport(siteReport),at,coverage);
+  if (format==='html') return printDocument(ledger,plan,displayReport(siteReport),at,coverage);
   return JSON.stringify({schemaVersion:1,exportedAt:at,snapshotAsOf:at,site:{id:plan.id,name:plan.name,drawingNumber:plan.drawingNumber,revision:plan.revision},
     coordinateSystem:'Normalized from top-left, 0 to 1',advisory,records:ledger,report:siteReport,reportCoverage:coverage},null,2);
 }

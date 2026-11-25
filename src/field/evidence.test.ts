@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { demoReport } from '../ai/report';
+import { serializeRecords } from './exports';
 import { inspectionDrawing } from './drawing';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -156,4 +157,45 @@ test('over-limit attachments reject before the evidence digest reads their conte
   const large=new Blob([new Uint8Array(10*1024*1024+1)]);
   large.arrayBuffer=()=>{ throw new Error('Oversized file unexpectedly materialized'); };
   await expect(buildEvidenceBundle(records,plan,null,async()=>large,at)).rejects.toThrow('10 MiB');
+});
+
+test('malformed stored report references retain raw JSON and readable unlinked findings in print, CSV and ZIP',async()=>{
+  const {records,files}=evidence(),site=records.filter(r=>r.siteId===plan.id);
+  const base=demoReport(site,plan);
+  const damagedAction={...base.remediations[0]!,action:'Retained inspection action',defectIds:null};
+  const badFinding={title:'Retained finding',detail:'Inspect on site',defectIds:[site[0]!.id,7]};
+  const malformed={...base,remediations:[damagedAction,null],correlations:[badFinding,null]};
+  const report=malformed as unknown as typeof base;
+  const html=serializeRecords('html',site,plan,report,at);
+  expect(html).toContain('data-coverage="unknown"');
+  expect(html).toContain('Retained inspection action');
+  expect(html).toContain('Retained finding');
+  expect(html).toContain('Observation references unavailable');
+  expect(html).not.toContain('data-report-relation=');
+  const csv=serializeRecords('csv',site,plan,report,at);
+  expect(csv).not.toContain('Retained inspection action');
+  expect(csv).not.toContain('Retained finding');
+  expect(csv).not.toContain('report-coverage-only');
+  expect(csv).toContain('"unknown","","",');
+  const ledger=JSON.parse(serializeRecords('json',site,plan,report,at));
+  expect(ledger.report).toEqual(malformed);
+  expect(ledger.reportCoverage).toEqual({status:'unknown'});
+  for (const collections of [{remediations:null,correlations:'bad'}, {remediations:{},correlations:[false]}]) {
+    const damaged={...base,...collections} as unknown as typeof base;
+    expect(serializeRecords('csv',site,plan,damaged,at)).toContain('"unknown","","",');
+    expect(serializeRecords('html',site,plan,damaged,at)).toContain('data-coverage="unknown"');
+  }
+  const bundle=await buildEvidenceBundle(site,plan,report,async id=>files.get(id) ?? null,at);
+  expect(bundle.size).toBeGreaterThan(0);
+  if (!unzip) return;
+  const folder=await mkdtemp(join(tmpdir(),'fieldpulse-legacy-'));
+  try {
+    const archive=join(folder,'evidence.zip');await Bun.write(archive,bundle);
+    const restored=Bun.spawnSync([unzip,'-p',archive,'ledger.json']);
+    expect(restored.exitCode).toBe(0);
+    expect(JSON.parse(restored.stdout.toString()).report).toEqual(malformed);
+    const printed=Bun.spawnSync([unzip,'-p',archive,'report.html']);
+    expect(printed.exitCode).toBe(0);
+    expect(printed.stdout.toString()).toBe(html);
+  } finally {await rm(folder,{recursive:true,force:true});}
 });
