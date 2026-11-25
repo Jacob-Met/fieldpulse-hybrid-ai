@@ -28,6 +28,8 @@ Drag to pan, pinch or scroll to zoom, and toggle equipment, services and grid la
 
 Choose **Measure plan** and place two endpoints with touch, mouse or arrow keys plus Enter/Space. The ruler uses the same calibration as the drawing's dimension line and scale bar. Its **Plan estimate** survives pan, zoom and same-drawing refreshes; a third endpoint starts another span. Escape, exiting the tool, changing the drawing or opening capture clears it. Ruler points are temporary and never change an observation, report revision or captured field reading. A distance on these schematic training drawings does not establish actual clearance, routing or elevation on site.
 
+Choose **Locate on drawing** in a selected observation's detail panel to reveal and focus its exact pin. The action keeps the current zoom and layer choices, and clears only filters that hide that observation. It exits the temporary ruler. A pin already fully visible stays in place; an off-screen pin is brought into view. Pins at the sheet edge receive temporary camera space for their complete touch target. Fit, manual camera movement or a drawing change clears that space. Locating a pin never moves its stored coordinates or changes its evidence.
+
 ## Implementation and proof
 
 | Path | Implementation | Evidence here |

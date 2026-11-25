@@ -98,6 +98,23 @@ const actions:UIActions={
     }finally{finishOperation();}
   },
   onSelect(id){const r=state.records.find(r=>r.id===id);if(!r||state.busy)return;state.selectedId=id;state.selectionIds=[];state.position={...r.position};state.notice=`FP-${String(r.number).padStart(3,'0')} · ${r.codeCategory}`;render();},
+  onLocateOnDrawing(id){
+    if(!state.storageReady||state.busy||state.captureOpen||document.querySelector('dialog[open]')||state.selectedId!==id)return;
+    const record=state.records.find(item=>item.id===id&&item.siteId===state.siteId),point=record?.position;
+    if(!record||!point||!Number.isFinite(point.x)||!Number.isFinite(point.y)||point.x<0||point.x>1||point.y<0||point.y>1)return;
+    const viewport=ui.blueprint.getBoundingClientRect();
+    if(!Number.isFinite(viewport.width)||!Number.isFinite(viewport.height)||viewport.width<=0||viewport.height<=0)return;
+    const severityHidden=state.filter!=='all'&&state.filter!==record.severity;
+    const tradeHidden=state.tradeFilter!=='all'&&state.tradeFilter!==record.trade;
+    endMeasuring();
+    if(severityHidden)state.filter='all';
+    if(tradeHidden)state.tradeFilter='all';
+    state.selectionIds=[];state.position={...point};
+    state.notice=`FP-${String(record.number).padStart(3,'0')} located on the drawing.`+
+      (severityHidden||tradeHidden?' Filters that hid this observation were cleared.':'');
+    render();ui.revealDrawing();
+    if(!board.locate(id)){state.notice='The selected observation could not be located on this drawing.';render();}
+  },
   onFilter(value){state.filter=value;state.selectionIds=[];render();},
   onTradeFilter(value){state.tradeFilter=value;state.selectionIds=[];render();},
   async onEscalate(){
