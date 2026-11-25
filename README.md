@@ -78,9 +78,12 @@ bun run build
 bun run verify
 bun test --timeout 30000 ./src/field/field.browser.ts
 bun test --timeout 30000 ./src/firebase/pending.browser.ts
+bun test ./src/firebase/reconnect.browser.ts
 ```
 
 The verifier starts a disposable production server and writes screenshots plus `media/verification.json`. It tests 1920×1080 and 390×844, actual offline capture/reload, original photo bytes and decoding, keyboard placement, three layers, reconnect, queued demo output, all four exports, itemized cost totals/source pins, console/page errors and horizontal clipping. It measures the primary mobile controls and correction form against a 44 × 44 pixel minimum. Injected transaction aborts retain capture and correction drafts; retries preserve their UUIDs. Post-commit read and notification failures check that saved evidence keeps an accurate success notice. The evidence ZIP is independently parsed; every photo hash, exported drawing geometry, pin coordinate and correction audit is checked. New observations and review changes retain the original report snapshot and show stale coverage after offline reload. Separate field browser tests cover simultaneous writers, the correction-history limit and delayed revision receipts. Fixture receipts are explicitly test data, not live Firebase proof.
+
+The reconnect browser suite builds the actual controller with a test-only AI adapter. Held responses and receipt fixtures check coalesced retries, an offline transition before settlement, draft save/cancel, an already-synced snapshot and a newer photo-callout revision written in another tab. These checks make no live Firebase calls.
 
 Install a browser with `bunx playwright install chromium`. The standard download is blocked here, and system Chromium cannot create its process socket. A working alternative was installed with Bun outside the project. Reproduce this workspace's actual Chromium 158 tests with:
 
