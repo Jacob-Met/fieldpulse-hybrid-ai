@@ -23,6 +23,8 @@ Register the deployment hostname with reCAPTCHA and Firebase App Check. Enable A
 
 The adapter verifies an App Check token before submitting observations. Fully absent configuration produces local demo output; partial configuration produces a setup error. Firebase modules are imported on escalation. Remote Config is optional: `fieldpulse_report_model` overrides the cloud model, with a short fetch timeout and local default.
 
+Scheduled token refresh is disabled in the Web App Check SDK. Each configured escalation still requests a valid token within the existing twelve-second deadline before explicit sign-in, Firestore operations or generation. The SDK may return a valid cached token. This avoids retaining the Web App Check refresh schedule after a cloud request; other Firebase/native SDK lifecycle traffic has not been verified on a configured device.
+
 ### Loopback debugging
 
 Set `FIELDPULSE_LOCAL_DEBUG=true` for a loopback-only development build. The bundle embeds only the generation flag, never a supplied App Check debug credential. The adapter enables it only on `localhost`, `127.0.0.1` or `[::1]`. Register the locally generated debug token in the intended project's App Check console and keep the token out of Git. The legacy `FIREBASE_APPCHECK_DEBUG_TOKEN` example field is deliberately not serialized as a credential.
