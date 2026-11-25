@@ -1,7 +1,7 @@
 import { bounded, trace } from './browser-stage.mjs';
 import assert from 'node:assert/strict';
 
-async function readRegister(page) {
+export async function readRegister(page) {
   return page.evaluate(async ()=>{
     const open=indexedDB.open('fieldpulse-field-log');
     const db=await new Promise((resolve,reject)=>{open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);});
