@@ -9,6 +9,15 @@ export async function inspectRegisterSearch(page,mode,record,records,{downloadTe
     assert.deepEqual(await page.locator('#records [data-defect-id]').evaluateAll(rows=>rows.map(row=>row.dataset.defectId).sort()),expected);
     assert.deepEqual(await page.locator('#blueprint [data-pin-id]').evaluateAll(pins=>pins.map(pin=>pin.dataset.pinId).sort()),expected);
   }
+  const deadZone=page.getByTestId('dead-zone');
+  const initialMode=await deadZone.getAttribute('aria-pressed');
+  // Reloads, exports and CDP captures precede this check. Reapply browser
+  // emulation if the renderer reports online while the context is set offline.
+  if(await page.evaluate(()=>navigator.onLine)) {
+    await page.context().setOffline(false);
+    await page.context().setOffline(true);
+  }
+  await page.waitForFunction(()=>!navigator.onLine);
   assert.equal(await page.evaluate(()=>navigator.onLine),false);
   assert.equal(await search.getAttribute('maxlength'),'160');
   if(mode==='mobile') for(const control of [search,clear]) {
@@ -57,6 +66,8 @@ export async function inspectRegisterSearch(page,mode,record,records,{downloadTe
   const full=JSON.parse(await downloadText(page,'json'));
   assert.deepEqual(full.records,records,'Narrowing the register preserves every row in its durable export');
   assert.equal(full.records.length,6);
+  assert.equal(await page.evaluate(()=>navigator.onLine),false,'The narrowed ledger was exported offline');
+  assert.equal(await deadZone.getAttribute('aria-pressed'),initialMode);
   await switchSite('solar');
   assert.equal(await search.inputValue(),'');
   await switchSite('mechanical');
