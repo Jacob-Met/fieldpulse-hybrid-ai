@@ -7,6 +7,7 @@ import { once } from 'node:events';
 import { chromium } from 'playwright';
 import { inspectTabExports } from './evidence-zip.mjs';
 import { abortCaptureOnce, confirmCaptureRetry } from './capture-retry.mjs';
+import { inspectPlanMeasurement } from './plan-measurement.mjs';
 import { inspectPhotoCallout } from './photo-callout.mjs';
 import { failChangeNoticeOnce, faultReportDisplayReads, verifyOlderFailure } from './commit-notices.mjs';
 import { correctOffline } from './triage-correction.mjs';
@@ -150,12 +151,12 @@ async function inspectControls(page, mode) {
     assert.ok(bounds && bounds.y + bounds.height <= 1080, 'The full desktop drawing sheet must be visible');
   }
   if (mode === 'mobile') {
-    const targets = page.locator('[data-testid="dead-zone"], [data-testid="new-defect"], .map-layers summary, .zoom-controls button');
+    const targets = page.locator('[data-testid="dead-zone"], [data-testid="new-defect"], #measure-plan, .map-layers summary, .zoom-controls button');
     const sizes = await targets.evaluateAll(nodes => nodes.map(node => {
       const {width,height} = node.getBoundingClientRect();
       return {name:node.getAttribute('aria-label') || node.textContent.trim(),width,height};
     }));
-    assert.equal(sizes.length,6);
+    assert.equal(sizes.length,7);
     for (const {name,width,height} of sizes) {
       assert.ok(width >= 44 && height >= 44, name + ' target is ' + width + ' × ' + height);
     }
@@ -256,6 +257,7 @@ async function runWorkflow(browser, url, mode, viewport) {
   await switchSite('mechanical');
   await inspectControls(page,mode);
   evidence.frames[mode]=await frameSample(page);
+  const planMeasurement=await inspectPlanMeasurement(page,mode,{snapshot,switchSite});
   const toggle=page.getByTestId('dead-zone');
   if(await toggle.getAttribute('aria-pressed')!=='true') await toggle.click();
   assert.equal(await toggle.getAttribute('aria-pressed'),'true');
@@ -397,7 +399,7 @@ async function runWorkflow(browser, url, mode, viewport) {
   const staleFailure=await verifyOlderFailure(page,{fresh:third.record,unchanged:second.record,ready,stored});
   const contextFixture={source:'Test-only IndexedDB fixture',historicalSyncState:'SYNCED_FIRESTORE',preservedRows:priorSync.length,reportSource:'local-demo',liveCloudVerified:false};
   const reportCommitFixture={route:savedDemo.report.source,postQueueReadFailures:savedDemo.queueReadFailures,postCommitReadFailures:savedDemo.readFailures,postCommitNotificationFailures:1,queuePreserved:pendingAfter.length,savedWarning:true,falseFailureActivity:false};
-  evidence.workflows[mode]={evidenceBundle,photoCallout,freshExports,contextFixture,reportCommitFixture,postCommitCaptureNotificationFailures:1,staleFailure,coincidentPins,triageCorrection:{revision:corrected.revision,originalPhotoVerified:true,retryUUIDPreserved:true,historyEntries:corrected.triageReview.changes.length,exportFormats:["json","csv","html","zip"]},viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:3,reportSnapshot:{offlineReload:true,added:1,changed:1,removed:0,sourcePins:sources.size},photoViewer:true,keyboardCapture:true,drawingLayers:3,postCommitRefreshFailurePreservesCapture:true,failedCommitDraftRetained:true,stableCaptureRetry:true,orphanPhotosAfterAbort:0,verifiedLocalCaptureApiCostUSD:0};
+  evidence.workflows[mode]={planMeasurement,evidenceBundle,photoCallout,freshExports,contextFixture,reportCommitFixture,postCommitCaptureNotificationFailures:1,staleFailure,coincidentPins,triageCorrection:{revision:corrected.revision,originalPhotoVerified:true,retryUUIDPreserved:true,historyEntries:corrected.triageReview.changes.length,exportFormats:["json","csv","html","zip"]},viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:3,reportSnapshot:{offlineReload:true,added:1,changed:1,removed:0,sourcePins:sources.size},photoViewer:true,keyboardCapture:true,drawingLayers:3,postCommitRefreshFailurePreservesCapture:true,failedCommitDraftRetained:true,stableCaptureRetry:true,orphanPhotosAfterAbort:0,verifiedLocalCaptureApiCostUSD:0};
   if(!evidence.renderer) evidence.renderer=await page.evaluate(()=>{
     const gl=document.createElement('canvas').getContext('webgl2');
     if(!gl) return 'WebGL2 unavailable';
