@@ -1,7 +1,7 @@
 import { inspectionDrawing } from './drawing';
 import type { DefectRecord, InspectionReport, PhotoCallout, SitePlan } from '../types';
 import { downloadBlob, escapeHTML, photoNotes, serializeRecords } from './exports';
-import { checkZipEntryCount, storedZip, Zip32Layout } from './zip';
+import { checkZipEntryCount, storedZip, withAbortSignal, Zip32Layout } from './zip';
 
 type GetPhoto = (id:string)=>Promise<Blob|null>;
 const imageExtensions=new Map(Object.entries({
@@ -38,12 +38,15 @@ function photoReview(attachments:Attachment[],plan:SitePlan,asOf:string):string 
     (figures.join('') || '<p>No photo evidence recorded.</p>')+'</body></html>';
 }
 
-async function sha256Hex(blob:Blob):Promise<string> {
-  const digest=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());
+async function sha256Hex(blob:Blob,signal?:AbortSignal):Promise<string> {
+  const bytes=await withAbortSignal(signal,()=>blob.arrayBuffer());
+  const digest=await withAbortSignal(signal,()=>crypto.subtle.digest('SHA-256',bytes));
+  signal?.throwIfAborted();
   return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
 }
 export async function buildEvidenceBundle(records:DefectRecord[],plan:SitePlan,report:InspectionReport|null,getPhoto:GetPhoto,
-  at=new Date().toISOString()):Promise<Blob> {
+  at=new Date().toISOString(),signal?:AbortSignal):Promise<Blob> {
+  signal?.throwIfAborted();
   const siteRecords=records.filter(record=>record.siteId===plan.id);
   // Four generated documents and their manifest accompany the original photos.
   checkZipEntryCount(siteRecords.reduce((count,record)=>count+record.photoIds.length,5));
@@ -66,14 +69,16 @@ export async function buildEvidenceBundle(records:DefectRecord[],plan:SitePlan,r
   for (const [index,record] of ledger.entries()) {
     if (record.photoCallouts?.some(point=>!record.photoIds.includes(point.photoId))) throw new Error('A photo callout references an attachment outside its observation.');
     for (const [photoIndex,id] of record.photoIds.entries()) {
-      const photo=await getPhoto(id);
+      const photo=await withAbortSignal(signal,()=>getPhoto(id));
+      signal?.throwIfAborted();
       if (!photo) throw new Error('Missing photo '+(photoIndex+1)+' for defect #'+record.number+'. Evidence ZIP could not be completed.');
       if (photo.size>10*1024*1024) throw new Error('An evidence photo exceeds the 10 MiB per-file limit.');
       const ext=imageExtensions.get(photo.type.toLowerCase()) ?? 'bin';
       const folder='photos/record-'+String(index+1).padStart(4,'0');
       const path=folder+'/photo-'+String(photoIndex+1).padStart(2,'0')+'.'+ext;
       layout.add(path,photo.size);
-      const sha256=await sha256Hex(photo);
+      const sha256=await sha256Hex(photo,signal);
+      signal?.throwIfAborted();
       entries.push({path,blob:photo});
       const name='name' in photo && typeof photo.name==='string' ? photo.name : null;
       attachments.push({recordId:record.id,recordNumber:record.number,photoId:id,path,originalName:name,mediaType:photo.type,bytes:photo.size,sha256,
@@ -87,16 +92,17 @@ export async function buildEvidenceBundle(records:DefectRecord[],plan:SitePlan,r
   for (const {path,blob} of documentEntries) {
     // Some Blob implementations append a charset to textual MIME types.
     const [mediaType]=blob.type.split(';');
-    documents.push({path,mediaType,bytes:blob.size,sha256:await sha256Hex(blob)});
+    documents.push({path,mediaType,bytes:blob.size,sha256:await sha256Hex(blob,signal)});
   }
   const manifest={schemaVersion:1,exportedAt:at,snapshotAsOf:at,siteId:plan.id,drawingNumber:plan.drawingNumber,drawingRevision:plan.revision,
     ledger:'ledger.json',printReport:'report.html',drawing:'drawing.svg',photoReview:'photo-review.html',recordCount:ledger.length,photoCount:attachments.length,attachments,documents};
   entries.push({path:'manifest.json',blob:new Blob([JSON.stringify(manifest,null,2)])});
-  return storedZip(entries,new Date(at));
+  return storedZip(entries,new Date(at),signal);
 }
 
-export async function exportEvidenceBundle(records:DefectRecord[],plan:SitePlan,report:InspectionReport|null,getPhoto:GetPhoto,at=new Date().toISOString()):Promise<void> {
-  const bundle=await buildEvidenceBundle(records,plan,report,getPhoto,at);
+export async function exportEvidenceBundle(records:DefectRecord[],plan:SitePlan,report:InspectionReport|null,getPhoto:GetPhoto,at=new Date().toISOString(),signal?:AbortSignal):Promise<void> {
+  const bundle=await buildEvidenceBundle(records,plan,report,getPhoto,at,signal);
+  signal?.throwIfAborted();
   const drawing=plan.drawingNumber.replace(/[^a-z0-9_-]/gi,'_') || plan.id;
   downloadBlob(bundle,'FieldPulse-'+drawing+'-'+at.slice(0,10)+'-evidence.zip');
 }

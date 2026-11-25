@@ -34,20 +34,69 @@ const crcTable=Uint32Array.from({length:256},(_,i)=>{
   for (let bit=0;bit<8;bit++) value=value&1 ? (value>>>1)^0xedb88320 : value>>>1;
   return value>>>0;
 });
-async function crc32(blob:Blob):Promise<number> {
+// Guard each asynchronous stage independently so a late provider cannot start the next stage.
+export async function withAbortSignal<T>(signal:AbortSignal|undefined,start:()=>PromiseLike<T>):Promise<T> {
+  signal?.throwIfAborted();
+  if (!signal) return start();
+  let onAbort!:()=>void;
+  try {
+    return await new Promise<T>((resolve,reject)=>{
+      onAbort=()=>reject(signal.reason);
+      signal.addEventListener('abort',onAbort,{once:true});
+      Promise.resolve(start()).then(resolve,reject);
+    });
+  } finally {
+    signal.removeEventListener('abort',onAbort);
+  }
+}
+
+function crcWorkBudget(signal?:AbortSignal) {
+  let bytes=0, steps=0;
+  // A task boundary lets input handlers run even when every stream read resolves immediately.
+  return (processed:number):Promise<void>|undefined=>{
+    signal?.throwIfAborted();
+    bytes+=processed;
+    steps++; // A block, an empty chunk, or an entire entry ending.
+    if (bytes<512*1024 && steps<32) return;
+    bytes=0;
+    steps=0;
+    return withAbortSignal(signal,()=>new Promise<void>(resolve=>setTimeout(resolve,0)));
+  };
+}
+
+async function crc32(blob:Blob,checkpoint:ReturnType<typeof crcWorkBudget>,signal?:AbortSignal):Promise<number> {
+  signal?.throwIfAborted();
   const reader=blob.stream().getReader();
-  let crc=0xffffffff;
+  let crc=0xffffffff, complete=false;
   try {
     while (true) {
-      const chunk=await reader.read();
-      if (chunk.done) break;
-      for (const byte of chunk.value) crc=(crc>>>8)^crcTable[(crc^byte)&0xff]!;
+      const chunk=await withAbortSignal(signal,()=>reader.read());
+      signal?.throwIfAborted();
+      if (chunk.done) { complete=true; break; }
+      if (chunk.value.length===0) {
+        const pause=checkpoint(0);
+        if (pause) await pause;
+      }
+      for (let offset=0;offset<chunk.value.length;) {
+        const end=Math.min(offset+64*1024,chunk.value.length);
+        for (let i=offset;i<end;i++) crc=(crc>>>8)^crcTable[(crc^chunk.value[i]!)&0xff]!;
+        const pause=checkpoint(end-offset);
+        offset=end;
+        if (pause) { await pause; signal?.throwIfAborted(); }
+      }
     }
-  } finally { reader.releaseLock(); }
+  } finally {
+    // A custom source may never settle cancel(). Release the lock independently.
+    if (!complete) void reader.cancel(signal?.reason).catch(()=>{});
+    reader.releaseLock();
+  }
+  const pause=checkpoint(0);
+  if (pause) await pause;
   return (crc^0xffffffff)>>>0;
 }
 
-export async function storedZip(entries: Entry[], date:Date):Promise<Blob> {
+export async function storedZip(entries: Entry[], date:Date,signal?:AbortSignal):Promise<Blob> {
+  signal?.throwIfAborted();
   checkZipEntryCount(entries.length);
   const layout=new Zip32Layout();
   const planned=entries.map(({path,blob})=>({blob,...layout.add(path,blob.size)}));
@@ -55,8 +104,10 @@ export async function storedZip(entries: Entry[], date:Date):Promise<Blob> {
   const year=Math.max(1980,Math.min(2107,date.getUTCFullYear()));
   const day=(year-1980)<<9 | (date.getUTCMonth()+1)<<5 | date.getUTCDate();
   const time=date.getUTCHours()<<11 | date.getUTCMinutes()<<5 | date.getUTCSeconds()>>>1;
+  const checkpoint=crcWorkBudget(signal);
   for (const {blob,name,offset} of planned) {
-    const crc=await crc32(blob);
+    const crc=await crc32(blob,checkpoint,signal);
+    signal?.throwIfAborted();
     // The local and central headers share identical sizes, checksum, timestamp and name length.
     const common=new ArrayBuffer(24), fields=new DataView(common);
     fields.setUint16(0,20,true); // Version needed, 2.0

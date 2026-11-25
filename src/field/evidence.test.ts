@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { demoReport } from '../ai/report';
 import { serializeRecords } from './exports';
@@ -6,10 +6,10 @@ import { inspectionDrawing } from './drawing';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildEvidenceBundle } from './evidence';
+import { buildEvidenceBundle, exportEvidenceBundle } from './evidence';
 import { sitePlans } from './plans';
 import { sampleRecords } from './samples';
-import { storedZip } from './zip';
+import { storedZip, withAbortSignal } from './zip';
 
 const at='2026-07-04T12:34:56.000Z';
 const plan=sitePlans[0]!;
@@ -291,4 +291,100 @@ test('ambiguous duplicate photo membership rejects print and ZIP before reading 
   const raw=JSON.parse(serializeRecords('json',[a],plan,null,at));
   expect(raw.records[0].photoIds).toEqual([id,id]);
   expect(raw.records[0].photoCallouts).toEqual(a.photoCallouts);
+});
+
+function deferred<T>() {
+  let resolve!:(value:T)=>void, reject!:(reason:unknown)=>void;
+  const promise=new Promise<T>((yes,no)=>{ resolve=yes; reject=no; });
+  return {promise,resolve,reject};
+}
+
+test('aborted exports skip unstarted work and promptly abandon a held lookup without a download',async()=>{
+  const {records,files}=evidence(), controller=new AbortController();
+  const pending=deferred<Blob|null>();
+  const lookups:string[]=[];
+  const result=exportEvidenceBundle(records,plan,null,id=>{
+    lookups.push(id);
+    return pending.promise;
+  },at,controller.signal);
+  expect(lookups).toHaveLength(1);
+  controller.abort();
+  await expect(result).rejects.toBe(controller.signal.reason);
+  pending.reject(new Error('Late lookup failure'));
+  await expect(withAbortSignal(controller.signal,async()=>{ throw new Error('Unexpected snapshot lookup'); })).rejects.toBe(controller.signal.reason);
+  await expect(buildEvidenceBundle(records,plan,null,async id=>{ lookups.push(id); return files.get(id) ?? null; },at,controller.signal)).rejects.toBe(controller.signal.reason);
+  expect(lookups).toHaveLength(1);
+});
+
+test('cancelling during materialization or hashing never starts a later photo or hash',async()=>{
+  for (const stage of ['buffer','digest'] as const) {
+    const {records,files,photo}=evidence(), controller=new AbortController();
+    const started=deferred<void>(), pending=deferred<ArrayBuffer>();
+    const digest=spyOn(crypto.subtle,'digest');
+    let lookups=0;
+    try {
+      if (stage==='buffer') Object.defineProperty(photo,'arrayBuffer',{value:()=>{ started.resolve(); return pending.promise; }});
+      else digest.mockImplementationOnce(()=>{ started.resolve(); return pending.promise; });
+      const result=buildEvidenceBundle(records,plan,null,async id=>{ lookups++; return files.get(id) ?? null; },at,controller.signal);
+      await started.promise;
+      controller.abort();
+      await expect(result).rejects.toBe(controller.signal.reason);
+      pending.reject(new Error('Late '+stage+' failure'));
+      await Promise.resolve();
+      expect(lookups).toBe(1);
+      expect(digest).toHaveBeenCalledTimes(stage==='buffer'?0:1);
+    } finally { digest.mockRestore(); }
+  }
+});
+
+test('abandoning a blocked CRC read releases its lock before the source finishes cancelling',async()=>{
+  const controller=new AbortController(), reading=deferred<void>(), cleanup=deferred<void>();
+  let cancellations=0;
+  const stream=new ReadableStream<Uint8Array>({
+    pull(){ reading.resolve(); },
+    cancel(){ cancellations++; return cleanup.promise; },
+  });
+  const blob=new Blob(['x']);
+  Object.defineProperty(blob,'stream',{value:()=>stream});
+  const result=storedZip([{path:'first.bin',blob}],new Date(at),controller.signal);
+  await reading.promise;
+  controller.abort();
+  await expect(result).rejects.toBe(controller.signal.reason);
+  expect(cancellations).toBe(1);
+  expect(stream.locked).toBe(false);
+  cleanup.reject(new Error('Late source cancellation failure'));
+});
+
+test('ready CRC streams yield to a cancellation task within large chunks and across short entries',async()=>{
+  for (const large of [false,true]) {
+    const controller=new AbortController();
+    const bytes=new Uint8Array(large?2*1024*1024:1), blob=new Blob([bytes]);
+    let opened=0, byteReads=0;
+    // Only numeric indexing by the CRC loop counts. Blob and stream metadata stay ordinary.
+    const chunk=large ? new Proxy(bytes,{
+      get(target,key) {
+        if (typeof key==='string' && /^(0|[1-9]\d*)$/.test(key)) byteReads++;
+        return Reflect.get(target,key,target);
+      },
+    }) : bytes;
+    Object.defineProperty(blob,'stream',{value:()=>{
+      opened++;
+      return new ReadableStream<Uint8Array>({start(source){ source.enqueue(chunk); source.close(); }});
+    }});
+    const entries=Array.from({length:large?2:100},(_,i)=>({path:'item-'+i+'.bin',blob}));
+    const reason=new DOMException('Stop scanning evidence','AbortError');
+    const timer=setTimeout(()=>controller.abort(reason),0);
+    try {
+      const result=storedZip(entries,new Date(at),controller.signal);
+      await expect(result).rejects.toBe(reason);
+      expect(controller.signal.aborted).toBe(true);
+      expect(opened).toBeGreaterThan(0);
+      expect(opened).toBeLessThan(entries.length);
+      if (large) {
+        expect(opened).toBe(1);
+        expect(byteReads).toBeGreaterThan(0);
+        expect(byteReads).toBeLessThan(bytes.length);
+      }
+    } finally { clearTimeout(timer); }
+  }
 });
