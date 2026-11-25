@@ -920,3 +920,47 @@ test('locate preserves fully visible pins and exposes the entire corner target t
   expect([result.captureCount,result.groupCount]).toEqual([0,0]);
   await page.close();
 });
+
+test('keyboard placement starts at the located pin and commits the visible cursor instead of selecting that pin',async()=>{
+  const page=await freshPage();
+  const initial=await page.evaluate(async()=>{
+    const store=await window.field.createFieldStore(),plan=window.field.sitePlans[0]!;
+    const record=(await store.getRecords()).find(r=>r.siteId===plan.id && r.position.x<.9 && r.position.x!==.5)!;
+    store.close();
+    window.pinGroups=[];
+    window.board=window.field.createPinboard(document.querySelector('#drawing')!,{
+      onPin:p=>{window.pinPosition=p;},onSelect:id=>{window.pinSelection=id;},onSelectGroup:ids=>window.pinGroups!.push(ids),
+    });
+    window.board.render(plan,[record],record.id,null);
+    window.board.zoom('in');window.board.zoom('in');
+    return {id:record.id,position:record.position,revision:record.revision,located:window.board.locate(record.id)};
+  });
+  expect(initial.located).toBe(true);
+  await page.keyboard.press('ArrowRight');
+  const cursor=await page.evaluate(()=>{
+    const svg=document.querySelector('#drawing svg')!;
+    const marker=svg.querySelector<SVGGElement>('[data-placement-cursor]')!;
+    const {e,f}=marker.transform.baseVal.getItem(0)!.matrix;
+    return {focused:document.activeElement===svg,x:e/1000,y:f/610};
+  });
+  expect(cursor.focused).toBe(true);
+  expect(cursor.x).toBeCloseTo(initial.position.x+.01/(1.4*1.4),6);
+  expect(cursor.y).toBeCloseTo(initial.position.y,6);
+  await page.keyboard.press('Enter');
+  const captured=await page.evaluate(()=>({p:window.pinPosition,selected:window.pinSelection??null,groups:window.pinGroups}));
+  expect(captured.p!.x).toBeCloseTo(cursor.x,6);expect(captured.p!.y).toBeCloseTo(cursor.y,6);
+  expect(captured.selected).toBeNull();expect(captured.groups).toEqual([]);
+
+  await page.evaluate(id=>{window.pinPosition=undefined;window.board.locate(id);},initial.id);
+  await page.keyboard.press('ArrowUp');await page.keyboard.press('Escape');
+  expect(await page.locator('[data-placement-cursor]').count()).toBe(0);
+  expect(await page.evaluate(()=>window.pinPosition)).toBeUndefined();
+  await page.locator('[data-pin-id="'+initial.id+'"]').focus();await page.keyboard.press('Space');
+  expect(await page.evaluate(()=>window.pinSelection)).toBe(initial.id);
+  const durable=await page.evaluate(async id=>{
+    const store=await window.field.createFieldStore(),record=(await store.getRecords()).find(r=>r.id===id)!;
+    store.close();return {position:record.position,revision:record.revision};
+  },initial.id);
+  expect(durable).toEqual({position:initial.position,revision:initial.revision});
+  await page.close();
+});
