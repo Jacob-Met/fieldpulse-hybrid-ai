@@ -248,7 +248,9 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
   container.addEventListener('keydown',e=>{
     if (!plan || !(e.target instanceof Element)) return;
     const id=e.target.closest('[data-pin-id]')?.getAttribute('data-pin-id');
-    if (!measurement && id && (e.key==='Enter' || e.key===' ')) { e.preventDefault(); handlers.onSelect(id); return; }
+    if (!measurement && id && (e.key==='Enter' || e.key===' ')) {
+      e.preventDefault();clearKeyboardCursor();handlers.onSelect(id);return;
+    }
     if (e.key==='Escape') {
       if (measurement) {e.preventDefault();setMeasuring(false);} else clearKeyboardCursor();
       return;

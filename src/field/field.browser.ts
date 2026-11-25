@@ -929,7 +929,7 @@ test('keyboard placement starts at the located pin and commits the visible curso
     store.close();
     window.pinGroups=[];
     window.board=window.field.createPinboard(document.querySelector('#drawing')!,{
-      onPin:p=>{window.pinPosition=p;},onSelect:id=>{window.pinSelection=id;},onSelectGroup:ids=>window.pinGroups!.push(ids),
+      onPin:p=>{window.pinPosition=p;},onSelect:id=>{window.pinSelection=id;window.board.render(plan,[record],id,null);},onSelectGroup:ids=>window.pinGroups!.push(ids),
     });
     window.board.render(plan,[record],record.id,null);
     window.board.zoom('in');window.board.zoom('in');
@@ -957,6 +957,23 @@ test('keyboard placement starts at the located pin and commits the visible curso
   expect(await page.evaluate(()=>window.pinPosition)).toBeUndefined();
   await page.locator('[data-pin-id="'+initial.id+'"]').focus();await page.keyboard.press('Space');
   expect(await page.evaluate(()=>window.pinSelection)).toBe(initial.id);
+  // Tabbing away from the sheet abandons placement when the user activates the pin.
+  await page.keyboard.press('ArrowLeft');
+  expect(await page.locator('[data-placement-cursor]').count()).toBe(1);
+  await page.keyboard.press('Tab');
+  expect(await page.evaluate(()=>document.activeElement?.getAttribute('data-pin-id'))).toBe(initial.id);
+  await page.keyboard.press('Enter');
+  expect(await page.locator('[data-placement-cursor]').count()).toBe(0);
+  expect(await page.evaluate(()=>window.pinPosition)).toBeUndefined();
+  await page.keyboard.press('Shift+Tab');
+  const center=await page.evaluate(()=>{
+    const svg=document.querySelector<SVGSVGElement>('#drawing svg')!,v=svg.viewBox.baseVal;
+    return {focused:svg===document.activeElement,x:(v.x+v.width/2)/1000,y:(v.y+v.height/2)/610};
+  });
+  expect(center.focused).toBe(true);
+  await page.keyboard.press('Space');
+  const reset=await page.evaluate(()=>window.pinPosition);
+  expect(reset!.x).toBeCloseTo(center.x,6);expect(reset!.y).toBeCloseTo(center.y,6);
   const durable=await page.evaluate(async id=>{
     const store=await window.field.createFieldStore(),record=(await store.getRecords()).find(r=>r.id===id)!;
     store.close();return {position:record.position,revision:record.revision};
