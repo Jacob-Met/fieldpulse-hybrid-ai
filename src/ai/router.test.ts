@@ -5,7 +5,7 @@ import { cloudEvidence, demoReport, readReport, snapshotId } from './report';
 import { rulesTriage } from './triage';
 import { cloudSetup } from '../firebase/setup';
 import { clearAcknowledged, pendingOrGenerate } from '../firebase/pending';
-import { CloudWaitExpired, matchesReportRevisions, mayWriteRevision, waitForCloud } from '../firebase/coordination';
+import { CloudWaitExpired, matchesReportRevisions, shouldWriteEvidence, waitForCloud } from '../firebase/coordination';
 
 const input: CaptureInput = { note: 'Arcing at exposed live conductors.', measurement: '', siteId: 'mechanical', position: { x: 0.3, y: 0.5 }, photos: [] };
 const plan: SitePlan = { id: 'mechanical', name: 'Mechanical room', shortName: 'Mechanical', drawingNumber: 'M-01', revision: 'B',
@@ -213,7 +213,7 @@ describe('preliminary reports', () => {
       expect(reportFreshness(report, register).status).toBe('current');
       // The actual transaction uses these coverage and revision checks before issuing its receipt.
       expect(readReport(report, batch.records).evidenceRevisions).toEqual({ A: 1, B: 1, C: 1 });
-      expect(batch.records.filter(record => mayWriteRevision(record.syncState === 'SYNCED_FIRESTORE' ? 1 : undefined, record.revision))
+      expect(batch.records.filter(record => shouldWriteEvidence(record.syncState === 'SYNCED_FIRESTORE' ? cloudEvidence(record) : undefined, cloudEvidence(record)))
         .map(record => record.id)).toEqual(['C']);
       expect(await snapshotId(batch.records, plan)).toBe(await snapshotId(batch.records.map(record => ({ ...record, syncState: 'QUEUED_CLOUD', attempts: 2 })), plan));
       expect(selectEscalationBatch([...original, { ...fresh, syncState: 'SYNCED_FIRESTORE' }, other], plan.id, mode)).toBeNull();
@@ -298,12 +298,13 @@ describe('preliminary reports', () => {
     expect(cloudEvidence(original).revision).toBe(1);
     expect(cloudEvidence({ ...original, revision: 2 }).revision).toBe(2);
     expect(await snapshotId([original], plan)).not.toBe(await snapshotId([{ ...original, revision: 2 }], plan));
-    expect(mayWriteRevision(undefined, 1)).toBe(true);
-    expect(mayWriteRevision(1, 1)).toBe(false);
-    expect(mayWriteRevision(1, 2)).toBe(true);
-    expect(() => mayWriteRevision(3, 2)).toThrow('newer defect revision');
-    expect(() => mayWriteRevision('3', 2)).toThrow('Invalid defect revision');
-    expect(() => mayWriteRevision(1, 0)).toThrow('Invalid defect revision');
+    const evidence = cloudEvidence(original);
+    expect(shouldWriteEvidence(undefined, evidence)).toBe(true);
+    expect(shouldWriteEvidence(evidence, evidence)).toBe(false);
+    expect(shouldWriteEvidence(evidence, { ...evidence, revision: 2 })).toBe(true);
+    expect(() => shouldWriteEvidence({ ...evidence, revision: 3 }, evidence)).toThrow('newer defect revision');
+    expect(() => shouldWriteEvidence({ ...evidence, revision: '3' }, evidence)).toThrow('Invalid defect revision');
+    expect(() => shouldWriteEvidence(evidence, { ...evidence, revision: 0 })).toThrow('Invalid defect revision');
   });
   test('report identity survives reorder and queue retries, and changes with evidence', async () => {
     const first = await snapshotId(records, plan);
