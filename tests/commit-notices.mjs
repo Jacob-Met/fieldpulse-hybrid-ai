@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { downloadEvidenceFiles } from './evidence-zip.mjs';
 
 // Drop the actual peer notification by throwing at the browser API boundary.
 export async function failChangeNoticeOnce(page) {
@@ -54,7 +55,7 @@ export async function faultReportDisplayReads(page,freshRecordId) {
 
 // Hold delivery of one real queue-transaction completion to its caller while
 // the other tab reviews that same revision through the normal production UI.
-export async function verifyOlderFailure(page,{fresh,unchanged,ready,stored}) {
+export async function verifyOlderFailure(page,{fresh,unchanged,ready,stored,mode,snapshot,downloadText}) {
   const context=page.context();
   await context.setOffline(false);
   await page.waitForFunction(()=>navigator.onLine);
@@ -94,7 +95,7 @@ export async function verifyOlderFailure(page,{fresh,unchanged,ready,stored}) {
 
   // A demo report needs a new UUID. Fail exactly that attempt after the
   // evidence snapshot was selected and the other tab committed its review.
-  const reason='Test local report generation UUID unavailable.';
+  const reason='Test local report generation failed for <sample> & retry.';
   await page.evaluate(reason=>{
     const uuid=crypto.randomUUID;
     crypto.randomUUID=function() {
@@ -111,5 +112,36 @@ export async function verifyOlderFailure(page,{fresh,unchanged,ready,stored}) {
   assert.equal(same.revision,unchanged.revision);
   assert.equal(same.attempts,unchanged.attempts+1);
   assert.equal(same.lastError,reason);
-  return {revisionSubmitted:fresh.revision,revisionPreserved:current.revision,unchangedRevisionFailureRecorded:true,reviewNotificationFailures:1};
+  const panel=page.locator('#selected-detail');
+  await page.locator('[data-defect-id="'+current.id+'"]').click();
+  assert.equal(await panel.getByTestId('escalation-failures').innerText(),String(current.attempts));
+  assert.equal(await panel.getByTestId('escalation-error').count(),0);
+  await page.locator('[data-defect-id="'+same.id+'"]').click();
+  assert.equal(await panel.getByTestId('sync-status').innerText(),'Queued for cloud');
+  assert.equal(await panel.getByTestId('escalation-failures').innerText(),String(same.attempts));
+  assert.equal(await panel.getByTestId('escalation-error').innerText(),reason);
+  assert.equal(await panel.getByTestId('escalation-error').locator('*').count(),0);
+  await panel.evaluate(el=>el.scrollIntoView({block:'start'}));
+  await snapshot(page,mode+'-escalation-history');
+
+  const standalone=await downloadText(page,'html');
+  const archive=await downloadEvidenceFiles(page);
+  for(const html of [standalone,archive.get('report.html').toString('utf8')]) {
+    const rows=await page.evaluate(markup=>[...new DOMParser().parseFromString(markup,'text/html').querySelectorAll('article')].map(article=>
+      Object.fromEntries([...article.querySelectorAll('dt')].map(term=>[term.textContent,term.nextElementSibling?.textContent]))
+    ),html);
+    const matching=id=>rows.find(row=>row['Record ID']===id);
+    for(const record of [current,same]) {
+      const printed=matching(record.id);
+      assert.equal(printed['Recorded escalation failures'],String(record.attempts));
+      assert.equal(printed['Last recorded escalation error'],record.lastError);
+      assert.equal(printed.Synchronization,record.syncState);
+    }
+  }
+  assert.deepEqual((await stored(page,unchanged.rawNote)).record,same);
+  assert.deepEqual((await stored(page,fresh.rawNote)).record,current);
+  const escalationHistory={fixture:'Test-only local-demo report generation failure',liveCloudVerified:false,
+    recordId:same.id,recordedFailures:same.attempts,lastRecordedError:same.lastError,unchangedRecordRevision:same.revision,
+    comparisonFormats:['screen','html','zip']};
+  return {escalationHistory,revisionSubmitted:fresh.revision,revisionPreserved:current.revision,unchangedRevisionFailureRecorded:true,reviewNotificationFailures:1};
 }
