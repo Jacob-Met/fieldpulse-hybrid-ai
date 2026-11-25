@@ -55,7 +55,7 @@ test('missing evidence rejects the bundle and the ZIP writer rejects unsafe or d
   await expect(storedZip([entry,entry],new Date(at))).rejects.toThrow('invalid or repeated path');
 });
 
-test.skipIf(!unzip)('Info-ZIP checks every CRC, restores original bytes, and reads the ledger/manifest/report',async () => {
+test.skipIf(!unzip)('Info-ZIP restores original photos and verifies all document digests against extracted bytes',async () => {
   const {records,a,b,other,bytes,photo,files}=evidence();
   a.syncState='QUEUED_CLOUD';a.attempts=3;a.lastError='Adapter <x> & unconfirmed response';
   b.syncState='SYNCED_FIRESTORE';b.attempts=2;
@@ -95,6 +95,12 @@ test.skipIf(!unzip)('Info-ZIP checks every CRC, restores original bytes, and rea
     expect(ledger.records.map((r:{id:string})=>r.id)).not.toContain(other.id);
     expect(ledger.records.find((r:{id:string})=>r.id===a.id).photoIds).toEqual(a.photoIds);
     expect(manifest).toMatchObject({schemaVersion:1,recordCount:3,photoCount:3,siteId:plan.id,ledger:'ledger.json',printReport:'report.html',drawing:'drawing.svg',photoReview:'photo-review.html'});
+    const documentTypes={'ledger.json':'application/json','report.html':'text/html','drawing.svg':'image/svg+xml','photo-review.html':'text/html'};
+    const extractedDocuments=Object.entries(documentTypes).map(([path,mediaType])=>{
+      const contents=extract(path);
+      return {path,mediaType,bytes:contents.byteLength,sha256:createHash('sha256').update(contents).digest('hex')};
+    });
+    expect(manifest.documents).toEqual(extractedDocuments);
     expect(manifest.attachments[0]).toEqual({callouts:[point,second],recordId:a.id,recordNumber:a.number,photoId:a.photoIds[0],path:'photos/record-0001/photo-01.png',originalName:photo.name,mediaType:photo.type,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')});
     expect(manifest.attachments[1].originalName).toBeNull();
     expect(listing).toEqual(['ledger.json','report.html','drawing.svg','photos/record-0001/photo-01.png','photos/record-0001/photo-02.bin','photos/record-0002/photo-01.png','photo-review.html','manifest.json']);

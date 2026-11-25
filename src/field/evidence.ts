@@ -38,9 +38,8 @@ function photoReview(attachments:Attachment[],plan:SitePlan,asOf:string):string 
     (figures.join('') || '<p>No photo evidence recorded.</p>')+'</body></html>';
 }
 
-async function photoDigest(photo:Blob):Promise<string> {
-  if (photo.size>10*1024*1024) throw new Error('An evidence photo exceeds the 10 MiB per-file limit.');
-  const digest=await crypto.subtle.digest('SHA-256',await photo.arrayBuffer());
+async function sha256Hex(blob:Blob):Promise<string> {
+  const digest=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());
   return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
 }
 export async function buildEvidenceBundle(records:DefectRecord[],plan:SitePlan,report:InspectionReport|null,getPhoto:GetPhoto,
@@ -49,18 +48,20 @@ export async function buildEvidenceBundle(records:DefectRecord[],plan:SitePlan,r
     .map(record=>({...record,photoIds:[...record.photoIds],
       photoCallouts:record.photoCallouts?.map(point=>({...point,position:{...point.position}}))}))
     .sort((a,b)=>a.number-b.number || a.id.localeCompare(b.id));
-  const entries=[
-    {path:'ledger.json',blob:new Blob([serializeRecords('json',ledger,plan,report,at)])},
-    {path:'report.html',blob:new Blob([serializeRecords('html',ledger,plan,report,at)])},
+  const documentEntries=[
+    {path:'ledger.json',blob:new Blob([serializeRecords('json',ledger,plan,report,at)],{type:'application/json'})},
+    {path:'report.html',blob:new Blob([serializeRecords('html',ledger,plan,report,at)],{type:'text/html'})},
     {path:'drawing.svg',blob:new Blob([inspectionDrawing(ledger,plan)],{type:'image/svg+xml'})},
   ];
+  const entries=[...documentEntries];
   const attachments:Attachment[]=[];
   for (const [index,record] of ledger.entries()) {
     if (record.photoCallouts?.some(point=>!record.photoIds.includes(point.photoId))) throw new Error('A photo callout references an attachment outside its observation.');
     for (const [photoIndex,id] of record.photoIds.entries()) {
       const photo=await getPhoto(id);
       if (!photo) throw new Error('Missing photo '+(photoIndex+1)+' for defect #'+record.number+'. Evidence ZIP could not be completed.');
-      const sha256=await photoDigest(photo);
+      if (photo.size>10*1024*1024) throw new Error('An evidence photo exceeds the 10 MiB per-file limit.');
+      const sha256=await sha256Hex(photo);
       const ext=imageExtensions.get(photo.type.toLowerCase()) ?? 'bin';
       const folder='photos/record-'+String(index+1).padStart(4,'0');
       const path=folder+'/photo-'+String(photoIndex+1).padStart(2,'0')+'.'+ext;
@@ -70,9 +71,17 @@ export async function buildEvidenceBundle(records:DefectRecord[],plan:SitePlan,r
         callouts:record.photoCallouts?.filter(point=>point.photoId===id) ?? []});
     }
   }
-  entries.push({path:'photo-review.html',blob:new Blob([photoReview(attachments,plan,at)],{type:'text/html;charset=utf-8'})});
+  const reviewEntry={path:'photo-review.html',blob:new Blob([photoReview(attachments,plan,at)],{type:'text/html'})};
+  documentEntries.push(reviewEntry);
+  entries.push(reviewEntry);
+  const documents=[];
+  for (const {path,blob} of documentEntries) {
+    // Some Blob implementations append a charset to textual MIME types.
+    const [mediaType]=blob.type.split(';');
+    documents.push({path,mediaType,bytes:blob.size,sha256:await sha256Hex(blob)});
+  }
   const manifest={schemaVersion:1,exportedAt:at,snapshotAsOf:at,siteId:plan.id,drawingNumber:plan.drawingNumber,drawingRevision:plan.revision,
-    ledger:'ledger.json',printReport:'report.html',drawing:'drawing.svg',photoReview:'photo-review.html',recordCount:ledger.length,photoCount:attachments.length,attachments};
+    ledger:'ledger.json',printReport:'report.html',drawing:'drawing.svg',photoReview:'photo-review.html',recordCount:ledger.length,photoCount:attachments.length,attachments,documents};
   entries.push({path:'manifest.json',blob:new Blob([JSON.stringify(manifest,null,2)])});
   return storedZip(entries,new Date(at));
 }
