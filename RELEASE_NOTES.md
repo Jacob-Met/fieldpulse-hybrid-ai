@@ -1,5 +1,17 @@
 # FieldPulse release notes
 
+## 1.11.0 — Locate a selected observation on its drawing
+
+The selected detail panel now offers Locate on drawing. It brings an off-screen observation into view, clears only severity or trade filters that hide it, exits the temporary ruler and focuses the actual pin. Current zoom and drawing-layer choices remain intact. A fully visible target keeps the same camera. Sheet-edge and corner observations receive enough temporary camera space for their full 44-pixel target, with letterboxing accounted for. Fit, manual camera movement or changing drawings clears that allowance. Chooser and empty-detail navigation still return to the drawing normally.
+
+The action validates the current selection, site, coordinates, viewport and operation state before changing anything. Unknown and report-only IDs cannot navigate the camera. Locating a record never changes its coordinates, evidence, review history, report or queue state. Coincident markers retain their original positions and put the selected pin on top.
+
+All verification ran on the same frozen source: strict TypeScript, 72 unit tests with 644 assertions, fifteen field-browser tests with 143 assertions, seven pending-report browser tests with 30 assertions, production build and both complete viewport workflows. The drawing suite checks wide and tall viewports, all four corners, hidden and invalid targets, first-paint and resized touch targets, overlap order and keyboard focus. The production workflows first hide an off-screen observation behind one filter and select it from a saved report. Desktop keyboard and mobile touch then locate it at 274% zoom, reverse the mismatching filter, preserve the already-visible camera, and compare all six records, the report and original photo digest before and after.
+
+Lead and p3 each reviewed all twenty-six final images at 1920×1080 and 390×844. Browser errors and horizontal overflow remained zero. The final production workflow completed in 92 seconds and the complete web gate took 111 seconds, with no retry or timeout change. The packaged browser uses the recorded direct browser-view capture path and retains dimension, PNG-signature, font/frame and overflow checks.
+
+Android 1.11.0 (code 1011000) built offline in 47 seconds. Its v2 debug signature, three compiled native bridge methods and all twelve packaged web payload hashes passed verification. The exact source and APK digest are recorded in media/. Physical-device inference, live Firebase/attestation and iOS compilation remain unverified. Software zoom/layout p95 was 33.8 ms desktop and 6.6 ms mobile, above the below-4 ms target; medians were 0.7 ms and 0.8 ms. These shared-host software values do not establish hardware or native-model performance.
+
 ## 1.10.0 — Exact observation coverage across reports and exports
 
 Saved reports now expose the exact observations that differ from the current register. The comparison identifies Only in current ledger, Revision differs and Only in saved report, with complete IDs and both available revisions. Current observations open their detail panel; a report-only ID remains inert. The comparison stays expanded through a same-report refresh. A differing revision does not imply chronology, and a bounded report batch can omit an observation that already existed when the report was generated.

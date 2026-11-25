@@ -1,31 +1,31 @@
 {
   "format": 1,
   "product": "FieldPulse",
-  "release": "1.10.0",
+  "release": "1.11.0",
   "buildVariant": "debug",
   "source": {
-    "commit": "1b37a7cd3211377cb749efd28ca43fd4ea6b3d58",
-    "tree": "6bbf551e6017d6b9b3e9d48ff316e27b78155d3c",
+    "commit": "4e43a13ae04c1dfc90791016a2847e81770dad9f",
+    "tree": "6f4a5c2311be4ee3eef54f3ace30aa310d330ecd",
     "gitInputsMatchedAtVerification": true,
     "workspaceNote": "Generated screenshots and web verification evidence in media/ changed after this commit. Source, public assets, scripts, mobile installer, native projects, package manifest, lockfile and TypeScript config match the commit.",
-    "publishedCommit": "2d5c796225cfe78fb0b584930916ddbcf1b7c453"
+    "publishedCommit": "2bfe517f111c6f608dc37d11ad3da43b5b01a74c"
   },
   "built": {
-    "startedUTC": "2026-11-25T02:01:21Z",
-    "completedUTC": "2026-11-25T02:02:47Z",
+    "startedUTC": "2026-11-25T02:16:36Z",
+    "completedUTC": "2026-11-25T02:17:24Z",
     "task": ":app:assembleDebug",
     "finalBuild": "offline incremental following a successful cold compile",
-    "result": "BUILD SUCCESSFUL in 1m 25s",
+    "result": "BUILD SUCCESSFUL in 47s",
     "taskSummary": "76 actionable tasks: 28 executed, 48 up-to-date"
   },
   "apk": {
-    "path": "/workspace/media/fieldpulse-v1.10.0-debug.apk",
+    "path": "/workspace/media/fieldpulse-v1.11.0-debug.apk",
     "generatedPath": "/workspace/fieldpulse/app/android/app/build/outputs/apk/debug/app-debug.apk",
-    "bytes": 7388936,
-    "sha256": "8e2f861f568093059614bc2c1cd46787d38140a227895d58e26456507aa80ac1",
+    "bytes": 7389652,
+    "sha256": "88e5efcc5f2c665d031500571e8120743437270ea7469a0c3a39fe540e80c0f1",
     "applicationId": "app.fieldpulse.inspector",
-    "versionName": "1.10.0",
-    "versionCode": 1010000,
+    "versionName": "1.11.0",
+    "versionCode": 1011000,
     "minimumAPI": 26,
     "targetAPI": 36,
     "compileAPI": 36,
@@ -56,11 +56,11 @@
       "generate",
       "appCheckToken"
     ],
-    "webCache": "fieldpulse-2exa06qqr4oo8",
+    "webCache": "fieldpulse-3frvl3oo5xjrn",
     "webPayloadFilesComparedByteForByte": [
       {
         "path": "index.html",
-        "sha256": "0b94959db02c65e970ff64d8d848414b2dfee953c4c34d92541f2a82bb4c0fb1"
+        "sha256": "a6f6027419f9f6034998b4b652e4eb6df8c53d3a1708edb45032a2f3703ce82f"
       },
       {
         "path": "mobile/bridge.js",
@@ -68,7 +68,7 @@
       },
       {
         "path": "sw.js",
-        "sha256": "ce2d746fdb3f41c0860749d3cb412706331c108cd9149950daf66a87c390d10f"
+        "sha256": "8f4ebe3c0163f41b40f3f32200114ae650c9ff0797cab787cd3835f3305a91fa"
       },
       {
         "path": "manifest.webmanifest",
@@ -80,11 +80,11 @@
       },
       {
         "path": "build.json",
-        "sha256": "4f1f467ba63b1c751219e2571a4e7d34eb3948a6f345a0f29cf06c97d836fb36"
+        "sha256": "0c5cf61b71eda35fbf9dc9daa307a81fd9abba4299389235b6100e16d3a6500b"
       },
       {
-        "path": "main-kpev95y2.js",
-        "sha256": "985f5987cbe0f54269fea678f82f47b688719b0c372005f916547f3c7045029c"
+        "path": "main-vvtrqqta.js",
+        "sha256": "b24fa98cf46003671766ffd1a545878acb9455123cfe2e150a369a2a9d6de6a9"
       },
       {
         "path": "chunk-srdhfjfp.js",
@@ -99,8 +99,8 @@
         "sha256": "5fff565bf73f1782fd4c06998dfd299ab5a509adec78f1224df87ff0ee4c6210"
       },
       {
-        "path": "chunk-868b97va.js",
-        "sha256": "70ea9c5707e833fa0ad8bfd68d949e5bf84abae1b5195c78aafcdc685ba00135"
+        "path": "chunk-mvk8s7kf.js",
+        "sha256": "68be2af1ab37f9e3369810f06766e067ba5661d2bd50ac4ed25d14206059177c"
       },
       {
         "path": "main-nwrs6z45.css",
@@ -110,25 +110,25 @@
   },
   "scope": "Verified Android compilation, dex and manifest contents, debug signature, and packaged production web assets. Physical-device offline inference, Play Integrity token acquisition, Firebase Auth/AI/Firestore traffic and iOS compilation require separate verification.",
   "webVerification": {
-    "source": "1b37a7cd3211377cb749efd28ca43fd4ea6b3d58",
-    "tree": "6bbf551e6017d6b9b3e9d48ff316e27b78155d3c",
-    "startedUTC": "2026-11-25T01:55:16Z",
-    "completedUTC": "2026-11-25T01:59:45Z",
+    "source": "4e43a13ae04c1dfc90791016a2847e81770dad9f",
+    "tree": "6f4a5c2311be4ee3eef54f3ace30aa310d330ecd",
+    "startedUTC": "2026-11-25T02:14:05Z",
+    "completedUTC": "2026-11-25T02:15:56Z",
     "unit": {
       "tests": 72,
       "assertions": 644
     },
     "fieldBrowser": {
-      "source": "ccc1639c87db6e757bfd41b2b84b91a0eb1e8f0e",
-      "tests": 14,
-      "assertions": 120
+      "source": "4e43a13ae04c1dfc90791016a2847e81770dad9f",
+      "tests": 15,
+      "assertions": 143
     },
     "pendingBrowser": {
-      "source": "ccc1639c87db6e757bfd41b2b84b91a0eb1e8f0e",
+      "source": "4e43a13ae04c1dfc90791016a2847e81770dad9f",
       "tests": 7,
       "assertions": 30
     },
-    "screenshots": 24,
+    "screenshots": 26,
     "screenshotMethods": {
       "desktop-mechanical.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
       "desktop-solar.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
@@ -141,6 +141,7 @@
       "desktop-triage-correction.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
       "desktop-report-stale.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
       "desktop-report-comparison.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "desktop-located-pin.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
       "desktop-pin-chooser.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
       "mobile-mechanical.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
       "mobile-solar.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
@@ -153,6 +154,7 @@
       "mobile-triage-correction.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
       "mobile-report-stale.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
       "mobile-report-comparison.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "mobile-located-pin.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
       "mobile-pin-chooser.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true"
     },
     "errors": [],
@@ -169,6 +171,7 @@
         "desktop-triage-correction.png",
         "desktop-report-stale.png",
         "desktop-report-comparison.png",
+        "desktop-located-pin.png",
         "desktop-pin-chooser.png"
       ],
       "mobile": [
@@ -183,6 +186,7 @@
         "mobile-triage-correction.png",
         "mobile-report-stale.png",
         "mobile-report-comparison.png",
+        "mobile-located-pin.png",
         "mobile-pin-chooser.png"
       ],
       "reviewers": [
@@ -194,8 +198,8 @@
       "desktop": {
         "samples": 32,
         "interaction": "synchronous zoom handler and layout, per animation frame",
-        "medianMs": 0.8999999985098839,
-        "p95Ms": 9.400000002235174,
+        "medianMs": 0.6999999992549419,
+        "p95Ms": 33.80000000074506,
         "webglDrawCalls": 0,
         "gpuMs": null,
         "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -203,79 +207,41 @@
       "mobile": {
         "samples": 32,
         "interaction": "synchronous zoom handler and layout, per animation frame",
-        "medianMs": 1.0999999977648258,
-        "p95Ms": 33.29999999701977,
+        "medianMs": 0.8000000007450581,
+        "p95Ms": 6.600000001490116,
         "webglDrawCalls": 0,
         "gpuMs": null,
         "gpuNote": "SVG rendering has no application GPU timer queries."
       }
     },
-    "exactCoverage": {
+    "locatedPins": {
       "desktop": {
-        "fixture": "Temporarily absent queued observation in isolated test storage",
-        "restoredId": "36952394-ea34-43f8-afd4-0bf5739469e7",
-        "offlineReload": true,
-        "differences": [
-          {
-            "id": "36952394-ea34-43f8-afd4-0bf5739469e7",
-            "kind": "report-only",
-            "reportedRevision": 1,
-            "currentRevision": null
-          },
-          {
-            "id": "bb48ebcb-44c7-40f2-8398-d679d8ff1309",
-            "kind": "revised",
-            "reportedRevision": 3,
-            "currentRevision": 4
-          },
-          {
-            "id": "cbaed417-6532-40e2-a7ae-ffe0a1828b16",
-            "kind": "ledger-only",
-            "reportedRevision": null,
-            "currentRevision": 1
-          }
-        ],
-        "comparisonFormats": [
-          "screen",
-          "json",
-          "csv",
-          "html",
-          "zip"
-        ],
-        "reportPreserved": true
+        "id": "df2e1b06-cba4-426a-807c-bcab9da5884f",
+        "position": {
+          "x": 0.36399996253533096,
+          "y": 0.427999977173844
+        },
+        "zoomPercent": 274,
+        "hiddenFiltersClearedIndividually": true,
+        "completeTargetVisible": true,
+        "selectedPinFocused": true,
+        "unchangedLedgerRecords": 6,
+        "unchangedPhotoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890",
+        "unchangedReportId": "5e5935c5-dd68-4fd6-a016-4d7e74f12aac"
       },
       "mobile": {
-        "fixture": "Temporarily absent queued observation in isolated test storage",
-        "restoredId": "e60406de-ab06-4c0c-87ad-0b32914c508e",
-        "offlineReload": true,
-        "differences": [
-          {
-            "id": "50ee6801-dac7-4988-a2f3-21128d94291a",
-            "kind": "ledger-only",
-            "reportedRevision": null,
-            "currentRevision": 1
-          },
-          {
-            "id": "83dd0063-6b43-4ead-b0af-14d254a86d74",
-            "kind": "revised",
-            "reportedRevision": 3,
-            "currentRevision": 4
-          },
-          {
-            "id": "e60406de-ab06-4c0c-87ad-0b32914c508e",
-            "kind": "report-only",
-            "reportedRevision": 1,
-            "currentRevision": null
-          }
-        ],
-        "comparisonFormats": [
-          "screen",
-          "json",
-          "csv",
-          "html",
-          "zip"
-        ],
-        "reportPreserved": true
+        "id": "3991e84b-0837-4a22-b202-a907b1cee7b6",
+        "position": {
+          "x": 0.364000006036444,
+          "y": 0.42800001152312106
+        },
+        "zoomPercent": 274,
+        "hiddenFiltersClearedIndividually": true,
+        "completeTargetVisible": true,
+        "selectedPinFocused": true,
+        "unchangedLedgerRecords": 6,
+        "unchangedPhotoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890",
+        "unchangedReportId": "54fd4fd3-9465-42a3-9f8e-29ed3a316ca6"
       }
     }
   }
