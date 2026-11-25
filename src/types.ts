@@ -1,3 +1,5 @@
+import type { OriginStorageStatus, PersistenceRequestResult } from './field/origin-storage';
+
 export type SiteId = 'mechanical' | 'solar' | 'parking';
 export type Severity = 'critical' | 'high' | 'medium' | 'low';
 export type Trade = 'mechanical' | 'electrical' | 'structural' | 'plumbing' | 'general';
@@ -52,6 +54,8 @@ export interface AppState {
   notice: string; report: InspectionReport | null; lastInference: InferenceResult | null;
   filter: Severity | 'all'; tradeFilter: Trade | 'all'; storageReady: boolean; cloudReady: boolean;
   routeLabel: string; captureOpen: boolean; planMeasurement?: PlanMeasurement | null; registerQuery?: string;
+  storageProtection?: OriginStorageStatus | null; storageChecking?: boolean;
+  persistenceRequest?: PersistenceRequestResult | 'pending' | null;
 }
 export interface UIActions {
   onSite(id: SiteId): void; onToggleDeadZone(): void; onCapture(draft: NoteDraft): Promise<void>;
@@ -66,4 +70,6 @@ export interface UIActions {
   onToggleMeasuring?(): void;
   onLocateOnDrawing?(id: string): void;
   onRegisterQuery?(query: string): void;
+  onCheckStorage?(): void;
+  onProtectStorage?(): void;
 }
