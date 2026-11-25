@@ -143,7 +143,13 @@ const actions:UIActions={
     if(!store||!state.storageReady||state.busy)return false;
     state.busy=true;state.notice='Saving the human triage correction on this device…';render();
     try{
-      const record=await store.correctTriage(id,correction);
+      let record:DefectRecord;
+      try{record=await store.correctTriage(id,correction);}
+      catch(e){
+        state.notice=`Correction not saved. ${errorText(e)} Your review draft remains open.`;
+        try{await refresh();}catch{/* Preserve the correction failure and draft. */}
+        return false;
+      }
       ++refreshSequence;
       allRecords=[record,...allRecords.filter(item=>item.id!==record.id)];
       state.records=allRecords.filter(item=>item.siteId===state.siteId);
@@ -151,13 +157,10 @@ const actions:UIActions={
       if(state.filter!=='all'&&state.filter!==record.severity)state.filter='all';
       if(state.tradeFilter!=='all'&&state.tradeFilter!==record.trade)state.tradeFilter='all';
       state.notice=`FP-${String(record.number).padStart(3,'0')} correction saved locally. ${record.severity} · ${record.trade} · revision ${record.revision}. Original evidence is preserved.`;
-      event(`FP-${String(record.number).padStart(3,'0')} human triage · ${record.severity} / ${record.trade}`);changed();
+      try{event(`FP-${String(record.number).padStart(3,'0')} human triage · ${record.severity} / ${record.trade}`);changed();}
+      catch{state.notice+=' Other open views may need a refresh.';}
       try{await refresh();}catch{refreshPending=true;state.notice+=' Other register updates could not be refreshed. This correction is saved.';}
       return true;
-    }catch(e){
-      state.notice=`Correction not saved. ${errorText(e)} Your review draft remains open.`;
-      try{await refresh();}catch{/* Preserve the correction failure and draft. */}
-      return false;
     }finally{finishOperation();}
   },
   onZoom(direction){board.zoom(direction);},
