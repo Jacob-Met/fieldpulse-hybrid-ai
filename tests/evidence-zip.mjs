@@ -82,6 +82,8 @@ async function inspectEvidenceBundle(page, photos, expectedReport) {
   assert.deepEqual(ledger.report,expectedReport);
   assert.equal(ledger.snapshotAsOf,manifest.snapshotAsOf);
   const report=files.get('report.html').toString('utf8');
+  assert.equal(manifest.photoReview,'photo-review.html');
+  const photoReview=files.get(manifest.photoReview).toString('utf8');
   assert.ok(report.includes('@media print') && report.includes('data-coverage="stale"'));
   assert.ok(report.includes('<dt>Ledger snapshot as of</dt><dd>'+manifest.snapshotAsOf+'</dd>'));
   for(const {record,hash} of photos) {
@@ -91,6 +93,16 @@ async function inspectEvidenceBundle(page, photos, expectedReport) {
     const item=manifest.attachments.find(item=>item.recordId===record.id && item.photoId===record.photoIds[0]);
     assert.ok(item?.path.startsWith('photos/'));
     assert.equal(item.sha256,hash);
+    assert.deepEqual(item.callouts,(record.photoCallouts??[]).filter(point=>point.photoId===item.photoId));
+    const review=await page.evaluate(({html,path})=>{
+      const doc=new DOMParser().parseFromString(html,'text/html');
+      const section=[...doc.querySelectorAll('section')].find(node=>node.querySelector('img')?.getAttribute('src')===path);
+      return {original:section?.querySelector('a[download]')?.getAttribute('href'),notes:section?.querySelector('ol')?.textContent,
+        markers:[...section.querySelectorAll('[data-callout-id]')].map(marker=>({id:marker.dataset.calloutId,x:Number(marker.dataset.x),y:Number(marker.dataset.y),number:Number(marker.textContent)}))};
+    },{html:photoReview,path:item.path});
+    assert.equal(review.original,item.path);
+    assert.deepEqual(review.markers,item.callouts.map((point,index)=>({id:point.calloutId,x:point.position.x,y:point.position.y,number:index+1})));
+    for(const point of item.callouts) assert.ok(review.notes.includes(point.text));
   }
   assert.equal(manifest.attachments.length,manifest.photoCount);
   for(const attachment of manifest.attachments) {
@@ -134,6 +146,8 @@ export async function inspectTabExports(page,downloadText,photos,report) {
   assert.equal(history.originalSeverity,audit.original.severity);
   assert.equal(history.originalTrade,audit.original.trade);
   assert.deepEqual(JSON.parse(history.correctionHistory),audit.changes);
+  assert.equal(history.photoCalloutCount,String(corrected.photoCallouts.length));
+  assert.deepEqual(JSON.parse(history.photoCallouts),corrected.photoCallouts);
   const row=csv.find(entry=>entry.id===peer.id);
   assert.equal(csv.length,ledger.records.length);
   assert.equal(row.rawNote,peer.rawNote);
@@ -145,6 +159,7 @@ export async function inspectTabExports(page,downloadText,photos,report) {
   const html=await downloadText(page,'html');
   for(const text of ['Current human triage','Original suggested triage','Human correction history',audit.changes[0].reason])
     assert.ok(html.includes(text),'Printable correction audit includes '+text);
+  assert.ok(html.includes('Inspector photo callouts') && html.includes(corrected.photoCallouts[0].text));
   assert.ok(html.includes(peer.rawNote) && html.includes(peer.id));
   assert.ok(html.includes('data-coverage="stale"'));
   const printed=html.match(/<dt>Ledger snapshot as of<\/dt><dd>([^<]+)<\/dd>/)?.[1];
