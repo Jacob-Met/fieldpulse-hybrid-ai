@@ -1,3 +1,4 @@
+import { planDistance } from '../geometry';
 import type { Correlation, DefectRecord, InspectionReport, Remediation, SitePlan, Trade } from '../types';
 import { hasFields, readText, severities, trades } from './triage';
 import { validatedPhotoCallouts, validatedTriageReview } from './review';
@@ -62,9 +63,11 @@ export function demoReport(records: DefectRecord[], plan: SitePlan): EvidenceRep
   const electrical = sorted.filter(r => r.trade === 'electrical');
   const wet = sorted.filter(r => r.trade === 'plumbing' || (r.trade === 'mechanical' && /water|leak|seep|condensate/i.test(r.rawNote)));
   const adjacent = new Set<string>();
+  const radius = 0.16 * Math.min(plan.width, plan.height);
   for (const record of electrical) {
     for (const pipe of wet) {
-      if (Math.hypot(record.position.x - pipe.position.x, record.position.y - pipe.position.y) <= 0.16) {
+      const distance = planDistance(plan, record.position, pipe.position);
+      if (distance && distance.sheetUnits <= radius) {
         adjacent.add(record.id);
         adjacent.add(pipe.id);
       }
@@ -135,6 +138,18 @@ export function cloudEvidence(record: DefectRecord) {
     modelLabel: record.modelLabel.slice(0, 150), latencyMs: record.latencyMs,
     source: record.source, reviewed: record.reviewed, sample: Boolean(record.sample), createdAt: record.createdAt,
     ...(review ? { triageReview: review } : {}), ...(callouts ? { photoCallouts: callouts } : {}) };
+}
+
+// The diagonal validates the complete viewBox and the usable range of its calibration.
+export function cloudReportPayload(records: readonly DefectRecord[], plan: SitePlan) {
+  const diagonal = planDistance(plan, { x: 0, y: 0 }, { x: 1, y: 1 });
+  if (!diagonal) throw new Error('The inspection drawing has invalid sheet dimensions.');
+  const scale = plan.calibration;
+  const drawingGeometry = {
+    status: 'schematic', viewBox: { width: plan.width, height: plan.height },
+    ...(scale && diagonal.meters !== null ? { calibration: { basis: scale.basis, metersPerSheetUnit: scale.metersPerSheetUnit } } : {})
+  };
+  return { site: plan.shortName, drawing: plan.drawingNumber, revision: plan.revision, drawingGeometry, observations: records.map(cloudEvidence) };
 }
 
 export async function fingerprint(value: unknown): Promise<string> {
