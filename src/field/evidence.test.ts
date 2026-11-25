@@ -203,3 +203,37 @@ test('malformed stored report references retain raw JSON and readable unlinked f
     expect(printed.stdout.toString()).toBe(html);
   } finally {await rm(folder,{recursive:true,force:true});}
 });
+
+test('print and archived reports list every original photo in capture order with notes under the matching ID',async()=>{
+  const {a,b,photo}=evidence();
+  a.photoIds=['z<first>','a&"second"'];
+  a.photoCallouts=[{calloutId:'b5905249-0e62-4ae7-87e8-1223ade79aa1',photoId:a.photoIds[1]!,expectedRevision:1,
+    appliedAt:at,position:{x:.4,y:.8},text:'Note on <second> only'}];
+  a.revision=2;
+  b.photoIds=[];
+  const ledger=[a,b];
+  const html=serializeRecords('html',ledger,plan,null,at);
+  const first='<h5>Photo 1 · z&lt;first&gt;</h5>',second='<h5>Photo 2 · a&amp;&quot;second&quot;</h5>';
+  expect(html).toContain(first+second+'<ol><li><strong>Note on &lt;second&gt; only</strong>');
+  expect(html).not.toContain('z<first>');
+  expect(html.match(/<h4>Original photos<\/h4>/g)).toHaveLength(1);
+  expect(html).not.toContain('<img');
+  const unannotated=serializeRecords('html',[{...a,photoCallouts:undefined}],plan,null,at);
+  expect(unannotated).toContain('<h4>Original photos</h4>'+first+second);
+  expect(unannotated).not.toContain('Inspector photo callouts');
+
+  const fetched:string[]=[];
+  const zip=await buildEvidenceBundle(ledger,plan,null,async id=>{fetched.push(id);return photo;},at);
+  expect(fetched).toEqual(a.photoIds);
+  if (!unzip) return;
+  const folder=await mkdtemp(join(tmpdir(),'fieldpulse-photo-index-'));
+  try {
+    const archive=join(folder,'evidence.zip');await Bun.write(archive,zip);
+    const printed=Bun.spawnSync([unzip,'-p',archive,'report.html']);
+    expect(printed.exitCode).toBe(0);
+    expect(printed.stdout.toString()).toBe(html);
+    const manifest=Bun.spawnSync([unzip,'-p',archive,'manifest.json']);
+    expect(manifest.exitCode).toBe(0);
+    expect(JSON.parse(manifest.stdout.toString()).attachments.map((file:{photoId:string})=>file.photoId)).toEqual(a.photoIds);
+  } finally {await rm(folder,{recursive:true,force:true});}
+});

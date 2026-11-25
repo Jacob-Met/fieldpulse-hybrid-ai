@@ -90,12 +90,14 @@ export function photoNotes(points:PhotoCallout[]):string {
 }
 
 function photoHistory(record:DefectRecord):string {
-  if (!record.photoCallouts?.length) return '';
+  if (!record.photoIds.length) return '';
+  const callouts=record.photoCallouts ?? [];
   const sections=record.photoIds.map((id,index)=>{
-    const points=record.photoCallouts!.filter(point=>point.photoId===id);
-    return points.length ? '<h5>Photo '+(index+1)+' · '+escapeHTML(id)+'</h5>'+photoNotes(points) : '';
+    const points=callouts.filter(point=>point.photoId===id);
+    return '<h5>Photo '+(index+1)+' · '+escapeHTML(id)+'</h5>'+(points.length ? photoNotes(points) : '');
   });
-  return '<h4>Inspector photo callouts</h4><p>Positions are measured from the top left of each original photo, on a scale of 0 to 1.</p>'+sections.join('');
+  const guide=callouts.length ? '<p>Inspector photo callouts use positions measured from the top left of each original photo, on a scale of 0 to 1.</p>' : '';
+  return '<h4>Original photos</h4>'+guide+sections.join('');
 }
 
 function printDocument(records: DefectRecord[],plan: SitePlan,report: InspectionReport | null,at: string,coverage:ReportFreshness|null) {
