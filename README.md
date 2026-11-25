@@ -30,6 +30,8 @@ Choose **Measure plan** and place two endpoints with touch, mouse or arrow keys 
 
 Choose **Locate on drawing** in a selected observation's detail panel to reveal and focus its exact pin. The action keeps the current zoom and layer choices, and clears only filters that hide that observation. It exits the temporary ruler. A pin already fully visible stays in place; an off-screen pin is brought into view. Pins at the sheet edge receive temporary camera space for their complete touch target. Fit, manual camera movement or a drawing change clears that space. Locating a pin never moves its stored coordinates or changes its evidence.
 
+To log a nearby observation with a keyboard, focus a pin and use an arrow key. The temporary crosshair begins one zoom-adjusted step from that pin, and focus moves to the drawing. Enter or Space opens capture at the crosshair; Escape cancels it. Activating a pin directly selects its existing observation and clears any abandoned placement. These drawing actions leave existing evidence and coordinates unchanged.
+
 ## Implementation and proof
 
 | Path | Implementation | Evidence here |
