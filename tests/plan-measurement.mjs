@@ -49,7 +49,7 @@ export async function inspectPlanMeasurement(page,mode,{snapshot,switchSite}) {
   assert.equal(estimate,'Plan estimate · '+meters.toFixed(2)+' m');
   assert.match(await status.innerText(),/Sample drawing/);
   await page.locator('#drawing').evaluate(el=>el.scrollIntoView({block:'start'}));
-  await snapshot(page,mode+'-plan-measurement');
+  await snapshot(page,mode+'-plan-measurement',{browserView:true});
   await page.locator('[data-zoom="in"]').click();
   assert.equal(await page.locator('#blueprint').getAttribute('data-zoom'),'140');
   assert.deepEqual(await readLine(),coordinates);
@@ -78,5 +78,5 @@ export async function inspectPlanMeasurement(page,mode,{snapshot,switchSite}) {
   assert.equal(await toggle.getAttribute('aria-pressed'),'false');
   await page.keyboard.press('Escape');
   assert.deepEqual(await readRegister(page),records,'Ruler interactions preserve every record and revision');
-  return {site:'mechanical',knownSpanMeters:9.6,displayedEstimate:estimate,input:mode==='mobile'?'touch':'mouse',keyboard:true,transformInvariant:true,registerPreserved:true};
+  return {site:'mechanical',knownSpanMeters:9.6,captureMethod:'Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true',displayedEstimate:estimate,input:mode==='mobile'?'touch':'mouse',keyboard:true,transformInvariant:true,registerPreserved:true};
 }

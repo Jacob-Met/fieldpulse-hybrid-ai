@@ -42,8 +42,36 @@ async function serve() {
   });
   return await Promise.race([ready, new Promise((_, reject) => { const t=setTimeout(() => reject(new Error('Server startup timeout')),15000); t.unref(); })]);
 }
-async function snapshot(page, name) {
-  await page.screenshot({path:join(media, name + '.png'), animations:'disabled',timeout:60000});
+// Capture the actual Chromium view after the repeated SVG zoom benchmark.
+// The headless software compositor can stall when capturing its render surface.
+async function captureBrowserView(page,path) {
+  const session=await page.context().newCDPSession(page);
+  let timer;
+  const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Chromium viewport capture exceeded 60 seconds')),60000);});
+  try {
+    const capture=async()=>{
+      await page.evaluate(async()=>{
+        await document.fonts.ready;
+        await new Promise(requestAnimationFrame);
+        await new Promise(requestAnimationFrame);
+      });
+      const {data}=await session.send('Page.captureScreenshot',{format:'png',fromSurface:false,captureBeyondViewport:false,optimizeForSpeed:true});
+      const image=Buffer.from(data,'base64'), size=page.viewportSize();
+      assert.equal(image.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+      assert.equal(image.readUInt32BE(16),size.width);
+      assert.equal(image.readUInt32BE(20),size.height);
+      return image;
+    };
+    await writeFile(path,await Promise.race([capture(),deadline]));
+  } finally {
+    clearTimeout(timer);
+    await session.detach();
+  }
+}
+async function snapshot(page, name, {browserView=false}={}) {
+  const path=join(media,name+'.png');
+  if(browserView) await captureBrowserView(page,path);
+  else await page.screenshot({path,animations:'disabled',timeout:60000});
   evidence.screenshots.push(name + '.png');
   const overflow = await page.evaluate(() => Math.max(document.body.scrollWidth, document.documentElement.scrollWidth) - innerWidth);
   assert.ok(overflow <= 1, name + ': horizontal clipping ' + overflow + 'px');
