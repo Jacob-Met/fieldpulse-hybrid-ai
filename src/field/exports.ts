@@ -8,7 +8,7 @@ export const escapeHTML = (value: unknown) => String(value ?? '').replace(/[&<>"
 }[char]!));
 function csvCell(value: unknown) {
   let text=String(value ?? '');
-  if (typeof value==='string' && /^(?:[\t\r\n]|\s*[=+@-])/.test(text)) text="'"+text;
+  if (typeof value==='string' && /^(?:['\t\r\n]|\s*[=+@-])/.test(text)) text="'"+text;
   return '"'+text.replace(/"/g,'""')+'"';
 }
 // Legacy report text remains printable even when its observation references cannot be used.

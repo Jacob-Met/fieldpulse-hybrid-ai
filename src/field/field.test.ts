@@ -6,6 +6,20 @@ import { sampleRecords } from './samples';
 import { sitePlans } from './plans';
 import { matchesRegisterQuery } from './register-search';
 
+function cells(csv:string) {
+  const rows:string[][]=[];
+  let row:string[]=[];
+  for (const match of csv.matchAll(/"((?:[^"]|"")*)"(,|\r\n)/g)) {
+    row.push(match[1]!.replace(/""/g,'"'));
+    if (match[2]==='\r\n') {rows.push(row);row=[];}
+  }
+  const header=rows.shift()!;
+  return rows.map(values=>{
+    expect(values.length).toBe(header.length);
+    return Object.fromEntries(header.map((key,index)=>[key,values[index]]));
+  });
+}
+
 test('register search matches all literal terms across the original observation fields',()=>{
   const record=Object.freeze({...sampleRecords()[0]!,number:8,title:'Drain flange [A+B]',
     rawNote:'Checked. '.repeat(500)+'Corrosion along joint.',measurement:'−2.4 °C ± 0.2'});
@@ -42,6 +56,21 @@ test('site-scoped exports preserve raw evidence, escape active HTML, and neutral
   expect(html).toContain('@media print');
   expect(html).toContain('TRAINING SAMPLE');
   expect(serializeRecords('csv',records,plan,null)).toContain(`"'=HYPERLINK(""x"")`);
+});
+
+test('CSV distinguishes signed text from an original apostrophe in observations and report summaries',()=>{
+  const plan=sitePlans[0]!, base=sampleRecords()[0]!, report=demoReport([base],plan);
+  const signed='-2.4 A, "phase B"\r\nrepeat reading';
+  for (const original of [signed,"'"+signed,"'plain text", "''plain text"]) {
+    const record={...base,title:original,rawNote:original,measurement:original};
+    const snapshot={...report,summary:original};
+    const rows=cells(serializeRecords('csv',[record],plan,snapshot,report.createdAt));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({title:"'"+original,rawNote:"'"+original,measurement:"'"+original,reportSummary:"'"+original});
+    const ledger=JSON.parse(serializeRecords('json',[record],plan,snapshot,report.createdAt));
+    expect(ledger.records[0]).toMatchObject({title:original,rawNote:original,measurement:original});
+    expect(ledger.report.summary).toBe(original);
+  }
 });
 
 test('each training site has unique numbered fixtures placed within the drawing',() => {
@@ -163,19 +192,6 @@ test('coverage exports name the exact observation and both revisions without inv
   expect(html).toContain('data-record-id="=former&quot;&lt;observation&gt;"><td>Only in saved report</td><td>=former&quot;&lt;observation&gt;</td><td>4</td><td>—</td>');
   expect(html).toContain('data-record-id="'+revised.id+'"><td>Different revision</td><td>#'+revised.number+' · Example &lt;component&gt; &amp; cover<br>'+revised.id+'</td><td>1</td><td>7</td>');
   expect(html).not.toContain(former.title);
-  function cells(csv:string) {
-    const rows:string[][]=[];
-    let row:string[]=[];
-    for (const match of csv.matchAll(/"((?:[^"]|"")*)"(,|\r\n)/g)) {
-      row.push(match[1]!.replace(/""/g,'"'));
-      if (match[2]==='\r\n') {rows.push(row);row=[];}
-    }
-    const header=rows.shift()!;
-    return rows.map(values=>{
-      expect(values.length).toBe(header.length);
-      return Object.fromEntries(header.map((key,index)=>[key,values[index]]));
-    });
-  }
   const rows=cells(serializeRecords('csv',current,plan,report));
   expect(rows).toHaveLength(current.length+1);
   expect(rows.slice(0,-1).map(row=>[row.rowKind,row.reportRelation])).toEqual([
