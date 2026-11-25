@@ -1,4 +1,4 @@
-import { createFieldStore, createPinboard, exportRecords, exportEvidenceBundle, matchesRegisterQuery, readOriginStorage, requestOriginPersistence, sitePlans, type ExportSnapshot, type OriginStorageStatus, type PersistenceRequestResult } from './field';
+import { createFieldStore, createPinboard, exportRecords, exportEvidenceBundle, withAbortSignal, matchesRegisterQuery, readOriginStorage, requestOriginPersistence, sitePlans, type ExportSnapshot, type OriginStorageStatus, type PersistenceRequestResult } from './field';
 import { getRouteStatus, structureDefect, escalateInspection, selectEscalationBatch } from './ai';
 import { createUI } from './ui';
 import { reportAcceptanceFailure } from './operation-notices';
@@ -18,6 +18,7 @@ let reconnectPending=false;
 let captureId:string|null=null;
 let storageSequence=0;
 let storageRead:Promise<void>|null=null;
+let evidenceExportController:AbortController|null=null;
 const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('fieldpulse-records'):null;
 const plan=()=>sitePlans.find(p=>p.id===state.siteId)??sitePlans[0]!;
 const matchesView=(record:DefectRecord)=>(state.filter==='all'||record.severity===state.filter)&&(state.tradeFilter==='all'||record.trade===state.tradeFilter)&&matchesRegisterQuery(record,state.registerQuery??'');
@@ -321,17 +322,27 @@ const actions:UIActions={
     board.setMeasuring(!state.planMeasurement);
   },
   async onGetPhoto(id){return store?.getPhoto(id) ?? null;},
+  onCancelEvidenceBundle(){evidenceExportController?.abort();},
   async onEvidenceBundle(){
     if(!store||state.busy)return;
-    const drawing=plan(),localStore=store;
-    state.busy=true;state.notice='Packaging the ledger, report and original photo evidence…';render();
+    const drawing=plan(),localStore=store,controller=new AbortController();
+    evidenceExportController=controller;
+    state.busy=true;state.evidenceExporting=true;
+    state.notice='Packaging the ledger, report and original photo evidence…';render();
     try{
-      const snapshot=await localStore.getExportSnapshot(drawing.id);
+      const snapshot=await withAbortSignal(controller.signal,()=>localStore.getExportSnapshot(drawing.id));
       showSnapshot(drawing.id,snapshot);
-      await exportEvidenceBundle(snapshot.records,drawing,snapshot.report,id=>localStore.getPhoto(id),snapshot.asOf);
+      await exportEvidenceBundle(snapshot.records,drawing,snapshot.report,id=>localStore.getPhoto(id),snapshot.asOf,controller.signal);
       state.notice=`Evidence ZIP exported: ${snapshot.records.length} records and ${snapshot.records.reduce((n,r)=>n+r.photoIds.length,0)} original photos.`;
-    }catch(e){state.notice=`Evidence export incomplete. ${errorText(e)}`;}
-    finally{finishOperation();}
+    }catch(e){
+      state.notice=controller.signal.aborted
+        ? 'Evidence export canceled. Local records and photos are unchanged.'
+        : `Evidence export incomplete. ${errorText(e)}`;
+    }finally{
+      if(evidenceExportController===controller){
+        evidenceExportController=null;state.evidenceExporting=false;finishOperation();
+      }
+    }
   },
   onLayer(layer,visible){board.setLayer(layer,visible);}
 };
