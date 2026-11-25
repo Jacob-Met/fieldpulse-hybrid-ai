@@ -1,19 +1,19 @@
 {
   "source": {
-    "commit": "efc8f7d40591aeace8a1008ca46482f1b6672bae",
-    "tree": "14934ee5239942c918bf54b06714ee829cab9b85",
+    "commit": "90578e936e6a9085c191dcd1735c79f8bfed5136",
+    "tree": "72a20ee9415b07167ef511bfcd4faade690bd962",
     "trackedChanges": "",
-    "publishedCommit": "6c63d4456f019cdecd3b773ffb7917df681581dc"
+    "publishedCommit": "fcf54d0d14bde105a5cf67766c3c937964baf27b"
   },
-  "testedAt": "2026-11-25T05:33:41.073Z",
+  "testedAt": "2026-11-25T05:50:18.577Z",
   "browser": "158.0.8127.0",
   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
   "frames": {
     "desktop": {
       "samples": 32,
       "interaction": "synchronous zoom handler and layout, per animation frame",
-      "medianMs": 1.1999999955296516,
-      "p95Ms": 6.100000001490116,
+      "medianMs": 1.5,
+      "p95Ms": 6.299999997019768,
       "webglDrawCalls": 0,
       "gpuMs": null,
       "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -21,8 +21,8 @@
     "mobile": {
       "samples": 32,
       "interaction": "synchronous zoom handler and layout, per animation frame",
-      "medianMs": 1.8999999985098839,
-      "p95Ms": 6.899999998509884,
+      "medianMs": 1,
+      "p95Ms": 1.3000000044703484,
       "webglDrawCalls": 0,
       "gpuMs": null,
       "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -30,6 +30,26 @@
   },
   "workflows": {
     "desktop": {
+      "storageProtection": {
+        "controlledStorageAPI": true,
+        "realPermissionRequested": false,
+        "explicitRequests": 2,
+        "grantedRaceRequests": 1,
+        "lateGrant": {
+          "hostRequests": 1,
+          "deadlineMilliseconds": 15000,
+          "captureEnabled": true,
+          "confirmedOnManualCheck": true,
+          "staleFeedbackCleared": true
+        },
+        "coalescedPassiveReads": 1,
+        "confirmedGrantPreserved": true,
+        "newerBestEffortObserved": true,
+        "missingEstimatesUnavailable": true,
+        "zeroUsagePreserved": true,
+        "registerUnchanged": true,
+        "captureEnabled": true
+      },
       "zoomFeedback": {
         "minimumPercent": 100,
         "maximumPercent": 600,
@@ -54,19 +74,19 @@
           "severity": "all",
           "trade": "all"
         },
-        "savedRecordId": "b6441bd7-b0e4-419c-955e-c5181a22f9aa",
+        "savedRecordId": "d5df135c-ba84-4d27-8582-f0b5a3f0ef61",
         "rowAndPinVisible": true,
         "displayRefreshFailed": true
       },
       "locatedPin": {
-        "id": "b6441bd7-b0e4-419c-955e-c5181a22f9aa",
+        "id": "d5df135c-ba84-4d27-8582-f0b5a3f0ef61",
         "position": {
           "x": 0.36399996253533096,
           "y": 0.427999977173844
         },
         "registerSearch": {
           "offline": true,
-          "filteredRecordId": "b6441bd7-b0e4-419c-955e-c5181a22f9aa",
+          "filteredRecordId": "d5df135c-ba84-4d27-8582-f0b5a3f0ef61",
           "exportedRecords": 6,
           "caretAndCompositionPreserved": true,
           "clearRestoredFocus": true,
@@ -80,7 +100,7 @@
           },
           "canceledDrafts": 2,
           "abandonedCursorCleared": true,
-          "directSelection": "0b579682-039f-4666-b8f9-415277c338e3"
+          "directSelection": "0a45be78-ac74-4e88-8b4a-0d8c3dad440a"
         },
         "zoomPercent": 274,
         "hiddenFiltersClearedIndividually": true,
@@ -88,27 +108,27 @@
         "selectedPinFocused": true,
         "unchangedLedgerRecords": 6,
         "unchangedPhotoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890",
-        "unchangedReportId": "c9122cfa-11cf-4f28-a0ad-4e1db293c148"
+        "unchangedReportId": "885600fa-e1b3-4ee8-adb2-ee2b70c1a921"
       },
       "exactCoverage": {
         "fixture": "Temporarily absent queued observation in isolated test storage",
-        "restoredId": "0b579682-039f-4666-b8f9-415277c338e3",
+        "restoredId": "0a45be78-ac74-4e88-8b4a-0d8c3dad440a",
         "offlineReload": true,
         "differences": [
           {
-            "id": "0b579682-039f-4666-b8f9-415277c338e3",
+            "id": "0a45be78-ac74-4e88-8b4a-0d8c3dad440a",
             "kind": "report-only",
             "reportedRevision": 1,
             "currentRevision": null
           },
           {
-            "id": "ab22a7a5-2476-4fa9-8bd6-c18bd5eae3c4",
+            "id": "43cfe1e4-0774-4d87-b3b8-3cf17556aefd",
             "kind": "ledger-only",
             "reportedRevision": null,
             "currentRevision": 1
           },
           {
-            "id": "b6441bd7-b0e4-419c-955e-c5181a22f9aa",
+            "id": "d5df135c-ba84-4d27-8582-f0b5a3f0ef61",
             "kind": "revised",
             "reportedRevision": 3,
             "currentRevision": 4
@@ -139,26 +159,26 @@
           {
             "path": "ledger.json",
             "mediaType": "application/json",
-            "bytes": 12235,
-            "sha256": "02a3d0e4b4b671e0b823007321fa45af46fe10e0864d36110c47a02374374745"
+            "bytes": 12236,
+            "sha256": "19a0a3be626a3a65fc6869721cb51a415ebd7a520ccc96372aa64eff5f594c8f"
           },
           {
             "path": "report.html",
             "mediaType": "text/html",
             "bytes": 28859,
-            "sha256": "d120669691e65b96386d40393349a51260452a770c8665f1f86d8a0382e1fe70"
+            "sha256": "b40a9398c223fc98982bd629e8d77b0e7d9b5aa82a9262196e7635dde463ed6f"
           },
           {
             "path": "drawing.svg",
             "mediaType": "image/svg+xml",
             "bytes": 16264,
-            "sha256": "fb381e75c0120d14bafec0d4dfc54d6ef86e1cb94153b34c32be549ea2b5ce5a"
+            "sha256": "bdb63a077621a4aa25ddf78930051570fbfb1cda3aed2806c68667867a9f0229"
           },
           {
             "path": "photo-review.html",
             "mediaType": "text/html",
             "bytes": 2321,
-            "sha256": "65d201c2e8cae05a01bdd1d85feb39d087c67b441810b17e48af91b584052407"
+            "sha256": "6517ab6723478fc4737aea63522585eb51f76bdaa6d14849df17cbdaca339b60"
           }
         ],
         "photoCount": 2,
@@ -168,7 +188,7 @@
           "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933"
         ],
         "drawingPins": 6,
-        "snapshotAsOf": "2026-11-25T05:34:51.509Z"
+        "snapshotAsOf": "2026-11-25T05:51:19.469Z"
       },
       "photoCallout": {
         "callouts": 1,
@@ -193,10 +213,10 @@
         "recordCount": 6,
         "peerPhotoSha256": "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933",
         "snapshotAsOf": {
-          "json": "2026-11-25T05:34:51.309Z",
-          "csv": "2026-11-25T05:34:51.375Z",
-          "html": "2026-11-25T05:34:51.442Z",
-          "zip": "2026-11-25T05:34:51.509Z"
+          "json": "2026-11-25T05:51:19.270Z",
+          "csv": "2026-11-25T05:51:19.336Z",
+          "html": "2026-11-25T05:51:19.405Z",
+          "zip": "2026-11-25T05:51:19.469Z"
         }
       },
       "contextFixture": {
@@ -220,7 +240,7 @@
         "escalationHistory": {
           "fixture": "Test-only local-demo report generation failure",
           "liveCloudVerified": false,
-          "recordId": "0b579682-039f-4666-b8f9-415277c338e3",
+          "recordId": "0a45be78-ac74-4e88-8b4a-0d8c3dad440a",
           "recordedFailures": 1,
           "lastRecordedError": "Test local report generation failed for <sample> & retry.",
           "unchangedRecordRevision": 1,
@@ -262,7 +282,7 @@
       },
       "source": "rules",
       "modelLabel": "Local rules",
-      "latencyMs": 10.7,
+      "latencyMs": 12.6,
       "position": {
         "x": 0.36399996253533096,
         "y": 0.427999977173844
@@ -293,6 +313,26 @@
       "verifiedLocalCaptureApiCostUSD": 0
     },
     "mobile": {
+      "storageProtection": {
+        "controlledStorageAPI": true,
+        "realPermissionRequested": false,
+        "explicitRequests": 2,
+        "grantedRaceRequests": 1,
+        "lateGrant": {
+          "hostRequests": 1,
+          "deadlineMilliseconds": 15000,
+          "captureEnabled": true,
+          "confirmedOnManualCheck": true,
+          "staleFeedbackCleared": true
+        },
+        "coalescedPassiveReads": 1,
+        "confirmedGrantPreserved": true,
+        "newerBestEffortObserved": true,
+        "missingEstimatesUnavailable": true,
+        "zeroUsagePreserved": true,
+        "registerUnchanged": true,
+        "captureEnabled": true
+      },
       "zoomFeedback": {
         "minimumPercent": 100,
         "maximumPercent": 600,
@@ -317,19 +357,19 @@
           "severity": "all",
           "trade": "all"
         },
-        "savedRecordId": "31fea626-85ac-4ce9-a87d-e6c9d3aa9337",
+        "savedRecordId": "f5c263ff-b5e3-452b-ae0f-3966a0b379cd",
         "rowAndPinVisible": true,
         "displayRefreshFailed": true
       },
       "locatedPin": {
-        "id": "31fea626-85ac-4ce9-a87d-e6c9d3aa9337",
+        "id": "f5c263ff-b5e3-452b-ae0f-3966a0b379cd",
         "position": {
           "x": 0.364000006036444,
           "y": 0.42800001152312067
         },
         "registerSearch": {
           "offline": true,
-          "filteredRecordId": "31fea626-85ac-4ce9-a87d-e6c9d3aa9337",
+          "filteredRecordId": "f5c263ff-b5e3-452b-ae0f-3966a0b379cd",
           "exportedRecords": 6,
           "caretAndCompositionPreserved": true,
           "clearRestoredFocus": true,
@@ -343,7 +383,7 @@
           },
           "canceledDrafts": 2,
           "abandonedCursorCleared": true,
-          "directSelection": "a96fb028-ba4f-4ac5-ac1c-fe99344257c5"
+          "directSelection": "01abee37-d1cd-4189-894c-e04cf4e7d8b3"
         },
         "zoomPercent": 274,
         "hiddenFiltersClearedIndividually": true,
@@ -351,30 +391,30 @@
         "selectedPinFocused": true,
         "unchangedLedgerRecords": 6,
         "unchangedPhotoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890",
-        "unchangedReportId": "a7a9b1e6-e49b-458f-b18f-751d6697a287"
+        "unchangedReportId": "23a3c23d-2482-4dd3-a362-413318c153c7"
       },
       "exactCoverage": {
         "fixture": "Temporarily absent queued observation in isolated test storage",
-        "restoredId": "a96fb028-ba4f-4ac5-ac1c-fe99344257c5",
+        "restoredId": "01abee37-d1cd-4189-894c-e04cf4e7d8b3",
         "offlineReload": true,
         "differences": [
           {
-            "id": "31fea626-85ac-4ce9-a87d-e6c9d3aa9337",
-            "kind": "revised",
-            "reportedRevision": 3,
-            "currentRevision": 4
+            "id": "01abee37-d1cd-4189-894c-e04cf4e7d8b3",
+            "kind": "report-only",
+            "reportedRevision": 1,
+            "currentRevision": null
           },
           {
-            "id": "a2e64ce1-7e0c-42de-80c0-579c275c2549",
+            "id": "9c72517f-b057-4ea2-ad6c-76aa530bcaf0",
             "kind": "ledger-only",
             "reportedRevision": null,
             "currentRevision": 1
           },
           {
-            "id": "a96fb028-ba4f-4ac5-ac1c-fe99344257c5",
-            "kind": "report-only",
-            "reportedRevision": 1,
-            "currentRevision": null
+            "id": "f5c263ff-b5e3-452b-ae0f-3966a0b379cd",
+            "kind": "revised",
+            "reportedRevision": 3,
+            "currentRevision": 4
           }
         ],
         "comparisonFormats": [
@@ -402,26 +442,26 @@
           {
             "path": "ledger.json",
             "mediaType": "application/json",
-            "bytes": 12236,
-            "sha256": "e24b7ea2efda190d8a6eb5aae72ecaaee33cbc9aa4cbef588021edfde1bd3d48"
+            "bytes": 12235,
+            "sha256": "da17154bb549eb1de6194daa58f4d36a9988ddbea75927ab204ec043ba68da7f"
           },
           {
             "path": "report.html",
             "mediaType": "text/html",
             "bytes": 28856,
-            "sha256": "30ca0de2110072a756d1f18b081be0b1c9c1ac68e5cce25604cc3d4368d05b3f"
+            "sha256": "dcb37b3181470abea926293505bda24542523e6c184959f40815bfb1089be9ea"
           },
           {
             "path": "drawing.svg",
             "mediaType": "image/svg+xml",
             "bytes": 16261,
-            "sha256": "1847e4cac81c7bbd1cf585dcd9865a6e891db5eb6844d49d61400694a3098604"
+            "sha256": "2e5bdf0a65b71eb9e1a2bc4f31e12499949ea6772a3b333525afd5024c650508"
           },
           {
             "path": "photo-review.html",
             "mediaType": "text/html",
             "bytes": 2310,
-            "sha256": "08a6f47ba13a9dbd89da672f7b76c0b0d37790fda89f4fe13b04e8f6a4b82b27"
+            "sha256": "c60e205e0bdc023b241180ea8f75cc9916bc08a6452672c6b432a1bdcb4be024"
           }
         ],
         "photoCount": 2,
@@ -431,7 +471,7 @@
           "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933"
         ],
         "drawingPins": 6,
-        "snapshotAsOf": "2026-11-25T05:35:47.541Z"
+        "snapshotAsOf": "2026-11-25T05:52:23.136Z"
       },
       "photoCallout": {
         "callouts": 1,
@@ -456,10 +496,10 @@
         "recordCount": 6,
         "peerPhotoSha256": "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933",
         "snapshotAsOf": {
-          "json": "2026-11-25T05:35:47.346Z",
-          "csv": "2026-11-25T05:35:47.407Z",
-          "html": "2026-11-25T05:35:47.473Z",
-          "zip": "2026-11-25T05:35:47.541Z"
+          "json": "2026-11-25T05:52:22.739Z",
+          "csv": "2026-11-25T05:52:22.886Z",
+          "html": "2026-11-25T05:52:23.005Z",
+          "zip": "2026-11-25T05:52:23.136Z"
         }
       },
       "contextFixture": {
@@ -483,7 +523,7 @@
         "escalationHistory": {
           "fixture": "Test-only local-demo report generation failure",
           "liveCloudVerified": false,
-          "recordId": "a96fb028-ba4f-4ac5-ac1c-fe99344257c5",
+          "recordId": "01abee37-d1cd-4189-894c-e04cf4e7d8b3",
           "recordedFailures": 1,
           "lastRecordedError": "Test local report generation failed for <sample> & retry.",
           "unchangedRecordRevision": 1,
@@ -525,7 +565,7 @@
       },
       "source": "rules",
       "modelLabel": "Local rules",
-      "latencyMs": 23.9,
+      "latencyMs": 10.7,
       "position": {
         "x": 0.364000006036444,
         "y": 0.42800001152312067
@@ -557,6 +597,7 @@
     }
   },
   "screenshots": [
+    "desktop-storage-protection.png",
     "desktop-mechanical.png",
     "desktop-solar.png",
     "desktop-parking.png",
@@ -571,6 +612,7 @@
     "desktop-located-pin.png",
     "desktop-pin-chooser.png",
     "desktop-escalation-history.png",
+    "mobile-storage-protection.png",
     "mobile-mechanical.png",
     "mobile-solar.png",
     "mobile-parking.png",
@@ -587,6 +629,7 @@
     "mobile-escalation-history.png"
   ],
   "screenshotMethods": {
+    "desktop-storage-protection.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
     "desktop-mechanical.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
     "desktop-solar.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
     "desktop-parking.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
@@ -601,6 +644,7 @@
     "desktop-located-pin.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
     "desktop-pin-chooser.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
     "desktop-escalation-history.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+    "mobile-storage-protection.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
     "mobile-mechanical.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
     "mobile-solar.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
     "mobile-parking.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
@@ -618,13 +662,72 @@
   },
   "errors": [],
   "testGates": {
-    "strictTypeScript": "passed",
+    "source": "90578e936e6a9085c191dcd1735c79f8bfed5136",
+    "tree": "72a20ee9415b07167ef511bfcd4faade690bd962",
+    "startedUTC": "2026-11-25T05:49:11Z",
+    "productionStartedUTC": "2026-11-25T05:50:18Z",
+    "completedUTC": "2026-11-25T05:53:08Z",
+    "completeWebElapsedSeconds": 237,
+    "productionWorkflowElapsedSeconds": 170,
+    "firstRunPassed": true,
+    "productionFirstRunPassed": true,
+    "commands": [
+      {
+        "command": "bunx tsc --noEmit",
+        "startedUTC": "2026-11-25T05:49:11Z",
+        "completedUTC": "2026-11-25T05:49:16Z",
+        "elapsedSeconds": 5,
+        "exitCode": 0
+      },
+      {
+        "command": "bun test",
+        "startedUTC": "2026-11-25T05:49:16Z",
+        "completedUTC": "2026-11-25T05:49:17Z",
+        "elapsedSeconds": 1,
+        "exitCode": 0
+      },
+      {
+        "command": "bun test ./src/field/field.browser.ts --timeout 30000",
+        "startedUTC": "2026-11-25T05:49:17Z",
+        "completedUTC": "2026-11-25T05:49:38Z",
+        "elapsedSeconds": 21,
+        "exitCode": 0
+      },
+      {
+        "command": "bun test ./src/firebase/pending.browser.ts --timeout 30000",
+        "startedUTC": "2026-11-25T05:49:38Z",
+        "completedUTC": "2026-11-25T05:49:41Z",
+        "elapsedSeconds": 3,
+        "exitCode": 0
+      },
+      {
+        "command": "bun test ./src/firebase/reconnect.browser.ts --timeout 30000",
+        "startedUTC": "2026-11-25T05:49:41Z",
+        "completedUTC": "2026-11-25T05:50:17Z",
+        "elapsedSeconds": 36,
+        "exitCode": 0
+      },
+      {
+        "command": "bun run build",
+        "startedUTC": "2026-11-25T05:50:17Z",
+        "completedUTC": "2026-11-25T05:50:18Z",
+        "elapsedSeconds": 1,
+        "exitCode": 0
+      },
+      {
+        "command": "timeout --kill-after=15s 600s bun run verify",
+        "startedUTC": "2026-11-25T05:50:18Z",
+        "completedUTC": "2026-11-25T05:53:08Z",
+        "elapsedSeconds": 170,
+        "exitCode": 0
+      }
+    ],
     "unit": {
-      "tests": 85,
-      "assertions": 761
+      "tests": 89,
+      "assertions": 792
     },
     "fieldBrowser": {
-      "source": "efc8f7d40591aeace8a1008ca46482f1b6672bae",
+      "source": "90578e936e6a9085c191dcd1735c79f8bfed5136",
       "tests": 18,
       "assertions": 185,
       "namedCasesVerified": true,
@@ -636,324 +739,286 @@
           "assertionsPassed": 185,
           "teardown": "clean",
           "exitCode": 0,
-          "elapsedSeconds": 34.89
+          "elapsedSeconds": 20.93
         }
       ]
     },
     "pendingBrowser": {
-      "source": "efc8f7d40591aeace8a1008ca46482f1b6672bae",
+      "source": "90578e936e6a9085c191dcd1735c79f8bfed5136",
       "tests": 7,
       "assertions": 30
     },
     "reconnectBrowser": {
-      "source": "efc8f7d40591aeace8a1008ca46482f1b6672bae",
+      "source": "90578e936e6a9085c191dcd1735c79f8bfed5136",
       "tests": 7,
       "assertions": 47,
       "controlledFixture": true,
       "liveCloudVerified": false
     },
+    "screenshots": 30,
+    "screenshotMethods": {
+      "desktop-storage-protection.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "desktop-mechanical.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "desktop-solar.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "desktop-parking.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "desktop-plan-measurement.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "desktop-capture.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "desktop-photo-callout.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "desktop-report.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "desktop-cost-schedule.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "desktop-triage-correction.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "desktop-report-stale.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "desktop-report-comparison.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "desktop-located-pin.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "desktop-pin-chooser.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "desktop-escalation-history.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "mobile-storage-protection.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "mobile-mechanical.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "mobile-solar.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "mobile-parking.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "mobile-plan-measurement.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "mobile-capture.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "mobile-photo-callout.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "mobile-report.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "mobile-cost-schedule.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "mobile-triage-correction.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "mobile-report-stale.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "mobile-report-comparison.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "mobile-located-pin.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "mobile-pin-chooser.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "mobile-escalation-history.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true"
+    },
+    "errors": [],
+    "visualReview": {
+      "desktop": [
+        "desktop-storage-protection.png",
+        "desktop-mechanical.png",
+        "desktop-solar.png",
+        "desktop-parking.png",
+        "desktop-plan-measurement.png",
+        "desktop-capture.png",
+        "desktop-photo-callout.png",
+        "desktop-report.png",
+        "desktop-cost-schedule.png",
+        "desktop-triage-correction.png",
+        "desktop-report-stale.png",
+        "desktop-report-comparison.png",
+        "desktop-located-pin.png",
+        "desktop-pin-chooser.png",
+        "desktop-escalation-history.png"
+      ],
+      "mobile": [
+        "mobile-storage-protection.png",
+        "mobile-mechanical.png",
+        "mobile-solar.png",
+        "mobile-parking.png",
+        "mobile-plan-measurement.png",
+        "mobile-capture.png",
+        "mobile-photo-callout.png",
+        "mobile-report.png",
+        "mobile-cost-schedule.png",
+        "mobile-triage-correction.png",
+        "mobile-report-stale.png",
+        "mobile-report-comparison.png",
+        "mobile-located-pin.png",
+        "mobile-pin-chooser.png",
+        "mobile-escalation-history.png"
+      ],
+      "reviewers": [
+        "lead",
+        "p3"
+      ]
+    },
+    "frames": {
+      "desktop": {
+        "samples": 32,
+        "interaction": "synchronous zoom handler and layout, per animation frame",
+        "medianMs": 1.5,
+        "p95Ms": 6.299999997019768,
+        "webglDrawCalls": 0,
+        "gpuMs": null,
+        "gpuNote": "SVG rendering has no application GPU timer queries."
+      },
+      "mobile": {
+        "samples": 32,
+        "interaction": "synchronous zoom handler and layout, per animation frame",
+        "medianMs": 1,
+        "p95Ms": 1.3000000044703484,
+        "webglDrawCalls": 0,
+        "gpuMs": null,
+        "gpuNote": "SVG rendering has no application GPU timer queries."
+      }
+    },
+    "mobileFooter": {
+      "readings": [
+        "Plan estimate",
+        "Sample drawing guidance",
+        "Zoom",
+        "Sheet scale and revision"
+      ],
+      "minFontCssPixels": 11,
+      "textWithinFooter": true,
+      "guidanceAboveReadings": true
+    },
+    "verifiedDocuments": {
+      "desktop": [
+        {
+          "path": "ledger.json",
+          "mediaType": "application/json",
+          "bytes": 12236,
+          "sha256": "19a0a3be626a3a65fc6869721cb51a415ebd7a520ccc96372aa64eff5f594c8f"
+        },
+        {
+          "path": "report.html",
+          "mediaType": "text/html",
+          "bytes": 28859,
+          "sha256": "b40a9398c223fc98982bd629e8d77b0e7d9b5aa82a9262196e7635dde463ed6f"
+        },
+        {
+          "path": "drawing.svg",
+          "mediaType": "image/svg+xml",
+          "bytes": 16264,
+          "sha256": "bdb63a077621a4aa25ddf78930051570fbfb1cda3aed2806c68667867a9f0229"
+        },
+        {
+          "path": "photo-review.html",
+          "mediaType": "text/html",
+          "bytes": 2321,
+          "sha256": "6517ab6723478fc4737aea63522585eb51f76bdaa6d14849df17cbdaca339b60"
+        }
+      ],
+      "mobile": [
+        {
+          "path": "ledger.json",
+          "mediaType": "application/json",
+          "bytes": 12235,
+          "sha256": "da17154bb549eb1de6194daa58f4d36a9988ddbea75927ab204ec043ba68da7f"
+        },
+        {
+          "path": "report.html",
+          "mediaType": "text/html",
+          "bytes": 28856,
+          "sha256": "dcb37b3181470abea926293505bda24542523e6c184959f40815bfb1089be9ea"
+        },
+        {
+          "path": "drawing.svg",
+          "mediaType": "image/svg+xml",
+          "bytes": 16261,
+          "sha256": "2e5bdf0a65b71eb9e1a2bc4f31e12499949ea6772a3b333525afd5024c650508"
+        },
+        {
+          "path": "photo-review.html",
+          "mediaType": "text/html",
+          "bytes": 2310,
+          "sha256": "c60e205e0bdc023b241180ea8f75cc9916bc08a6452672c6b432a1bdcb4be024"
+        }
+      ]
+    },
+    "registerSearch": {
+      "desktop": {
+        "offline": true,
+        "filteredRecordId": "d5df135c-ba84-4d27-8582-f0b5a3f0ef61",
+        "exportedRecords": 6,
+        "caretAndCompositionPreserved": true,
+        "clearRestoredFocus": true,
+        "siteReset": true
+      },
+      "mobile": {
+        "offline": true,
+        "filteredRecordId": "f5c263ff-b5e3-452b-ae0f-3966a0b379cd",
+        "exportedRecords": 6,
+        "caretAndCompositionPreserved": true,
+        "clearRestoredFocus": true,
+        "siteReset": true
+      }
+    },
+    "captureFilterReveal": {
+      "desktop": {
+        "retainedAfterAbort": {
+          "query": "FP-001",
+          "severity": "medium",
+          "trade": "mechanical"
+        },
+        "afterCommit": {
+          "query": "",
+          "severity": "all",
+          "trade": "all"
+        },
+        "savedRecordId": "d5df135c-ba84-4d27-8582-f0b5a3f0ef61",
+        "rowAndPinVisible": true,
+        "displayRefreshFailed": true
+      },
+      "mobile": {
+        "retainedAfterAbort": {
+          "query": "FP-001",
+          "severity": "medium",
+          "trade": "mechanical"
+        },
+        "afterCommit": {
+          "query": "",
+          "severity": "all",
+          "trade": "all"
+        },
+        "savedRecordId": "f5c263ff-b5e3-452b-ae0f-3966a0b379cd",
+        "rowAndPinVisible": true,
+        "displayRefreshFailed": true
+      }
+    },
+    "storageProtection": {
+      "desktop": {
+        "controlledStorageAPI": true,
+        "realPermissionRequested": false,
+        "explicitRequests": 2,
+        "grantedRaceRequests": 1,
+        "lateGrant": {
+          "hostRequests": 1,
+          "deadlineMilliseconds": 15000,
+          "captureEnabled": true,
+          "confirmedOnManualCheck": true,
+          "staleFeedbackCleared": true
+        },
+        "coalescedPassiveReads": 1,
+        "confirmedGrantPreserved": true,
+        "newerBestEffortObserved": true,
+        "missingEstimatesUnavailable": true,
+        "zeroUsagePreserved": true,
+        "registerUnchanged": true,
+        "captureEnabled": true
+      },
+      "mobile": {
+        "controlledStorageAPI": true,
+        "realPermissionRequested": false,
+        "explicitRequests": 2,
+        "grantedRaceRequests": 1,
+        "lateGrant": {
+          "hostRequests": 1,
+          "deadlineMilliseconds": 15000,
+          "captureEnabled": true,
+          "confirmedOnManualCheck": true,
+          "staleFeedbackCleared": true
+        },
+        "coalescedPassiveReads": 1,
+        "confirmedGrantPreserved": true,
+        "newerBestEffortObserved": true,
+        "missingEstimatesUnavailable": true,
+        "zeroUsagePreserved": true,
+        "registerUnchanged": true,
+        "captureEnabled": true
+      }
+    },
+    "productionOuterDeadlineSeconds": 600,
+    "strictTypeScript": "passed",
     "productionBuild": "passed",
     "productionWorkflow": "passed",
-    "commands": [
-      {
-        "command": "bunx tsc --noEmit",
-        "startedUTC": "2026-11-25T05:31:58Z",
-        "completedUTC": "2026-11-25T05:32:04Z",
-        "elapsedSeconds": 6,
-        "exitCode": 0
-      },
-      {
-        "command": "bun test",
-        "startedUTC": "2026-11-25T05:32:04Z",
-        "completedUTC": "2026-11-25T05:32:05Z",
-        "elapsedSeconds": 1,
-        "exitCode": 0
-      },
-      {
-        "command": "bun test ./src/field/field.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T05:32:05Z",
-        "completedUTC": "2026-11-25T05:32:40Z",
-        "elapsedSeconds": 35,
-        "exitCode": 0
-      },
-      {
-        "command": "bun test ./src/firebase/pending.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T05:32:40Z",
-        "completedUTC": "2026-11-25T05:32:46Z",
-        "elapsedSeconds": 6,
-        "exitCode": 0
-      },
-      {
-        "command": "bun test ./src/firebase/reconnect.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T05:32:46Z",
-        "completedUTC": "2026-11-25T05:33:40Z",
-        "elapsedSeconds": 54,
-        "exitCode": 0
-      },
-      {
-        "command": "bun run build",
-        "startedUTC": "2026-11-25T05:33:40Z",
-        "completedUTC": "2026-11-25T05:33:40Z",
-        "elapsedSeconds": 0,
-        "exitCode": 0
-      },
-      {
-        "command": "timeout --kill-after=15s 600s bun run verify",
-        "startedUTC": "2026-11-25T05:33:40Z",
-        "completedUTC": "2026-11-25T05:36:03Z",
-        "elapsedSeconds": 143,
-        "exitCode": 0
-      }
-    ],
-    "startedUTC": "2026-11-25T05:31:58Z",
-    "completedUTC": "2026-11-25T05:36:03Z",
-    "completeGateSeconds": 245,
-    "productionWorkflowSeconds": 143,
-    "firstRunPassed": false,
-    "reruns": 3,
-    "supersededSourceProductionFailures": 2,
-    "correctedSourceFirstRunPassed": true,
-    "productionFirstRunPassed": true,
-    "rerunsOnCorrectedSource": 0,
-    "productionOuterDeadlineSeconds": 600,
-    "supersededCandidate": {
-      "source": "9cf45c7ae24cf179ee23925f9ccf7d92a7a30354",
-      "tree": "b113dd5cd6859e5d9096a03097a0d6e70d98f496",
-      "commands": [
-        {
-          "command": "bunx tsc --noEmit",
-          "startedUTC": "2026-11-25T05:02:21Z",
-          "completedUTC": "2026-11-25T05:02:26Z",
-          "elapsedSeconds": 5,
-          "exitCode": 0
-        },
-        {
-          "command": "bun test",
-          "startedUTC": "2026-11-25T05:02:26Z",
-          "completedUTC": "2026-11-25T05:02:27Z",
-          "elapsedSeconds": 1,
-          "exitCode": 0
-        },
-        {
-          "command": "bun test ./src/field/field.browser.ts --timeout 30000",
-          "startedUTC": "2026-11-25T05:02:27Z",
-          "completedUTC": "2026-11-25T05:03:04Z",
-          "elapsedSeconds": 37,
-          "exitCode": 0
-        },
-        {
-          "command": "bun test ./src/firebase/pending.browser.ts --timeout 30000",
-          "startedUTC": "2026-11-25T05:03:04Z",
-          "completedUTC": "2026-11-25T05:03:08Z",
-          "elapsedSeconds": 4,
-          "exitCode": 0
-        },
-        {
-          "command": "bun test ./src/firebase/reconnect.browser.ts --timeout 30000",
-          "startedUTC": "2026-11-25T05:03:08Z",
-          "completedUTC": "2026-11-25T05:04:05Z",
-          "elapsedSeconds": 57,
-          "exitCode": 0
-        },
-        {
-          "command": "bun run build",
-          "startedUTC": "2026-11-25T05:04:05Z",
-          "completedUTC": "2026-11-25T05:04:05Z",
-          "elapsedSeconds": 0,
-          "exitCode": 0
-        },
-        {
-          "command": "bun run verify",
-          "startedUTC": "2026-11-25T05:04:05Z",
-          "completedUTC": "2026-11-25T05:04:54Z",
-          "elapsedSeconds": 49,
-          "exitCode": 1
-        }
-      ],
-      "unit": {
-        "tests": 85,
-        "assertions": 761
-      },
-      "fieldBrowser": {
-        "tests": 18,
-        "assertions": 185,
-        "cleanTeardown": true
-      },
-      "pendingBrowser": {
-        "tests": 7,
-        "assertions": 30
-      },
-      "reconnectBrowser": {
-        "tests": 7,
-        "assertions": 47,
-        "controlledFixture": true
-      },
-      "browserErrors": [],
-      "productionFirstAttemptPassed": false,
-      "failure": "Browser navigator.onLine was true before the offline-search assertion after preceding reload/download work. No search interaction had begun.",
-      "nativeAttempted": false
-    },
-    "interruptedCandidate": {
-      "source": "25501458a1768920081aa76bf9f9166eb6d9a857",
-      "tree": "26eb2a02ef9a29f85df045094d659e0df79b9ca6",
-      "completedCommands": [
-        {
-          "command": "bunx tsc --noEmit",
-          "startedUTC": "2026-11-25T05:07:32Z",
-          "completedUTC": "2026-11-25T05:07:36Z",
-          "elapsedSeconds": 4,
-          "exitCode": 0
-        },
-        {
-          "command": "bun test",
-          "startedUTC": "2026-11-25T05:07:36Z",
-          "completedUTC": "2026-11-25T05:07:37Z",
-          "elapsedSeconds": 1,
-          "exitCode": 0
-        },
-        {
-          "command": "bun test ./src/field/field.browser.ts --timeout 30000",
-          "startedUTC": "2026-11-25T05:07:37Z",
-          "completedUTC": "2026-11-25T05:07:56Z",
-          "elapsedSeconds": 19,
-          "exitCode": 0
-        },
-        {
-          "command": "bun test ./src/firebase/pending.browser.ts --timeout 30000",
-          "startedUTC": "2026-11-25T05:07:56Z",
-          "completedUTC": "2026-11-25T05:07:59Z",
-          "elapsedSeconds": 3,
-          "exitCode": 0
-        },
-        {
-          "command": "bun test ./src/firebase/reconnect.browser.ts --timeout 30000",
-          "startedUTC": "2026-11-25T05:07:59Z",
-          "completedUTC": "2026-11-25T05:08:24Z",
-          "elapsedSeconds": 25,
-          "exitCode": 0
-        },
-        {
-          "command": "bun run build",
-          "startedUTC": "2026-11-25T05:08:24Z",
-          "completedUTC": "2026-11-25T05:08:24Z",
-          "elapsedSeconds": 0,
-          "exitCode": 0
-        }
-      ],
-      "unit": {
-        "tests": 85,
-        "assertions": 761
-      },
-      "fieldBrowser": {
-        "tests": 18,
-        "assertions": 185,
-        "cleanTeardown": true
-      },
-      "pendingBrowser": {
-        "tests": 7,
-        "assertions": 30
-      },
-      "reconnectBrowser": {
-        "tests": 7,
-        "assertions": 47,
-        "controlledFixture": true
-      },
-      "production": {
-        "command": "bun run verify",
-        "startedUTC": "2026-11-25T05:08:24Z",
-        "lastImage": "desktop-plan-measurement.png",
-        "lastImageUTC": "2026-11-25T05:08:44Z",
-        "completedImages": 4,
-        "exitCode": null,
-        "elapsedSeconds": null,
-        "reason": "Tool poll interrupted, process missing on resumption; final command status and stalled operation unobserved."
-      },
-      "nativeAttempted": false
-    },
-    "hiddenSourceCandidate": {
-      "source": "1781cd4b6b7ee1e6d3f26aebc81169e741126608",
-      "tree": "91a0048cc3356cf71aa90d0ca53e2409689123b1",
-      "commands": [
-        {
-          "command": "bunx tsc --noEmit",
-          "startedUTC": "2026-11-25T05:25:29Z",
-          "completedUTC": "2026-11-25T05:25:37Z",
-          "elapsedSeconds": 8,
-          "exitCode": 0
-        },
-        {
-          "command": "bun test",
-          "startedUTC": "2026-11-25T05:25:37Z",
-          "completedUTC": "2026-11-25T05:25:37Z",
-          "elapsedSeconds": 0,
-          "exitCode": 0
-        },
-        {
-          "command": "bun test ./src/field/field.browser.ts --timeout 30000",
-          "startedUTC": "2026-11-25T05:25:38Z",
-          "completedUTC": "2026-11-25T05:26:21Z",
-          "elapsedSeconds": 43,
-          "exitCode": 0
-        },
-        {
-          "command": "bun test ./src/firebase/pending.browser.ts --timeout 30000",
-          "startedUTC": "2026-11-25T05:26:21Z",
-          "completedUTC": "2026-11-25T05:26:25Z",
-          "elapsedSeconds": 4,
-          "exitCode": 0
-        },
-        {
-          "command": "bun test ./src/firebase/reconnect.browser.ts --timeout 30000",
-          "startedUTC": "2026-11-25T05:26:25Z",
-          "completedUTC": "2026-11-25T05:26:56Z",
-          "elapsedSeconds": 31,
-          "exitCode": 0
-        },
-        {
-          "command": "bun run build",
-          "startedUTC": "2026-11-25T05:26:56Z",
-          "completedUTC": "2026-11-25T05:26:56Z",
-          "elapsedSeconds": 0,
-          "exitCode": 0
-        },
-        {
-          "command": "timeout --kill-after=15s 600s bun run verify",
-          "startedUTC": "2026-11-25T05:26:56Z",
-          "completedUTC": "2026-11-25T05:29:20Z",
-          "elapsedSeconds": 144,
-          "exitCode": 1
-        }
-      ],
-      "unit": {
-        "tests": 85,
-        "assertions": 761
-      },
-      "fieldBrowser": {
-        "tests": 18,
-        "assertions": 185,
-        "cleanTeardown": true
-      },
-      "pendingBrowser": {
-        "tests": 7,
-        "assertions": 30
-      },
-      "reconnectBrowser": {
-        "tests": 7,
-        "assertions": 47,
-        "controlledFixture": true
-      },
-      "productionFirstAttemptPassed": false,
-      "browserErrors": [],
-      "failure": "The offline register search and site reset completed. The Locate verifier then waited 30 seconds for an observation inside a collapsed comparison; the separately rendered report source buttons were available. Exit 1 after 144 seconds.",
-      "nativeAttempted": false
-    }
+    "completeGateSeconds": 237,
+    "productionWorkflowSeconds": 170
   },
   "visualReview": {
     "reviewers": [
       "lead",
       "p3"
     ],
-    "screenshots": 28,
+    "screenshots": 30,
     "viewports": [
       {
         "width": 1920,
@@ -964,7 +1029,7 @@
         "height": 844
       }
     ],
-    "result": "Lead and p3 independently inspected all 28 final viewport images. The reviewed files match their recorded SHA-256 hashes.",
+    "result": "Lead and p3 independently inspected all 30 final viewport images. The reviewed files match their recorded SHA-256 hashes.",
     "mobileFooter": {
       "readings": [
         "Plan estimate",
@@ -981,7 +1046,7 @@
     "playwright": "1.65.0",
     "expectedChromium": "158.0.8127.18",
     "actualChromium": "158.0.8127.0",
-    "renderer": "SwiftShader software rendering",
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
     "patchMismatch": true
   },
   "capture": {
@@ -991,10 +1056,11 @@
     "applicationActionDeadlineMs": 30000,
     "fontsAndTwoAnimationFramesAwaited": true,
     "pngSignatureAndViewportDimensionsVerified": true,
-    "workflowAttempt": "On source 9cf45c7 the production check failed after 49 seconds: navigator.onLine was true at the offline-search assertion before any search interaction. On 25501458 the tool session was interrupted after four desktop images. The process was absent on resumption. Its final exit status, elapsed time and last pending operation are unknown. The revised verifier records named stages and bounds browser lifecycle, connectivity and diagnostic waits. On 1781cd4 six commands passed and the desktop offline search completed. Following the site reset, the Locate test selected a matching element inside a collapsed comparison. The click timed out, and the production workflow exited with code 1 after 144 seconds. The browser recorded no JavaScript or console errors. The test change b6d766 selects the visible report button by its exact accessible name (Inspect FP-008 in this fixture), verifies its source ID, then clicks it normally. None of the three earlier sources proceeded to native verification."
+    "workflowAttempt": "All seven commands passed on the first release attempt."
   },
   "scope": {
     "route": "Labeled local demo with original-photo and historical synced-row test fixtures",
+    "storageProtection": "Controlled Storage API responses exercised the app on desktop and mobile. Each viewport used two explicit calls to a fixture persistence method and made zero real permission requests. A manual check recognized the late grant after the controlled deadline and cleared the earlier unconfirmed feedback. Capture remained enabled and registered observations were unchanged. The checks establish application handling of the supplied responses. Device-specific eviction, grants, quota policy and backup remain unverified.",
     "registerSearch": "Local, transient, literal matching across the FP number, title, complete raw note and reading. Register rows, drawing pins and the overlap chooser share the query and severity/trade intersection. Export and escalation continue reading their own durable site snapshots.",
     "documentIntegrity": "The unsigned manifest records paths, base MIME types, byte lengths and SHA-256 digests for the four archived documents alongside the original photo hashes. Matching values establish consistency with the included manifest. Authorship and chain of custody require independent evidence.",
     "photoIdentity": "Original photo identifiers remain in capture order. Existing photo hashes are checked against the archived attachment bytes.",
@@ -1002,6 +1068,6 @@
     "appCheck": "Scheduled Web App Check refresh is disabled. Configured escalations explicitly request a valid token. Other SDK background traffic and live attestation remain unverified.",
     "liveFirebaseVerified": false,
     "physicalDeviceInferenceVerified": false,
-    "performance": "Across 32 software zoom/layout samples per viewport, desktop median/p95 was 1.2/6.1 ms and mobile was 1.9/6.9 ms. Desktop p95 exceeded the 4 ms target. These shared-host SwiftShader measurements cover synchronous application work and layout. GPU and physical-device inference timing remain unverified."
+    "performance": "Across 32 software zoom/layout samples per viewport, desktop median/p95 was 1.5/6.3 ms and mobile was 1/1.3 ms. Desktop p95 exceeded the 4 ms target. These shared-host SwiftShader measurements cover synchronous application work and layout. GPU and physical-device inference timing remain unverified."
   }
 }

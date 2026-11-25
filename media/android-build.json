@@ -1,31 +1,31 @@
 {
   "format": 1,
   "product": "FieldPulse",
-  "release": "1.19.0",
+  "release": "1.20.0",
   "buildVariant": "debug",
   "source": {
-    "commit": "efc8f7d40591aeace8a1008ca46482f1b6672bae",
-    "tree": "14934ee5239942c918bf54b06714ee829cab9b85",
+    "commit": "90578e936e6a9085c191dcd1735c79f8bfed5136",
+    "tree": "72a20ee9415b07167ef511bfcd4faade690bd962",
     "gitInputsMatchedAtVerification": true,
     "workspaceNote": "Generated screenshots and web verification evidence in media/ changed after this commit. Source, public assets, scripts, mobile installer, native projects, package manifest, lockfile and TypeScript config match the commit.",
-    "publishedCommit": "6c63d4456f019cdecd3b773ffb7917df681581dc"
+    "publishedCommit": "fcf54d0d14bde105a5cf67766c3c937964baf27b"
   },
   "built": {
-    "startedUTC": "2026-11-25T05:36:42Z",
-    "completedUTC": "2026-11-25T05:37:31Z",
+    "startedUTC": "2026-11-25T05:53:47Z",
+    "completedUTC": "2026-11-25T05:54:30Z",
     "task": ":app:assembleDebug",
     "finalBuild": "offline incremental following a successful cold compile",
-    "result": "BUILD SUCCESSFUL in 47s",
+    "result": "BUILD SUCCESSFUL in 42s",
     "taskSummary": "76 actionable tasks: 28 executed, 48 up-to-date"
   },
   "apk": {
-    "path": "/workspace/media/fieldpulse-v1.19.0-debug.apk",
+    "path": "/workspace/media/fieldpulse-v1.20.0-debug.apk",
     "generatedPath": "/workspace/fieldpulse/app/android/app/build/outputs/apk/debug/app-debug.apk",
-    "bytes": 7391796,
-    "sha256": "01b16c38a46ccb66ad2598113d708ed12053f8b1c1db864568356bd33cfe3968",
+    "bytes": 7394268,
+    "sha256": "6fd8bbcde79d226b3c644b82f3e27b35191241fc9696cd03dc04748358cc8c58",
     "applicationId": "app.fieldpulse.inspector",
-    "versionName": "1.19.0",
-    "versionCode": 1019000,
+    "versionName": "1.20.0",
+    "versionCode": 1020000,
     "minimumAPI": 26,
     "targetAPI": 36,
     "compileAPI": 36,
@@ -56,11 +56,11 @@
       "generate",
       "appCheckToken"
     ],
-    "webCache": "fieldpulse-2i28hgnje7ome",
+    "webCache": "fieldpulse-2ndi60hwidgif",
     "webPayloadFilesComparedByteForByte": [
       {
         "path": "index.html",
-        "sha256": "74c7ba355b6239b643c4a792fdb01c2478e5b9058017a8890b68fbdfe9688873"
+        "sha256": "4a432fa9273f268d56f50bc024d002c33cc3d6655496d5432554097f4a7d1a08"
       },
       {
         "path": "mobile/bridge.js",
@@ -68,7 +68,7 @@
       },
       {
         "path": "sw.js",
-        "sha256": "2ce29534f632d034af3eb0551189d730d324142fd049685964b8614260e9a54e"
+        "sha256": "e176f699b169a765e11c3a7a5119da68123b6956a79f148e5adb62fc31866cf7"
       },
       {
         "path": "manifest.webmanifest",
@@ -80,105 +80,102 @@
       },
       {
         "path": "build.json",
-        "sha256": "cee15d1321476c95c831e28987e223fd19f351c7684acbab2b90bc1de5b3b976"
+        "sha256": "ed17857486133155dbcd47521cd5cca975b27a1738c37ba2d09bda38abb67fbd"
       },
       {
-        "path": "main-n6eda08b.js",
-        "sha256": "294f08b15a292e705dc71a6aca75d38d264a0a0aad17c6b28217b458da4ecc24"
+        "path": "main-87fbbepp.js",
+        "sha256": "d4870ef531863b5c728e4f4526c21bde721eb26963e398a47105fd8378ab1ebe"
       },
       {
-        "path": "chunk-mbfx99ws.js",
-        "sha256": "095062be56b299bcc9fa3fcd86043d495c71ff9a82887a7a77f31d49fbcbfcff"
+        "path": "chunk-qvtfqkpk.js",
+        "sha256": "ea18db7991c0ebc9aee207d09f80049c95cafbe8de26d6c145a21b50eab8a2b3"
       },
       {
-        "path": "chunk-vq2x96vd.js",
-        "sha256": "648062a9354309bf3f792f898a6493d7c7d9169e1a408b717a04c2c3dca6c2ff"
+        "path": "chunk-gfxwndzd.js",
+        "sha256": "c3958bc33f65131ee0d48e8b5b4af1f04e4d3ff8f0461d0f50b82f3fa71999f0"
       },
       {
-        "path": "chunk-7xamnnds.js",
-        "sha256": "1eecc09855c4ef97ac7b7ce8498c9c120eb9cef71e0aff88dbba2f2187a14513"
+        "path": "chunk-2t2g4g5j.js",
+        "sha256": "e450649d1227aa9ec3d5966318d11bacf618778dafed629b32551ed70c8ff7ca"
       },
       {
-        "path": "chunk-w33f1qkn.js",
-        "sha256": "84952d113a2165646802490726d59a075a56152141ee1b8655afc3f08ed05a6d"
+        "path": "chunk-4pn4g6p0.js",
+        "sha256": "e926fbf37518db0bfd14376b1873bb447f9a32f6b81acbcf80b20cc4c074f27d"
       },
       {
-        "path": "main-d9313yqt.css",
-        "sha256": "10b81fe288d95753b913a4eeda2db8ff8a07791c025de5f4e6c39c74018a4b6e"
+        "path": "main-2htz6txm.css",
+        "sha256": "60c9566c7d874d216932ff0dd6ec7d92c6465820e40520647138475ed8fee774"
       }
     ]
   },
   "scope": "Verified Android compilation, dex and manifest contents, debug signature, and packaged production web assets. Physical-device offline inference, Play Integrity token acquisition, Firebase Auth/AI/Firestore traffic and iOS compilation require separate verification.",
   "webVerification": {
-    "source": "efc8f7d40591aeace8a1008ca46482f1b6672bae",
-    "tree": "14934ee5239942c918bf54b06714ee829cab9b85",
-    "startedUTC": "2026-11-25T05:31:58Z",
-    "productionStartedUTC": "2026-11-25T05:33:40Z",
-    "completedUTC": "2026-11-25T05:36:03Z",
-    "completeWebElapsedSeconds": 245,
-    "productionWorkflowElapsedSeconds": 143,
-    "firstRunPassed": false,
-    "correctedSourceFirstRunPassed": true,
+    "source": "90578e936e6a9085c191dcd1735c79f8bfed5136",
+    "tree": "72a20ee9415b07167ef511bfcd4faade690bd962",
+    "startedUTC": "2026-11-25T05:49:11Z",
+    "productionStartedUTC": "2026-11-25T05:50:18Z",
+    "completedUTC": "2026-11-25T05:53:08Z",
+    "completeWebElapsedSeconds": 237,
+    "productionWorkflowElapsedSeconds": 170,
+    "firstRunPassed": true,
     "productionFirstRunPassed": true,
-    "supersededSourceProductionFailures": 2,
-    "rerunsOnCorrectedSource": 0,
     "commands": [
       {
         "command": "bunx tsc --noEmit",
-        "startedUTC": "2026-11-25T05:31:58Z",
-        "completedUTC": "2026-11-25T05:32:04Z",
-        "elapsedSeconds": 6,
+        "startedUTC": "2026-11-25T05:49:11Z",
+        "completedUTC": "2026-11-25T05:49:16Z",
+        "elapsedSeconds": 5,
         "exitCode": 0
       },
       {
         "command": "bun test",
-        "startedUTC": "2026-11-25T05:32:04Z",
-        "completedUTC": "2026-11-25T05:32:05Z",
+        "startedUTC": "2026-11-25T05:49:16Z",
+        "completedUTC": "2026-11-25T05:49:17Z",
         "elapsedSeconds": 1,
         "exitCode": 0
       },
       {
         "command": "bun test ./src/field/field.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T05:32:05Z",
-        "completedUTC": "2026-11-25T05:32:40Z",
-        "elapsedSeconds": 35,
+        "startedUTC": "2026-11-25T05:49:17Z",
+        "completedUTC": "2026-11-25T05:49:38Z",
+        "elapsedSeconds": 21,
         "exitCode": 0
       },
       {
         "command": "bun test ./src/firebase/pending.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T05:32:40Z",
-        "completedUTC": "2026-11-25T05:32:46Z",
-        "elapsedSeconds": 6,
+        "startedUTC": "2026-11-25T05:49:38Z",
+        "completedUTC": "2026-11-25T05:49:41Z",
+        "elapsedSeconds": 3,
         "exitCode": 0
       },
       {
         "command": "bun test ./src/firebase/reconnect.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T05:32:46Z",
-        "completedUTC": "2026-11-25T05:33:40Z",
-        "elapsedSeconds": 54,
+        "startedUTC": "2026-11-25T05:49:41Z",
+        "completedUTC": "2026-11-25T05:50:17Z",
+        "elapsedSeconds": 36,
         "exitCode": 0
       },
       {
         "command": "bun run build",
-        "startedUTC": "2026-11-25T05:33:40Z",
-        "completedUTC": "2026-11-25T05:33:40Z",
-        "elapsedSeconds": 0,
+        "startedUTC": "2026-11-25T05:50:17Z",
+        "completedUTC": "2026-11-25T05:50:18Z",
+        "elapsedSeconds": 1,
         "exitCode": 0
       },
       {
         "command": "timeout --kill-after=15s 600s bun run verify",
-        "startedUTC": "2026-11-25T05:33:40Z",
-        "completedUTC": "2026-11-25T05:36:03Z",
-        "elapsedSeconds": 143,
+        "startedUTC": "2026-11-25T05:50:18Z",
+        "completedUTC": "2026-11-25T05:53:08Z",
+        "elapsedSeconds": 170,
         "exitCode": 0
       }
     ],
     "unit": {
-      "tests": 85,
-      "assertions": 761
+      "tests": 89,
+      "assertions": 792
     },
     "fieldBrowser": {
-      "source": "efc8f7d40591aeace8a1008ca46482f1b6672bae",
+      "source": "90578e936e6a9085c191dcd1735c79f8bfed5136",
       "tests": 18,
       "assertions": 185,
       "namedCasesVerified": true,
@@ -190,24 +187,25 @@
           "assertionsPassed": 185,
           "teardown": "clean",
           "exitCode": 0,
-          "elapsedSeconds": 34.89
+          "elapsedSeconds": 20.93
         }
       ]
     },
     "pendingBrowser": {
-      "source": "efc8f7d40591aeace8a1008ca46482f1b6672bae",
+      "source": "90578e936e6a9085c191dcd1735c79f8bfed5136",
       "tests": 7,
       "assertions": 30
     },
     "reconnectBrowser": {
-      "source": "efc8f7d40591aeace8a1008ca46482f1b6672bae",
+      "source": "90578e936e6a9085c191dcd1735c79f8bfed5136",
       "tests": 7,
       "assertions": 47,
       "controlledFixture": true,
       "liveCloudVerified": false
     },
-    "screenshots": 28,
+    "screenshots": 30,
     "screenshotMethods": {
+      "desktop-storage-protection.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
       "desktop-mechanical.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
       "desktop-solar.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
       "desktop-parking.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
@@ -222,6 +220,7 @@
       "desktop-located-pin.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
       "desktop-pin-chooser.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
       "desktop-escalation-history.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "mobile-storage-protection.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
       "mobile-mechanical.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
       "mobile-solar.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
       "mobile-parking.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
@@ -240,6 +239,7 @@
     "errors": [],
     "visualReview": {
       "desktop": [
+        "desktop-storage-protection.png",
         "desktop-mechanical.png",
         "desktop-solar.png",
         "desktop-parking.png",
@@ -256,6 +256,7 @@
         "desktop-escalation-history.png"
       ],
       "mobile": [
+        "mobile-storage-protection.png",
         "mobile-mechanical.png",
         "mobile-solar.png",
         "mobile-parking.png",
@@ -280,8 +281,8 @@
       "desktop": {
         "samples": 32,
         "interaction": "synchronous zoom handler and layout, per animation frame",
-        "medianMs": 1.1999999955296516,
-        "p95Ms": 6.100000001490116,
+        "medianMs": 1.5,
+        "p95Ms": 6.299999997019768,
         "webglDrawCalls": 0,
         "gpuMs": null,
         "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -289,8 +290,8 @@
       "mobile": {
         "samples": 32,
         "interaction": "synchronous zoom handler and layout, per animation frame",
-        "medianMs": 1.8999999985098839,
-        "p95Ms": 6.899999998509884,
+        "medianMs": 1,
+        "p95Ms": 1.3000000044703484,
         "webglDrawCalls": 0,
         "gpuMs": null,
         "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -312,59 +313,59 @@
         {
           "path": "ledger.json",
           "mediaType": "application/json",
-          "bytes": 12235,
-          "sha256": "02a3d0e4b4b671e0b823007321fa45af46fe10e0864d36110c47a02374374745"
+          "bytes": 12236,
+          "sha256": "19a0a3be626a3a65fc6869721cb51a415ebd7a520ccc96372aa64eff5f594c8f"
         },
         {
           "path": "report.html",
           "mediaType": "text/html",
           "bytes": 28859,
-          "sha256": "d120669691e65b96386d40393349a51260452a770c8665f1f86d8a0382e1fe70"
+          "sha256": "b40a9398c223fc98982bd629e8d77b0e7d9b5aa82a9262196e7635dde463ed6f"
         },
         {
           "path": "drawing.svg",
           "mediaType": "image/svg+xml",
           "bytes": 16264,
-          "sha256": "fb381e75c0120d14bafec0d4dfc54d6ef86e1cb94153b34c32be549ea2b5ce5a"
+          "sha256": "bdb63a077621a4aa25ddf78930051570fbfb1cda3aed2806c68667867a9f0229"
         },
         {
           "path": "photo-review.html",
           "mediaType": "text/html",
           "bytes": 2321,
-          "sha256": "65d201c2e8cae05a01bdd1d85feb39d087c67b441810b17e48af91b584052407"
+          "sha256": "6517ab6723478fc4737aea63522585eb51f76bdaa6d14849df17cbdaca339b60"
         }
       ],
       "mobile": [
         {
           "path": "ledger.json",
           "mediaType": "application/json",
-          "bytes": 12236,
-          "sha256": "e24b7ea2efda190d8a6eb5aae72ecaaee33cbc9aa4cbef588021edfde1bd3d48"
+          "bytes": 12235,
+          "sha256": "da17154bb549eb1de6194daa58f4d36a9988ddbea75927ab204ec043ba68da7f"
         },
         {
           "path": "report.html",
           "mediaType": "text/html",
           "bytes": 28856,
-          "sha256": "30ca0de2110072a756d1f18b081be0b1c9c1ac68e5cce25604cc3d4368d05b3f"
+          "sha256": "dcb37b3181470abea926293505bda24542523e6c184959f40815bfb1089be9ea"
         },
         {
           "path": "drawing.svg",
           "mediaType": "image/svg+xml",
           "bytes": 16261,
-          "sha256": "1847e4cac81c7bbd1cf585dcd9865a6e891db5eb6844d49d61400694a3098604"
+          "sha256": "2e5bdf0a65b71eb9e1a2bc4f31e12499949ea6772a3b333525afd5024c650508"
         },
         {
           "path": "photo-review.html",
           "mediaType": "text/html",
           "bytes": 2310,
-          "sha256": "08a6f47ba13a9dbd89da672f7b76c0b0d37790fda89f4fe13b04e8f6a4b82b27"
+          "sha256": "c60e205e0bdc023b241180ea8f75cc9916bc08a6452672c6b432a1bdcb4be024"
         }
       ]
     },
     "registerSearch": {
       "desktop": {
         "offline": true,
-        "filteredRecordId": "b6441bd7-b0e4-419c-955e-c5181a22f9aa",
+        "filteredRecordId": "d5df135c-ba84-4d27-8582-f0b5a3f0ef61",
         "exportedRecords": 6,
         "caretAndCompositionPreserved": true,
         "clearRestoredFocus": true,
@@ -372,7 +373,7 @@
       },
       "mobile": {
         "offline": true,
-        "filteredRecordId": "31fea626-85ac-4ce9-a87d-e6c9d3aa9337",
+        "filteredRecordId": "f5c263ff-b5e3-452b-ae0f-3966a0b379cd",
         "exportedRecords": 6,
         "caretAndCompositionPreserved": true,
         "clearRestoredFocus": true,
@@ -391,7 +392,7 @@
           "severity": "all",
           "trade": "all"
         },
-        "savedRecordId": "b6441bd7-b0e4-419c-955e-c5181a22f9aa",
+        "savedRecordId": "d5df135c-ba84-4d27-8582-f0b5a3f0ef61",
         "rowAndPinVisible": true,
         "displayRefreshFailed": true
       },
@@ -406,243 +407,53 @@
           "severity": "all",
           "trade": "all"
         },
-        "savedRecordId": "31fea626-85ac-4ce9-a87d-e6c9d3aa9337",
+        "savedRecordId": "f5c263ff-b5e3-452b-ae0f-3966a0b379cd",
         "rowAndPinVisible": true,
         "displayRefreshFailed": true
       }
     },
-    "productionOuterDeadlineSeconds": 600,
-    "reruns": 3
-  },
-  "supersededCandidate": {
-    "source": "9cf45c7ae24cf179ee23925f9ccf7d92a7a30354",
-    "tree": "b113dd5cd6859e5d9096a03097a0d6e70d98f496",
-    "commands": [
-      {
-        "command": "bunx tsc --noEmit",
-        "startedUTC": "2026-11-25T05:02:21Z",
-        "completedUTC": "2026-11-25T05:02:26Z",
-        "elapsedSeconds": 5,
-        "exitCode": 0
+    "storageProtection": {
+      "desktop": {
+        "controlledStorageAPI": true,
+        "realPermissionRequested": false,
+        "explicitRequests": 2,
+        "grantedRaceRequests": 1,
+        "lateGrant": {
+          "hostRequests": 1,
+          "deadlineMilliseconds": 15000,
+          "captureEnabled": true,
+          "confirmedOnManualCheck": true,
+          "staleFeedbackCleared": true
+        },
+        "coalescedPassiveReads": 1,
+        "confirmedGrantPreserved": true,
+        "newerBestEffortObserved": true,
+        "missingEstimatesUnavailable": true,
+        "zeroUsagePreserved": true,
+        "registerUnchanged": true,
+        "captureEnabled": true
       },
-      {
-        "command": "bun test",
-        "startedUTC": "2026-11-25T05:02:26Z",
-        "completedUTC": "2026-11-25T05:02:27Z",
-        "elapsedSeconds": 1,
-        "exitCode": 0
-      },
-      {
-        "command": "bun test ./src/field/field.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T05:02:27Z",
-        "completedUTC": "2026-11-25T05:03:04Z",
-        "elapsedSeconds": 37,
-        "exitCode": 0
-      },
-      {
-        "command": "bun test ./src/firebase/pending.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T05:03:04Z",
-        "completedUTC": "2026-11-25T05:03:08Z",
-        "elapsedSeconds": 4,
-        "exitCode": 0
-      },
-      {
-        "command": "bun test ./src/firebase/reconnect.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T05:03:08Z",
-        "completedUTC": "2026-11-25T05:04:05Z",
-        "elapsedSeconds": 57,
-        "exitCode": 0
-      },
-      {
-        "command": "bun run build",
-        "startedUTC": "2026-11-25T05:04:05Z",
-        "completedUTC": "2026-11-25T05:04:05Z",
-        "elapsedSeconds": 0,
-        "exitCode": 0
-      },
-      {
-        "command": "bun run verify",
-        "startedUTC": "2026-11-25T05:04:05Z",
-        "completedUTC": "2026-11-25T05:04:54Z",
-        "elapsedSeconds": 49,
-        "exitCode": 1
+      "mobile": {
+        "controlledStorageAPI": true,
+        "realPermissionRequested": false,
+        "explicitRequests": 2,
+        "grantedRaceRequests": 1,
+        "lateGrant": {
+          "hostRequests": 1,
+          "deadlineMilliseconds": 15000,
+          "captureEnabled": true,
+          "confirmedOnManualCheck": true,
+          "staleFeedbackCleared": true
+        },
+        "coalescedPassiveReads": 1,
+        "confirmedGrantPreserved": true,
+        "newerBestEffortObserved": true,
+        "missingEstimatesUnavailable": true,
+        "zeroUsagePreserved": true,
+        "registerUnchanged": true,
+        "captureEnabled": true
       }
-    ],
-    "unit": {
-      "tests": 85,
-      "assertions": 761
     },
-    "fieldBrowser": {
-      "tests": 18,
-      "assertions": 185,
-      "cleanTeardown": true
-    },
-    "pendingBrowser": {
-      "tests": 7,
-      "assertions": 30
-    },
-    "reconnectBrowser": {
-      "tests": 7,
-      "assertions": 47,
-      "controlledFixture": true
-    },
-    "browserErrors": [],
-    "productionFirstAttemptPassed": false,
-    "failure": "Browser navigator.onLine was true before the offline-search assertion after preceding reload/download work. No search interaction had begun.",
-    "nativeAttempted": false
-  },
-  "interruptedCandidate": {
-    "source": "25501458a1768920081aa76bf9f9166eb6d9a857",
-    "tree": "26eb2a02ef9a29f85df045094d659e0df79b9ca6",
-    "completedCommands": [
-      {
-        "command": "bunx tsc --noEmit",
-        "startedUTC": "2026-11-25T05:07:32Z",
-        "completedUTC": "2026-11-25T05:07:36Z",
-        "elapsedSeconds": 4,
-        "exitCode": 0
-      },
-      {
-        "command": "bun test",
-        "startedUTC": "2026-11-25T05:07:36Z",
-        "completedUTC": "2026-11-25T05:07:37Z",
-        "elapsedSeconds": 1,
-        "exitCode": 0
-      },
-      {
-        "command": "bun test ./src/field/field.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T05:07:37Z",
-        "completedUTC": "2026-11-25T05:07:56Z",
-        "elapsedSeconds": 19,
-        "exitCode": 0
-      },
-      {
-        "command": "bun test ./src/firebase/pending.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T05:07:56Z",
-        "completedUTC": "2026-11-25T05:07:59Z",
-        "elapsedSeconds": 3,
-        "exitCode": 0
-      },
-      {
-        "command": "bun test ./src/firebase/reconnect.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T05:07:59Z",
-        "completedUTC": "2026-11-25T05:08:24Z",
-        "elapsedSeconds": 25,
-        "exitCode": 0
-      },
-      {
-        "command": "bun run build",
-        "startedUTC": "2026-11-25T05:08:24Z",
-        "completedUTC": "2026-11-25T05:08:24Z",
-        "elapsedSeconds": 0,
-        "exitCode": 0
-      }
-    ],
-    "unit": {
-      "tests": 85,
-      "assertions": 761
-    },
-    "fieldBrowser": {
-      "tests": 18,
-      "assertions": 185,
-      "cleanTeardown": true
-    },
-    "pendingBrowser": {
-      "tests": 7,
-      "assertions": 30
-    },
-    "reconnectBrowser": {
-      "tests": 7,
-      "assertions": 47,
-      "controlledFixture": true
-    },
-    "production": {
-      "command": "bun run verify",
-      "startedUTC": "2026-11-25T05:08:24Z",
-      "lastImage": "desktop-plan-measurement.png",
-      "lastImageUTC": "2026-11-25T05:08:44Z",
-      "completedImages": 4,
-      "exitCode": null,
-      "elapsedSeconds": null,
-      "reason": "Tool poll interrupted, process missing on resumption; final command status and stalled operation unobserved."
-    },
-    "nativeAttempted": false
-  },
-  "hiddenSourceCandidate": {
-    "source": "1781cd4b6b7ee1e6d3f26aebc81169e741126608",
-    "tree": "91a0048cc3356cf71aa90d0ca53e2409689123b1",
-    "commands": [
-      {
-        "command": "bunx tsc --noEmit",
-        "startedUTC": "2026-11-25T05:25:29Z",
-        "completedUTC": "2026-11-25T05:25:37Z",
-        "elapsedSeconds": 8,
-        "exitCode": 0
-      },
-      {
-        "command": "bun test",
-        "startedUTC": "2026-11-25T05:25:37Z",
-        "completedUTC": "2026-11-25T05:25:37Z",
-        "elapsedSeconds": 0,
-        "exitCode": 0
-      },
-      {
-        "command": "bun test ./src/field/field.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T05:25:38Z",
-        "completedUTC": "2026-11-25T05:26:21Z",
-        "elapsedSeconds": 43,
-        "exitCode": 0
-      },
-      {
-        "command": "bun test ./src/firebase/pending.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T05:26:21Z",
-        "completedUTC": "2026-11-25T05:26:25Z",
-        "elapsedSeconds": 4,
-        "exitCode": 0
-      },
-      {
-        "command": "bun test ./src/firebase/reconnect.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T05:26:25Z",
-        "completedUTC": "2026-11-25T05:26:56Z",
-        "elapsedSeconds": 31,
-        "exitCode": 0
-      },
-      {
-        "command": "bun run build",
-        "startedUTC": "2026-11-25T05:26:56Z",
-        "completedUTC": "2026-11-25T05:26:56Z",
-        "elapsedSeconds": 0,
-        "exitCode": 0
-      },
-      {
-        "command": "timeout --kill-after=15s 600s bun run verify",
-        "startedUTC": "2026-11-25T05:26:56Z",
-        "completedUTC": "2026-11-25T05:29:20Z",
-        "elapsedSeconds": 144,
-        "exitCode": 1
-      }
-    ],
-    "unit": {
-      "tests": 85,
-      "assertions": 761
-    },
-    "fieldBrowser": {
-      "tests": 18,
-      "assertions": 185,
-      "cleanTeardown": true
-    },
-    "pendingBrowser": {
-      "tests": 7,
-      "assertions": 30
-    },
-    "reconnectBrowser": {
-      "tests": 7,
-      "assertions": 47,
-      "controlledFixture": true
-    },
-    "productionFirstAttemptPassed": false,
-    "browserErrors": [],
-    "failure": "The offline register search and site reset completed. The Locate verifier then waited 30 seconds for an observation inside a collapsed comparison; the separately rendered report source buttons were available. Exit 1 after 144 seconds.",
-    "nativeAttempted": false
+    "productionOuterDeadlineSeconds": 600
   }
 }

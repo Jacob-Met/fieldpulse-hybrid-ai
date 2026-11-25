@@ -1,5 +1,17 @@
 # FieldPulse release notes
 
+## 1.20.0 — Local storage protection status
+
+The Storage dialog shows local register readiness separately from the browser origin’s persistence status. Passive checks read the browser’s reported protection level and estimated usage and capacity. Each status or estimate probe has its own 1.5-second deadline. Missing estimates are labeled unavailable and a reported zero remains visible. These estimates cover the whole origin, including cached application files.
+
+Only the explicit Request persistent storage action calls the host persistence method. After 15 seconds without a response, the UI reports an unconfirmed outcome. It keeps a second request unavailable until the original settles, and Check status or a later visibility refresh can observe a grant. Persistent storage reduces automatic storage-pressure eviction. Clearing site data can still remove inspections.
+
+Controlled Storage API responses exercised the app on desktop and mobile. Each viewport used two explicit calls to a fixture persistence method and made zero real permission requests. A manual check recognized the late grant after the controlled deadline and cleared the earlier unconfirmed feedback. Capture remained enabled and registered observations were unchanged. The checks establish application handling of the supplied responses. Device-specific eviction, grants, quota policy and backup remain unverified. The ZIP inventory and offline register search workflows also passed on both viewports. The existing v1.19 release entry retains the history of that release’s assertion failure, interrupted candidate and Locate selector failure.
+
+The final strict TypeScript check and 89 unit cases with 792 assertions passed. The field suite passed 18 cases with 185 assertions and clean teardown in 20.93 seconds. Pending output passed seven cases with 30 assertions and controlled reconnect passed seven with 47. The complete web gate took 237 seconds, including 170 seconds for production verification. All seven commands passed on the first release attempt. Lead and p3 reviewed all 30 images. The production workflows recorded 0 browser errors.
+
+Android 1.20.0 (code 1020000) built offline. The receipt records BUILD SUCCESSFUL in 42s, a verified v2 debug signature, three compiled bridge methods and twelve packaged web payloads compared byte-for-byte. The 7,394,268-byte APK SHA-256 is 6fd8bbcde79d226b3c644b82f3e27b35191241fc9696cd03dc04748358cc8c58. Physical-device inference, live Firebase Auth/AI/Firestore, native attestation and iOS compilation remain unverified. The workflow used Playwright 1.65.0 with packaged Chromium 158.0.8127.0. Playwright expected Chromium 158.0.8127.18. The patch-version mismatch remains recorded. Across 32 software zoom/layout samples per viewport, desktop median/p95 was 1.5/6.3 ms and mobile was 1/1.3 ms. Desktop p95 exceeded the 4 ms target. These shared-host SwiftShader measurements cover synchronous application work and layout. GPU and physical-device inference timing remain unverified.
+
 ## 1.19.0 — Offline register search
 
 Inspectors can search the displayed FP number, title, complete raw note and measurement without a connection. Each whitespace-delimited term must match a literal substring, ignoring case. Search intersects with the severity and trade filters on the register, drawing pins and overlapping-pin chooser. The transient query resets when switching sites. Clearing it returns focus to the search field.
