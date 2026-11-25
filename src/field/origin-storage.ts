@@ -47,12 +47,12 @@ export function createOriginStorageAccess(getStorage: () => OriginStorageProvide
     } catch {
       return { protection: 'unknown', canRequest: false, ...noEstimate };
     }
-    let canRequest = false;
-    try { canRequest = typeof storage?.persist === 'function'; } catch { /* Access to the method can be restricted. */ }
     const [protection, estimate] = await Promise.all([
       withDeadline(readProtection(storage), 1500, 'unknown'),
       withDeadline(readEstimate(storage), 1500, noEstimate)
     ]);
+    let canRequest = false;
+    try { canRequest = !pendingRequest && typeof storage?.persist === 'function'; } catch { /* Access to the method can be restricted. */ }
     return { protection, canRequest, ...estimate };
   }
 

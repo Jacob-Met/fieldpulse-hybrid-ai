@@ -82,17 +82,20 @@ test('an explicit request keeps its guard past the UI deadline until the browser
         return new Promise<boolean>(done => { resolve = value => { granted = value; done(value); }; });
       }
     }));
+    const reading = access.readOriginStorage();
     const first = access.requestOriginPersistence();
     expect(attempts).toBe(1);
+    expect((await reading).canRequest).toBe(false);
     expect(access.requestOriginPersistence()).toBe(first);
     vi.advanceTimersByTime(14_999);
     expect(vi.getTimerCount()).toBe(1);
     vi.advanceTimersByTime(1);
     expect(await first).toBe('unconfirmed');
+    expect((await access.readOriginStorage()).canRequest).toBe(false);
     expect(access.requestOriginPersistence()).toBe(first);
     expect(attempts).toBe(1);
     resolve(true);
-    expect((await access.readOriginStorage()).protection).toBe('persistent');
+    expect(await access.readOriginStorage()).toMatchObject({ protection: 'persistent', canRequest: true });
     expect(attempts).toBe(1);
     const again = access.requestOriginPersistence();
     expect(attempts).toBe(2);
