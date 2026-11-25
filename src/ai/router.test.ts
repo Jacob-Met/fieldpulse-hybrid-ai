@@ -121,6 +121,57 @@ describe('only-on-device capture (capability doubles)', () => {
       expect(requests).toBe(0);
     } finally { globalThis.fetch = originalFetch; }
   });
+  for (const kind of ['native', 'browser'] as const) {
+    test(kind + ' skips its unresolved availability check until settlement and never generates for an expired capture', async () => {
+      let finish!: (status: string) => void;
+      const stalled = new Promise<string>(resolve => { finish = resolve; });
+      const probe = vi.fn(async () => 'available').mockImplementationOnce(() => stalled);
+      const generate = vi.fn(async () => generated);
+      const provider = kind === 'native'
+        ? { FieldPulseNative: { availability: probe, generate } }
+        : { LanguageModel: { availability: probe, create: async () => ({ prompt: generate, destroy() {} }) } };
+      setWindow(provider);
+      expect((await captureAtDeadline(Promise.resolve())).source).toBe('rules');
+      vi.useFakeTimers();
+      try {
+        // These captures finish with no clock advance, while the original probe remains unresolved.
+        for (const result of await Promise.all([structureDefect(input), structureDefect(input)])) expect(result.source).toBe('rules');
+        expect(probe).toHaveBeenCalledTimes(1);
+        finish('available');
+        await stalled;
+        const fresh = await structureDefect(input);
+        expect(fresh.source).toBe(kind === 'native' ? 'native-model' : 'browser-model');
+        expect(probe).toHaveBeenCalledTimes(2);
+        expect(generate).toHaveBeenCalledTimes(1);
+      } finally { vi.useRealTimers(); }
+    });
+  }
+  test('a stalled bridge permits a browser model or replacement bridge; late unavailability cannot start a browser probe', async () => {
+    let release!: () => void;
+    const stalled = new Promise<string>(resolve => { release = () => resolve('unavailable'); });
+    const native = { availability: vi.fn(() => stalled), generate: vi.fn(async () => generated) };
+    const browser = { availability: vi.fn(async () => 'available'), create: async () => ({ prompt: async () => generated, destroy() {} }) };
+    setWindow({ FieldPulseNative: native, LanguageModel: browser });
+    expect((await captureAtDeadline(Promise.resolve())).source).toBe('rules');
+    expect((await structureDefect(input)).source).toBe('browser-model');
+    expect(native.availability).toHaveBeenCalledTimes(1);
+    const replacement = { availability: vi.fn(async () => 'available'), generate: vi.fn(async () => generated) };
+    setWindow({ FieldPulseNative: replacement, LanguageModel: browser });
+    expect((await structureDefect(input)).source).toBe('native-model');
+    release();
+    await stalled;
+    await structureDefect(input);
+    expect(native.generate).not.toHaveBeenCalled();
+    expect(browser.availability).toHaveBeenCalledTimes(1);
+    expect(replacement.generate).toHaveBeenCalledTimes(2);
+  });
+  test('a rejected probe is released for the next capture', async () => {
+    const availability = vi.fn(async () => 'available').mockRejectedValueOnce(new Error('Temporary capability failure'));
+    setWindow({ FieldPulseNative: { availability, generate: async () => generated } });
+    expect((await structureDefect(input)).source).toBe('rules');
+    expect((await structureDefect(input)).source).toBe('native-model');
+    expect(availability).toHaveBeenCalledTimes(2);
+  });
   test('invalid device output gives honest local fallback', async () => {
     setWindow({ FieldPulseNative: { availability: async () => 'available', generate: async () => '{"trade":"engineering"}' } });
     expect((await structureDefect(input)).source).toBe('rules');
