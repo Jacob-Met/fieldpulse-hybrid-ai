@@ -1,7 +1,8 @@
 import { createFieldStore, createPinboard, exportRecords, exportEvidenceBundle, sitePlans, type ExportSnapshot } from './field';
 import { getRouteStatus, structureDefect, escalateInspection, selectEscalationBatch } from './ai';
 import { createUI } from './ui';
-import type { AppState, DefectRecord, SiteId, UIActions } from './types';
+import { reportAcceptanceFailure } from './operation-notices';
+import type { AppState, DefectRecord, EscalationResult, ReportAcceptance, SiteId, UIActions } from './types';
 const root=document.querySelector<HTMLElement>('#app');
 if(!root)throw new Error('Missing application root');
 const saved=(key:string,fallback:string)=>{try{return localStorage.getItem(key)??fallback;}catch{return fallback;}};
@@ -32,6 +33,19 @@ function showSnapshot(site:SiteId,snapshot:ExportSnapshot){
   allRecords=[...allRecords.filter(record=>record.siteId!==site),...snapshot.records];
   state.records=snapshot.records;state.report=snapshot.report;
 }
+function showRecord(record:DefectRecord){
+  ++refreshSequence;
+  allRecords=[record,...allRecords.filter(item=>item.id!==record.id)];
+  state.records=allRecords.filter(item=>item.siteId===state.siteId);
+}
+function publishActivity(text:string,kind:'capture'|'sync'|'system'='system'){
+  try{event(text,kind);changed();}
+  catch{state.notice+=' Other open views may need a refresh.';}
+}
+async function refreshSaved(message:string){
+  try{await refresh();}
+  catch{refreshPending=true;state.notice+=' Other register updates could not be refreshed. '+message;}
+}
 function finishOperation(){
   state.busy=false;render();
   if(refreshPending){
@@ -60,20 +74,22 @@ const actions:UIActions={
     if(draft.photos.length>4||draft.photos.some(p=>!p.type.startsWith('image/')||p.size>10*1024*1024)||draft.photos.reduce((sum,p)=>sum+p.size,0)>24*1024*1024){state.notice='Use up to 4 images, 10 MiB each and 24 MiB total.';render();return;}
     state.busy=true;state.notice='Structuring the observation on this device…';render();
     try{
-      const input={...draft,note:draft.note.trim(),measurement:draft.measurement.trim().slice(0,200),siteId:state.siteId,position:{...state.position}};
-      captureId??=crypto.randomUUID();
-      const inference=await structureDefect(input),record=await store.saveCapture(input,inference,captureId);
+      let record:DefectRecord;
+      try{
+        const input={...draft,note:draft.note.trim(),measurement:draft.measurement.trim().slice(0,200),siteId:state.siteId,position:{...state.position}};
+        captureId??=crypto.randomUUID();
+        const inference=await structureDefect(input);
+        record=await store.saveCapture(input,inference,captureId);
+      }catch(e){state.notice=`Not saved. ${errorText(e)} Your draft remains open.`;return;}
       captureId=null;
       // The transaction already committed. Show its result even if a subsequent read fails.
-      ++refreshSequence;
-      allRecords=[record,...allRecords.filter(item=>item.id!==record.id)];
-      state.records=allRecords.filter(item=>item.siteId===state.siteId);
+      showRecord(record);
       state.lastInference={data:record,source:record.source,modelLabel:record.modelLabel,latencyMs:record.latencyMs};
       state.selectedId=record.id;state.selectionIds=[];state.captureOpen=false;state.routeLabel=record.modelLabel;
       state.notice=`FP-${String(record.number).padStart(3,'0')} saved locally. ${record.modelLabel} · ${Math.round(record.latencyMs)} ms. Review the suggested severity.`;
-      event(`FP-${String(record.number).padStart(3,'0')} captured · ${record.severity}`,'capture');changed();
-      try{await refresh();}catch{state.notice+=' Other register updates could not be refreshed. This observation is saved.';}
-    }catch(e){state.notice=`Not saved. ${errorText(e)} Your draft remains open.`;}finally{finishOperation();}
+      publishActivity(`FP-${String(record.number).padStart(3,'0')} captured · ${record.severity}`,'capture');
+      await refreshSaved('This observation is saved.');
+    }finally{finishOperation();}
   },
   onSelect(id){const r=state.records.find(r=>r.id===id);if(!r||state.busy)return;state.selectedId=id;state.selectionIds=[];state.position={...r.position};state.notice=`FP-${String(r.number).padStart(3,'0')} · ${r.codeCategory}`;render();},
   onFilter(value){state.filter=value;state.selectionIds=[];render();},
@@ -82,38 +98,53 @@ const actions:UIActions={
     if(!store||state.busy)return;
     if(state.deadZone||!state.online){state.notice='Reconnect or turn off dead-zone mode to prepare the inspection report.';render();return;}
     const drawing=plan(),localStore=store;
-    let pendingIds:string[]=[];
     state.busy=true;
     state.notice=state.cloudReady?'Preparing Firebase engineering review…':'Preparing an illustrative local report. Firebase is not configured.';render();
     try{
-      const snapshot=await localStore.getExportSnapshot(drawing.id);
-      showSnapshot(drawing.id,snapshot);
-      const batch=selectEscalationBatch(snapshot.records,drawing.id,state.cloudReady?'cloud':'demo');
-      if(!batch){state.notice='No outstanding defects to escalate for this drawing.';return;}
-      pendingIds=batch.pendingIds;
-      await localStore.queue(pendingIds);await refresh();render();
+      let batch:NonNullable<ReturnType<typeof selectEscalationBatch>>;
+      try{
+        const snapshot=await localStore.getExportSnapshot(drawing.id);
+        showSnapshot(drawing.id,snapshot);
+        const selected=selectEscalationBatch(snapshot.records,drawing.id,state.cloudReady?'cloud':'demo');
+        if(!selected){state.notice='No outstanding defects to escalate for this drawing.';return;}
+        batch=selected;
+        await localStore.queue(batch.pendingIds);
+      }catch(e){state.notice=`Report preparation pending. ${errorText(e)} Local evidence remains available.`;return;}
+      const pendingIds=batch.pendingIds,pendingSet=new Set(pendingIds);
+      const pendingRevisions=Object.fromEntries(batch.records.filter(record=>pendingSet.has(record.id)).map(record=>[record.id,record.revision??1]));
+      try{await refresh();}catch{refreshPending=true;}
+      render();
       // Keep this exact evidence snapshot even if another tab reviews a record during generation.
-      const result=await escalateInspection(batch.records,drawing);
-      await localStore.saveReport(result.report);
-      if(result.receipt)await localStore.markSynced(result.receipt);
+      let result:EscalationResult;
+      try{result=await escalateInspection(batch.records,drawing);}
+      catch(e){
+        const message=errorText(e);
+        try{await localStore.recordFailure(pendingRevisions,message);}catch{/* Retain the generation/acknowledgment failure. */}
+        try{await refresh();}catch{refreshPending=true;}
+        state.notice=`Report pending. ${message} Captures remain stored on this device.`;
+        publishActivity('Escalation deferred; local queue retained','sync');
+        return;
+      }
+      let accepted:ReportAcceptance;
+      try{accepted=await localStore.acceptReport(result.report,result.receipt);}
+      catch(e){
+        state.notice=reportAcceptanceFailure(Boolean(result.receipt),errorText(e));
+        try{await refresh();}catch{refreshPending=true;}
+        publishActivity(result.receipt?'Firebase acknowledged; local report save pending':'Generated report awaiting local save','sync');
+        return;
+      }
       // Persistence is complete. A failed display read must not recast it as a failed report.
-      state.report=result.report;changed();
+      state.report=accepted.report;
       let refreshed=true;
       try{await refresh();}catch{refreshed=false;refreshPending=true;}
       state.notice=result.message;
       if(result.receipt){
-        if(refreshed){
-          const current=state.records.filter(r=>pendingIds.includes(r.id)&&r.syncState==='SYNCED_FIRESTORE').length;
-          state.notice=`Firebase acknowledged a report covering ${batch.records.length} observations. ${current} of ${pendingIds.length} pending revisions synced${current<pendingIds.length?'; newer reviews remain queued':''}.`;
-        }else state.notice=`Firebase acknowledged a report covering ${batch.records.length} observations. The report and acknowledgment are saved locally.`;
+        const current=pendingIds.filter(id=>accepted.acceptedRevisions[id]===pendingRevisions[id]).length;
+        state.notice=`Firebase acknowledged a report covering ${batch.records.length} observations. ${current} of ${pendingIds.length} pending revisions accepted locally${current<pendingIds.length?'; newer evidence remains queued':''}.`;
       }
       if(!refreshed)state.notice+=' The displayed register could not be refreshed. The report is saved.';
       if(batch.omitted)state.notice+=` ${batch.omitted} observations are outside this report.`;
-      event(result.receipt?`Report covers ${batch.records.length} observations · ${pendingIds.length} pending records submitted`:`Local report covers ${batch.records.length} observations · ${pendingIds.length} pending records remain queued`,'sync');
-    }catch(e){
-      const message=errorText(e);
-      try{if(pendingIds.length)await localStore.recordFailure(pendingIds,message);await refresh();}catch{/* Retain original error. */}
-      state.notice=`Report pending. ${message} Captures remain stored on this device.`;event('Escalation deferred; local queue retained','sync');
+      publishActivity(result.receipt?`Report covers ${batch.records.length} observations · ${pendingIds.length} pending records submitted`:`Local report covers ${batch.records.length} observations · ${pendingIds.length} pending records remain queued`,'sync');
     }finally{finishOperation();}
   },
   async onExport(format){
@@ -135,9 +166,17 @@ const actions:UIActions={
   },
   onCloseCapture(){if(!state.busy){captureId=null;state.captureOpen=false;render();}},
   async onMarkReviewed(id){
-    if(!store||state.busy)return;
-    try{await store.markReviewed(id);await refresh();state.notice='Human review recorded locally.';changed();render();}
-    catch(e){state.notice=errorText(e);render();}
+    if(!store||!state.storageReady||state.busy)return;
+    state.busy=true;state.notice='Saving the human review on this device…';render();
+    try{
+      let record:DefectRecord;
+      try{record=await store.markReviewed(id);}
+      catch(e){state.notice=`Review not saved. ${errorText(e)}`;return;}
+      showRecord(record);
+      state.notice='Human review recorded locally.';
+      publishActivity(`FP-${String(record.number).padStart(3,'0')} human review recorded`);
+      await refreshSaved('This review is saved.');
+    }finally{finishOperation();}
   },
   async onCorrectTriage(id,correction){
     if(!store||!state.storageReady||state.busy)return false;
