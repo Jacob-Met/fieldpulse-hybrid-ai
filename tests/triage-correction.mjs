@@ -49,8 +49,22 @@ export async function correctOffline(page,mode,before,stored,snapshot) {
   assert.equal(await trade.inputValue(),previous.trade);
   assert.equal(await note.inputValue(),reason);
   assert.deepEqual(await stored(page,previous.rawNote),before,'Aborted correction must preserve original record and photo');
+  await page.evaluate(()=>{
+    const post=BroadcastChannel.prototype.postMessage;
+    window.__fpCorrectionNotifyFailures=0;
+    BroadcastChannel.prototype.postMessage=function(message) {
+      if(this.name==='fieldpulse-records' && message?.kind==='changed') {
+        BroadcastChannel.prototype.postMessage=post;
+        window.__fpCorrectionNotifyFailures++;
+        throw new DOMException('Injected post-commit notification failure.','InvalidStateError');
+      }
+      return Reflect.apply(post,this,[message]);
+    };
+  });
   await save.click();
   await dialog.waitFor({state:'hidden'});
+  assert.equal(await page.evaluate(()=>window.__fpCorrectionNotifyFailures),1);
+  assert.match(await page.locator('#notice').innerText(),/correction saved locally/i);
   const after=await stored(page,previous.rawNote);
   assert.equal(after.digest,before.digest);
   const corrected=after.record;
