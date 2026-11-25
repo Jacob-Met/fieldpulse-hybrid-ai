@@ -158,7 +158,7 @@ test('coverage exports name the exact observation and both revisions without inv
   const absent=rows.at(-1)!;
   expect(absent).toMatchObject({rowKind:'report-coverage-only',reportRelation:'report-only',id:"'"+removedId,reportedRecordRevision:'4',
     recordInReport:'true',reportSnapshotStatus:'stale',reportId:report.id});
-  for (const key of ['recordRevision','number','title','severity','rawNote','reviewed','measurement','createdAt','x','y','photoIds','syncState','correctionCount','photoCalloutCount']) {
+  for (const key of ['recordRevision','number','title','severity','rawNote','reviewed','measurement','createdAt','x','y','photoIds','syncState','failedAttempts','lastError','correctionCount','photoCalloutCount']) {
     expect(absent[key]).toBe('');
   }
   const {evidenceRevisions:ignored,...legacy}=report;
@@ -167,4 +167,28 @@ test('coverage exports name the exact observation and both revisions without inv
   expect(serializeRecords('html',current,plan,legacy)).not.toContain('data-report-relation=');
   expect(cells(serializeRecords('csv',current,plan,legacy)).map(row=>[row.rowKind,row.reportRelation,row.reportedRecordRevision]))
     .toEqual(current.map(()=>['observation','','']));
+});
+
+test('print exports show persisted escalation failures across revisions and successful acknowledgments',()=>{
+  const plan=sitePlans[0]!, [one,two,three]=sampleRecords().filter(r=>r.siteId===plan.id);
+  const suffix='X'.repeat(430);
+  const failed={...one!,syncState:'QUEUED_CLOUD' as const,attempts:3,lastError:'Adapter <tag> & "quoted"\n'+suffix,revision:5};
+  const success={...two!,syncState:'SYNCED_FIRESTORE' as const,attempts:2};
+  const records=[failed,success,three!];
+  const html=serializeRecords('html',records,plan,null);
+  const count='<dt>Recorded escalation failures</dt><dd>';
+  const error='<dt>Last recorded escalation error</dt><dd>';
+  expect(html).toContain('<dt>Synchronization</dt><dd>QUEUED_CLOUD</dd>'+count+'3</dd>'+error+'Adapter &lt;tag&gt; &amp; &quot;quoted&quot;\n'+suffix+'</dd>');
+  expect(html).toContain('<dt>Synchronization</dt><dd>SYNCED_FIRESTORE</dd>'+count+'2</dd><dt>Triage source</dt>');
+  expect(html).toContain(count+'0</dd>');
+  expect(html.split(error)).toHaveLength(2);
+  expect(html).not.toContain('<tag>');
+  expect(html).toContain('overflow-wrap:anywhere');
+  const ledger=JSON.parse(serializeRecords('json',records,plan,null));
+  expect(ledger.records[0].lastError).toBe(failed.lastError);
+  expect(ledger.records[1].attempts).toBe(2);
+  const csv=serializeRecords('csv',records,plan,null);
+  expect(csv).toContain('"syncState","failedAttempts","lastError"');
+  expect(csv).toContain('"QUEUED_CLOUD","3","Adapter <tag> & ""quoted""\n'+suffix+'"');
+  expect(csv).toContain('"SYNCED_FIRESTORE","2",""');
 });
