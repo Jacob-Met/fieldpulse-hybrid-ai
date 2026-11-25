@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { demoReport } from '../src/ai/report';
 import { sitePlans } from '../src/field/plans';
 import { sampleRecords } from '../src/field/samples';
+import { reportAcceptanceFailure } from '../src/operation-notices';
 import { reportBody } from '../src/ui/records';
 
 const plan = sitePlans[0]!;
@@ -23,4 +24,19 @@ test('a missing observation keeps its original source ID in the retained report'
   expect(body).toContain('data-freshness="stale"');
   expect(body).toContain('0 observations outside this report · 0 changed since report · 1 removed from register');
   expect(body).toContain('<span class="unknown-pin">' + missing.id + '</span>');
+});
+
+test('acceptance notices distinguish acknowledged cloud output from a generated local report', () => {
+  // These inputs exercise wording only. No cloud service or receipt is involved.
+  const reason = 'Local transaction interrupted.';
+  const cloud = reportAcceptanceFailure(true, reason);
+  expect(cloud).toStartWith('Firebase acknowledged this report, but its local save is pending.');
+  expect(cloud).toContain(reason);
+  expect(cloud).toMatch(/queued/i);
+  expect(cloud).toMatch(/retry/i);
+  expect(cloud).not.toMatch(/generation failed|escalation failed|report pending\./i);
+  const demo = reportAcceptanceFailure(false, reason);
+  expect(demo).toStartWith('Report generated but not saved locally.');
+  expect(demo).toContain(reason);
+  expect(demo).not.toMatch(/Firebase acknowledged/i);
 });
