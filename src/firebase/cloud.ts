@@ -27,7 +27,8 @@ async function initialize() {
   }
   const { initializeAppCheck, CustomProvider, ReCaptchaV3Provider, getToken } = await import('firebase/app-check');
   const provider = attestation ? new CustomProvider(attestation.options) : new ReCaptchaV3Provider(config.appCheckSiteKey);
-  const appCheck = initializeAppCheck(app, { provider, isTokenAutoRefreshEnabled: true });
+  // submit() requests a token for each escalation, including after a return from Dead zone.
+  const appCheck = initializeAppCheck(app, { provider, isTokenAutoRefreshEnabled: false });
   return { app, auth: getAuth(app), db: getFirestore(app), native: Boolean(attestation), verifyApp: () => getToken(appCheck) };
 }
 
