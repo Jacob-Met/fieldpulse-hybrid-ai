@@ -430,7 +430,7 @@ async function runWorkflow(browser, url, mode, viewport) {
   await page.locator('#report').evaluate(el=>el.scrollIntoView({block:'start'}));
   await snapshot(page,mode+'-report-stale');
   const exactCoverage=await inspectCoverage(page,mode,{report:json.report,ledgerOnly:peerRecord,revised:corrected,absentId:second.record.id,ready,snapshot,downloadText});
-  const locatedPin=await inspectLocate(page,mode,corrected,{downloadText,stored,snapshot});
+  const locatedPin=await inspectLocate(page,mode,corrected,{downloadText,stored,snapshot,switchSite});
   const coincidentPins=await inspectCoincidentPins(page,mode,[second.record,third.record]);
   const staleFailure=await verifyOlderFailure(page,{fresh:third.record,unchanged:second.record,ready,stored,mode,snapshot,downloadText});
   const contextFixture={source:'Test-only IndexedDB fixture',historicalSyncState:'SYNCED_FIRESTORE',preservedRows:priorSync.length,reportSource:'local-demo',liveCloudVerified:false};
