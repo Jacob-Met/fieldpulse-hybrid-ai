@@ -23,6 +23,8 @@ Use isolated worktrees. Source `/workspace/env.sh` before every command. Do not 
 - `exportRecords(format: ExportFormat, records: DefectRecord[], plan: SitePlan, report: InspectionReport|null): void`.
 - `exportEvidenceBundle(records, plan, report, loadPhoto): Promise<void>` creates a versioned manifest, ledger JSON, printable report and the original photo bytes in a portable ZIP while offline. Missing photos fail the complete export visibly; no partial evidence archive is presented as complete.
 
+Camera updates compare the complete viewBox and rounded displayed percentage separately before writing either attribute. A pan can change the viewBox without changing the percentage or marker scale. Marker scaling walks the dedicated pin overlay's direct wrappers; each wrapper's first child is its scalable symbol. A pointer-move event converts its previous and current positions through the same inverse screen matrix before mutating the camera. Ruler rendering, callbacks and stored coordinates retain their existing paths. Browser checks observe unchanged Fit and ordinary pan for redundant attribute writes while checking 44-pixel marker geometry.
+
 IDB capture resolves only after its transaction completes, including photo Blobs. No success when storage fails. Records move LOCAL_ONLY → QUEUED_CLOUD → SYNCED_FIRESTORE. A demo report NEVER counts as cloud or sync. Deterministic record IDs make retries idempotent. Atomic report acceptance requires a real adapter receipt before advancing cloud records. Seed data uses `sample: true` and stays visibly identified. Use meaningful unit tests in your owned module.
 
 **p2 exports from `src/ai/index.ts`:**

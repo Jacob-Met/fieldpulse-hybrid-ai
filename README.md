@@ -112,7 +112,7 @@ bun run verify
 bun test --timeout 30000 ./src/field/field.browser.ts
 ```
 
-These runs use SwiftShader software rendering. Zoom/layout samples are not physical GPU benchmarks, and measured rules latency does not establish native model timing. Failure-injection tests use real IndexedDB transactions and browser notifications; cloud acknowledgment wording and adapter deadlines use explicitly labeled fixtures and doubles.
+These runs use SwiftShader software rendering. The verifier measures 32 alternating toolbar zoom clicks, each followed by an SVG geometry read. It records the combined duration and separates synchronous click dispatch from the subsequent SVG lookup and geometry read. Both phases include host scheduling; handlers can perform layout before returning. Each phase's median and p95 is calculated independently, so those summaries cannot be added. The 4 ms target applies to the combined p95. These samples exclude paint completion, pointer gestures and physical-device frame timing. Measured rules latency does not establish native model timing. Failure-injection tests use real IndexedDB transactions and browser notifications; cloud acknowledgment wording and adapter deadlines use explicitly labeled fixtures and doubles.
 
 The project pins Playwright 1.65.0. Its expected Chromium is 158.0.8127.18; the available serverless package supplies 158.0.8127.0. This is the same build branch with a different patch version. The verifier records the actual binary and uses a standard 30-second action deadline; install the official bundled browser when your environment permits it.
 
