@@ -109,6 +109,8 @@ describe('only-on-device capture (capability doubles)', () => {
     }
     const negated = { ...input, note: 'Panel label legible? No', measurement: 'No arcing observed; clamp reading −2.4 A ± 0.2 A' };
     expect(rulesTriage(negated).severity).toBe('low');
+    expect(rulesTriage({ ...input, note: 'Arcing', measurement: 'Not observed at the second panel' }).severity).toBe('critical');
+    expect(rulesTriage({ ...input, note: 'Arcing not observed at the second panel', measurement: '' }).severity).toBe('medium');
   });
   test('explicitly negated hazards preserve independent observations and missing guards', () => {
     const severity = (note: string) => rulesTriage({ ...input, note }).severity;
