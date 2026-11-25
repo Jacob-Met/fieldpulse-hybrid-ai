@@ -1,19 +1,19 @@
 {
   "source": {
-    "commit": "c4cc21108cdc2f9723f72a68f4e3c0444a5298bc",
-    "tree": "cad5c0791973b0ab6657e16e0a497437283a99a6",
+    "commit": "34345d184c5ba37bd79b4bc9f6a8e9120c2ab30e",
+    "tree": "498a56765cbad0ca322eb1ad5c89b06c8db913d8",
     "trackedChanges": "",
-    "publishedCommit": "47bd08608e40319d48103f08f463abc939396749"
+    "publishedCommit": "6b36d132fccf20c260fd98f35efd4f6757859f5e"
   },
-  "testedAt": "2026-11-25T03:38:00.672Z",
+  "testedAt": "2026-11-25T04:03:10.833Z",
   "browser": "158.0.8127.0",
   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
   "frames": {
     "desktop": {
       "samples": 32,
       "interaction": "synchronous zoom handler and layout, per animation frame",
-      "medianMs": 0.8000000007450581,
-      "p95Ms": 4.300000000745058,
+      "medianMs": 1,
+      "p95Ms": 18.5,
       "webglDrawCalls": 0,
       "gpuMs": null,
       "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -21,8 +21,8 @@
     "mobile": {
       "samples": 32,
       "interaction": "synchronous zoom handler and layout, per animation frame",
-      "medianMs": 1.0999999977648258,
-      "p95Ms": 12.199999999254942,
+      "medianMs": 1,
+      "p95Ms": 1.5,
       "webglDrawCalls": 0,
       "gpuMs": null,
       "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -30,8 +30,21 @@
   },
   "workflows": {
     "desktop": {
+      "zoomFeedback": {
+        "minimumPercent": 100,
+        "maximumPercent": 600,
+        "focusRetainedAtLimit": true,
+        "fitEnabledAtMinimum": true,
+        "wheelPreviews": [
+          "Zoom 115%",
+          "Zoom 132%",
+          "Zoom 152%"
+        ],
+        "settledAnnouncement": "Drawing zoom 152%.",
+        "quietSiteReset": true
+      },
       "locatedPin": {
-        "id": "acd2f414-0a0d-47c6-8b93-badabf53ef9d",
+        "id": "cbd39cf0-4c06-4776-8b20-7cbf676f9e8a",
         "position": {
           "x": 0.36399996253533096,
           "y": 0.427999977173844
@@ -44,7 +57,7 @@
           },
           "canceledDrafts": 2,
           "abandonedCursorCleared": true,
-          "directSelection": "cc008d40-8f47-4dc4-b2fc-8c41e3c353b0"
+          "directSelection": "096d26dd-7e39-458b-b503-0f34f592ad4f"
         },
         "zoomPercent": 274,
         "hiddenFiltersClearedIndividually": true,
@@ -52,30 +65,30 @@
         "selectedPinFocused": true,
         "unchangedLedgerRecords": 6,
         "unchangedPhotoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890",
-        "unchangedReportId": "7af1fbe1-6ca2-4cfa-a84e-a8099c292576"
+        "unchangedReportId": "a78a34e8-be26-45ed-9d74-0f98ce18de0f"
       },
       "exactCoverage": {
         "fixture": "Temporarily absent queued observation in isolated test storage",
-        "restoredId": "cc008d40-8f47-4dc4-b2fc-8c41e3c353b0",
+        "restoredId": "096d26dd-7e39-458b-b503-0f34f592ad4f",
         "offlineReload": true,
         "differences": [
           {
-            "id": "acd2f414-0a0d-47c6-8b93-badabf53ef9d",
+            "id": "096d26dd-7e39-458b-b503-0f34f592ad4f",
+            "kind": "report-only",
+            "reportedRevision": 1,
+            "currentRevision": null
+          },
+          {
+            "id": "cbd39cf0-4c06-4776-8b20-7cbf676f9e8a",
             "kind": "revised",
             "reportedRevision": 3,
             "currentRevision": 4
           },
           {
-            "id": "b9d7f232-c554-46d6-aaa8-272034c3569c",
+            "id": "d144f3f8-5471-4fd3-9ab9-4ef8682b302c",
             "kind": "ledger-only",
             "reportedRevision": null,
             "currentRevision": 1
-          },
-          {
-            "id": "cc008d40-8f47-4dc4-b2fc-8c41e3c353b0",
-            "kind": "report-only",
-            "reportedRevision": 1,
-            "currentRevision": null
           }
         ],
         "comparisonFormats": [
@@ -106,7 +119,7 @@
           "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933"
         ],
         "drawingPins": 6,
-        "snapshotAsOf": "2026-11-25T03:38:37.538Z"
+        "snapshotAsOf": "2026-11-25T04:04:45.076Z"
       },
       "photoCallout": {
         "callouts": 1,
@@ -131,10 +144,10 @@
         "recordCount": 6,
         "peerPhotoSha256": "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933",
         "snapshotAsOf": {
-          "json": "2026-11-25T03:38:37.325Z",
-          "csv": "2026-11-25T03:38:37.405Z",
-          "html": "2026-11-25T03:38:37.471Z",
-          "zip": "2026-11-25T03:38:37.538Z"
+          "json": "2026-11-25T04:04:44.875Z",
+          "csv": "2026-11-25T04:04:44.943Z",
+          "html": "2026-11-25T04:04:45.008Z",
+          "zip": "2026-11-25T04:04:45.076Z"
         }
       },
       "contextFixture": {
@@ -158,7 +171,7 @@
         "escalationHistory": {
           "fixture": "Test-only local-demo report generation failure",
           "liveCloudVerified": false,
-          "recordId": "cc008d40-8f47-4dc4-b2fc-8c41e3c353b0",
+          "recordId": "096d26dd-7e39-458b-b503-0f34f592ad4f",
           "recordedFailures": 1,
           "lastRecordedError": "Test local report generation failed for <sample> & retry.",
           "unchangedRecordRevision": 1,
@@ -200,7 +213,7 @@
       },
       "source": "rules",
       "modelLabel": "Local rules",
-      "latencyMs": 5.9,
+      "latencyMs": 5,
       "position": {
         "x": 0.36399996253533096,
         "y": 0.427999977173844
@@ -231,8 +244,21 @@
       "verifiedLocalCaptureApiCostUSD": 0
     },
     "mobile": {
+      "zoomFeedback": {
+        "minimumPercent": 100,
+        "maximumPercent": 600,
+        "focusRetainedAtLimit": true,
+        "fitEnabledAtMinimum": true,
+        "wheelPreviews": [
+          "Zoom 115%",
+          "Zoom 132%",
+          "Zoom 152%"
+        ],
+        "settledAnnouncement": "Drawing zoom 152%.",
+        "quietSiteReset": true
+      },
       "locatedPin": {
-        "id": "b4ca28fa-598e-4ed1-bda6-56387950ba15",
+        "id": "c828861c-e192-4f58-a2aa-ad3b1039adcd",
         "position": {
           "x": 0.364000006036444,
           "y": 0.42800001152312106
@@ -245,7 +271,7 @@
           },
           "canceledDrafts": 2,
           "abandonedCursorCleared": true,
-          "directSelection": "d9bb2025-d1f8-431c-8ed0-a4fa5cce7b72"
+          "directSelection": "15a95a4e-e384-4e6b-93be-9a4be3365111"
         },
         "zoomPercent": 274,
         "hiddenFiltersClearedIndividually": true,
@@ -253,30 +279,30 @@
         "selectedPinFocused": true,
         "unchangedLedgerRecords": 6,
         "unchangedPhotoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890",
-        "unchangedReportId": "7f677cb8-0fc3-4d7d-861a-5b9896d3b89e"
+        "unchangedReportId": "6d0b9d6e-76f9-4ea3-a745-1472c17fccf0"
       },
       "exactCoverage": {
         "fixture": "Temporarily absent queued observation in isolated test storage",
-        "restoredId": "d9bb2025-d1f8-431c-8ed0-a4fa5cce7b72",
+        "restoredId": "15a95a4e-e384-4e6b-93be-9a4be3365111",
         "offlineReload": true,
         "differences": [
           {
-            "id": "b4ca28fa-598e-4ed1-bda6-56387950ba15",
-            "kind": "revised",
-            "reportedRevision": 3,
-            "currentRevision": 4
+            "id": "15a95a4e-e384-4e6b-93be-9a4be3365111",
+            "kind": "report-only",
+            "reportedRevision": 1,
+            "currentRevision": null
           },
           {
-            "id": "c51463e0-b693-4f14-b475-91c3c97c8500",
+            "id": "b2e74f99-c0fd-473b-bc8e-f847fd5d2770",
             "kind": "ledger-only",
             "reportedRevision": null,
             "currentRevision": 1
           },
           {
-            "id": "d9bb2025-d1f8-431c-8ed0-a4fa5cce7b72",
-            "kind": "report-only",
-            "reportedRevision": 1,
-            "currentRevision": null
+            "id": "c828861c-e192-4f58-a2aa-ad3b1039adcd",
+            "kind": "revised",
+            "reportedRevision": 3,
+            "currentRevision": 4
           }
         ],
         "comparisonFormats": [
@@ -307,7 +333,7 @@
           "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933"
         ],
         "drawingPins": 6,
-        "snapshotAsOf": "2026-11-25T03:39:20.752Z"
+        "snapshotAsOf": "2026-11-25T04:06:25.406Z"
       },
       "photoCallout": {
         "callouts": 1,
@@ -332,10 +358,10 @@
         "recordCount": 6,
         "peerPhotoSha256": "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933",
         "snapshotAsOf": {
-          "json": "2026-11-25T03:39:20.552Z",
-          "csv": "2026-11-25T03:39:20.621Z",
-          "html": "2026-11-25T03:39:20.685Z",
-          "zip": "2026-11-25T03:39:20.752Z"
+          "json": "2026-11-25T04:06:25.110Z",
+          "csv": "2026-11-25T04:06:25.245Z",
+          "html": "2026-11-25T04:06:25.337Z",
+          "zip": "2026-11-25T04:06:25.406Z"
         }
       },
       "contextFixture": {
@@ -359,7 +385,7 @@
         "escalationHistory": {
           "fixture": "Test-only local-demo report generation failure",
           "liveCloudVerified": false,
-          "recordId": "d9bb2025-d1f8-431c-8ed0-a4fa5cce7b72",
+          "recordId": "15a95a4e-e384-4e6b-93be-9a4be3365111",
           "recordedFailures": 1,
           "lastRecordedError": "Test local report generation failed for <sample> & retry.",
           "unchangedRecordRevision": 1,
@@ -401,7 +427,7 @@
       },
       "source": "rules",
       "modelLabel": "Local rules",
-      "latencyMs": 11,
+      "latencyMs": 82,
       "position": {
         "x": 0.364000006036444,
         "y": 0.42800001152312106
@@ -496,21 +522,77 @@
   "testGates": {
     "strictTypeScript": "passed",
     "unit": {
-      "tests": 77,
-      "assertions": 692
+      "tests": 79,
+      "assertions": 713
     },
     "fieldBrowser": {
-      "source": "c4cc21108cdc2f9723f72a68f4e3c0444a5298bc",
-      "tests": 16,
-      "assertions": 162
+      "source": "34345d184c5ba37bd79b4bc9f6a8e9120c2ab30e",
+      "uniqueNamedTests": 18,
+      "assertions": 185,
+      "initialRun": {
+        "namedTestsPassed": 18,
+        "assertions": 185,
+        "unnamedTeardownFailures": 1,
+        "exitCode": 1,
+        "elapsedSeconds": 170.79,
+        "detail": "All named cases passed. Bun timed out the suite teardown and killed one dangling process while shell starts were also delayed."
+      },
+      "cleanupProbe": {
+        "tests": 1,
+        "assertions": 9,
+        "filter": "pinch zoom previews silently",
+        "timeoutMs": 30000,
+        "passed": true,
+        "exitCode": 0
+      },
+      "finalFullRun": {
+        "testsPassed": 10,
+        "testsFailed": 8,
+        "betweenTestErrors": 1,
+        "expectCalls": 63,
+        "elapsedSeconds": 68.23,
+        "timeoutMs": 30000,
+        "passed": false,
+        "exitCode": 1
+      },
+      "attempts": [
+        {
+          "kind": "initial-full",
+          "namedTestsPassed": 18,
+          "assertionsPassed": 185,
+          "teardown": "timed out; Bun killed one dangling process",
+          "elapsedSeconds": 170.79,
+          "exitCode": 1
+        },
+        {
+          "kind": "focused-cleanup",
+          "namedTestsPassed": 1,
+          "assertionsPassed": 9,
+          "teardown": "clean",
+          "elapsedSeconds": 9.89,
+          "exitCode": 0
+        },
+        {
+          "kind": "final-full",
+          "namedTestsPassed": 10,
+          "namedTestsFailed": 8,
+          "betweenTestErrors": 1,
+          "expectCalls": 63,
+          "teardown": "No clean suite completion. Context creation timed out, Bun killed the dangling process, then remaining cases could not open a browser context.",
+          "elapsedSeconds": 68.23,
+          "exitCode": 1
+        }
+      ],
+      "fullSuiteCleanCompletion": false,
+      "namedCasesVerified": true
     },
     "pendingBrowser": {
-      "source": "c4cc21108cdc2f9723f72a68f4e3c0444a5298bc",
+      "source": "34345d184c5ba37bd79b4bc9f6a8e9120c2ab30e",
       "tests": 7,
       "assertions": 30
     },
     "reconnectBrowser": {
-      "source": "c4cc21108cdc2f9723f72a68f4e3c0444a5298bc",
+      "source": "34345d184c5ba37bd79b4bc9f6a8e9120c2ab30e",
       "tests": 7,
       "assertions": 47,
       "controlledFixture": true,
@@ -518,10 +600,50 @@
     },
     "productionBuild": "passed",
     "productionWorkflow": "passed",
-    "startedUTC": "2026-11-25T03:31:21Z",
-    "completedUTC": "2026-11-25T03:39:31Z",
-    "completeGateSeconds": 490,
-    "productionWorkflowSeconds": 91
+    "startedUTC": "2026-11-25T03:58:12Z",
+    "completedUTC": "2026-11-25T04:08:08Z",
+    "completeGateSeconds": 596,
+    "productionWorkflowSeconds": 224,
+    "firstRunOnCorrectedSource": false
+  },
+  "supersededRun": {
+    "source": {
+      "commit": "f39c51559cb1883c0fea0be5d3cb0cb6d4113719",
+      "tree": "5a96c67cc346ab3ed8324a2c6ef1bac0048713cc",
+      "trackedChanges": ""
+    },
+    "reason": "A separate read-only review reproduced cross-field and newline negation bugs in existing local rules. Publication was held; corrected source received a new complete verification run.",
+    "webPassed": true,
+    "unit": {
+      "tests": 77,
+      "assertions": 692
+    },
+    "fieldBrowser": {
+      "tests": 18,
+      "assertions": 185
+    },
+    "pendingBrowser": {
+      "tests": 7,
+      "assertions": 30
+    },
+    "reconnectBrowser": {
+      "tests": 7,
+      "assertions": 47,
+      "controlledFixture": true
+    },
+    "completeGateSeconds": 170,
+    "productionWorkflowSeconds": 82,
+    "screenshots": 28,
+    "visualReviewers": [
+      "p3"
+    ],
+    "native": {
+      "stoppedByLead": true,
+      "exitCode": 130,
+      "stage": "Gradle startup after Capacitor sync",
+      "apkProduced": false
+    },
+    "retainedEvidence": "/workspace/tmp/fieldpulse-v116-initial-f39c515"
   },
   "visualReview": {
     "reviewers": [
@@ -539,7 +661,7 @@
         "height": 844
       }
     ],
-    "result": "All twenty-eight final images independently inspected. Drawing geometry, measurement, focused pin, capture/save dialogs, original-photo callout, corrected triage, report comparison, cost schedule and historical escalation fields remain legible. No horizontal overflow or clipped controls."
+    "result": "All twenty-eight final corrected-source images independently inspected. The live zoom readout is visible, including the located 274% view. Drawing, capture/save, original-photo callout, triage correction, report comparison, cost schedule and escalation history remain legible. No horizontal page overflow or clipped controls. The nominal sheet-scale footer label truncates on mobile and measurement guidance is crowded; a responsive footer improvement is queued for the next release."
   },
   "runtime": {
     "playwright": "1.65.0",
@@ -555,13 +677,14 @@
     "applicationActionDeadlineMs": 30000,
     "fontsAndTwoAnimationFramesAwaited": true,
     "pngSignatureAndViewportDimensionsVerified": true,
-    "workflowAttempt": "All suites and the production workflow passed their first runs on the frozen source, with no retry or deadline change. Shared-host pauses contributed to elapsed time."
+    "workflowAttempt": "The initial corrected-source field run passed every named case but its teardown timed out. An unchanged focused cleanup probe passed. One unchanged full rerun then timed out creating a browser context and produced cascading closed-browser failures: 10 passed, 8 failed, 1 between-test error, 63 expect calls, exit 1. No clean full-suite completion is claimed. The production workflow passed on its first attempt. The earlier source was superseded by the triage fix; deadlines and assertions were not relaxed."
   },
   "scope": {
     "route": "Labeled local demo with original-photo and historical synced-row test fixtures",
-    "availabilityGuard": "Deterministic native/browser capability doubles verify a single unresolved availability call per provider instance, immediate later fallback, resolution/rejection cleanup, independent replacement providers and no generation or browser fallthrough after the earlier capture aborts. These tests do not establish physical-device model operation.",
+    "zoomFeedback": "Actual production controls verify minimum and maximum limits, focus preservation, quiet wheel previews, a single settled announcement, Fit availability and quiet site reset. Field browser cases separately verify pinch settlement, exact versus rounded limits and cancellation.",
+    "localTriage": "Deterministic text cases verify independent note/reading fields, LF/CRLF clause boundaries in both fields, retained same-line negation and unchanged signs, units, uncertainty, prompt projection and titles. The rules interpret inspector text and do not establish engineering thresholds from numerical readings.",
     "liveFirebaseVerified": false,
     "physicalDeviceInferenceVerified": false,
-    "performance": "32 software zoom/layout samples per viewport; desktop p95 4.3 ms and mobile p95 12.2 ms exceeded the 4 ms target in this run. Medians were 0.8 ms and 1.1 ms. These shared-host software values are not device, GPU or native-model timing."
+    "performance": "32 software zoom/layout samples per viewport; desktop p95 18.5 ms and mobile p95 1.5 ms against the 4 ms target. Medians were 1 ms and 1 ms. These shared-host software values are not device, GPU or native-model timing."
   }
 }
