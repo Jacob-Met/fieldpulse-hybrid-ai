@@ -98,18 +98,17 @@ test('demo and partial receipt failures keep a retryable queue, only acknowledge
     const receipt: CloudReceipt={reportId:'report',userId:'acknowledged-test-user',acknowledgedAt:at,defectIds:[id],revisions:{[id]:1}};
     const report: InspectionReport={id:receipt.reportId,siteId:'mechanical',createdAt:at,source:'local-demo',modelLabel:'Test fixture',
       title:'Review',summary:'Inspection',correlations:[],remediations:[{defectIds:[id],priority:'high',trade:'mechanical',action:'Review',costLow:1,costHigh:2}],limitations:[]};
-    await store.queue([id,id]);await store.queue([id]);await store.saveReport(report);
-    const demoRejected=await store.markSynced(receipt).then(()=>false,()=>true);
-    await store.recordFailure([id],'Network interruption');
+    const cloud={...report,source:'firebase-cloud' as const,evidenceRevisions:{[id]:1}};
+    await store.queue([id,id]);await store.queue([id]);await store.acceptReport({...report,id:'demo-1'});
+    const demoRejected=await store.acceptReport(report,receipt).then(()=>false,()=>true);
+    await store.recordFailure({[id]:1,'missing-since-request':1},'Network interruption');
     const retained=(await store.getRecords()).find(r=>r.id===id)!;
-    await store.saveReport({...report,source:'firebase-cloud'});
     const both={...receipt,defectIds:[id,other],revisions:{[id]:1,[other]:1}};
-    const uncovered=await store.markSynced(both).then(()=>false,()=>true);
-    await store.saveReport({...report,source:'firebase-cloud',remediations:[{...report.remediations[0]!,defectIds:[id,other]}]});
-    const partialRejected=await store.markSynced(both).then(()=>false,()=>true);
-    await store.saveReport({...report,source:'firebase-cloud'});
+    const uncovered=await store.acceptReport(cloud,both).then(()=>false,()=>true);
+    const extra={...cloud,evidenceRevisions:both.revisions,remediations:[{...report.remediations[0]!,defectIds:[id,other]}]};
+    const partialRejected=await store.acceptReport(extra,both).then(()=>false,()=>true);
     const afterAbort=(await store.getRecords()).find(r=>r.id===id)!.syncState;
-    await store.markSynced(receipt);await store.markSynced(receipt);await store.queue([id]);await store.recordFailure([id],'Late failure');
+    await store.acceptReport(cloud,receipt);await store.acceptReport(cloud,receipt);await store.queue([id]);await store.recordFailure({[id]:1},'Late failure');
     const final=(await store.getRecords()).find(r=>r.id===id)!;
     const saved=await store.getLatestReport('mechanical');
     store.close();
@@ -250,32 +249,35 @@ test('a delayed adapter receipt leaves a newer human review queued, including le
       title:'Training report',summary:'Revision test',correlations:[],limitations:[],
       remediations:[{defectIds:[id,other],action:'Review',priority:'high',trade:'electrical',costLow:1,costHigh:2}]};
     const original:CloudReceipt={userId:'fixture-user',reportId:report.id,defectIds:[id,other],revisions:{[id]:1,[other]:1},acknowledgedAt:at};
-    await observer.markReviewed(id);
-    await store.saveReport(report);
-    const badRevision=await store.markSynced({...original,revisions:{[id]:2,[other]:99}}).then(()=>false,()=>true);
-    await store.saveReport({...report,evidenceRevisions:{[id]:1,[other]:1}});
+    const marked=await observer.markReviewed(id);
+    const future={...original,revisions:{[id]:2,[other]:99}};
+    const badRevision=await store.acceptReport({...report,evidenceRevisions:future.revisions},future).then(()=>false,()=>true);
+    const snap={...report,evidenceRevisions:original.revisions};
     // The human review produced v2 locally, but this report describes v1. A receipt
     // claiming v2 must not acknowledge either record in this batch.
-    const mismatched=await store.markSynced({...original,revisions:{[id]:2,[other]:1}})
+    const mismatched=await store.acceptReport(snap,{...original,revisions:{[id]:2,[other]:1}})
       .then(()=>false,error=>String(error).includes('saved report snapshot'));
     const untouched=(await get(id)).syncState==='QUEUED_CLOUD' && (await get(other)).syncState==='QUEUED_CLOUD';
-    await store.markSynced(original);
+    const staleAccepted=await store.acceptReport(snap,original);
     const outstanding=await get(id),acked=await get(other);
-    await observer.markReviewed(other);
-    await observer.markReviewed(other);
+    const changed=await observer.markReviewed(other);
+    const reviewReplay=await observer.markReviewed(other);
     const requeued=await get(other);
-    await store.markSynced(original);
+    const laterAccepted=await store.acceptReport(snap,original);
+    await store.recordFailure(original.revisions,"Obsolete failure");
     const staleReplay=await get(other);
     const updated={...report,id:'adapter-fixture-2',evidenceRevisions:{[id]:2,[other]:2}};
-    await store.saveReport(updated);
     const current={...original,reportId:updated.id,revisions:{[id]:2,[other]:2}};
-    await store.markSynced(current);await store.markSynced(current);
+    await store.acceptReport(updated,current);const confirmed=await store.acceptReport(updated,current);
     const latest=await get(id);
     store.close();observer.close();
-    return {legacy,badRevision,mismatched,untouched,reviewed:outstanding.reviewed,revision:outstanding.revision,stale:outstanding.syncState,
+    return {markResult:marked.reviewed && marked.revision===2 && changed.updatedAt===reviewReplay.updatedAt,
+      staleSet:Object.keys(staleAccepted.acceptedRevisions).join()===other && !Object.keys(laterAccepted.acceptedRevisions).length,
+      identicalReplay:confirmed.acceptedRevisions[id]===2 && confirmed.acceptedRevisions[other]===2,lateFailures:staleReplay.attempts,
+      legacy,badRevision,mismatched,untouched,reviewed:outstanding.reviewed,revision:outstanding.revision,stale:outstanding.syncState,
       unchanged:acked.syncState,reviewUpdated:requeued.syncState,once:requeued.revision,replay:staleReplay.syncState,latest:latest.syncState};
   });
-  expect(result).toEqual({legacy:1,badRevision:true,mismatched:true,untouched:true,reviewed:true,revision:2,stale:'QUEUED_CLOUD',unchanged:'SYNCED_FIRESTORE',
+  expect(result).toEqual({markResult:true,staleSet:true,identicalReplay:true,lateFailures:0,legacy:1,badRevision:true,mismatched:true,untouched:true,reviewed:true,revision:2,stale:'QUEUED_CLOUD',unchanged:'SYNCED_FIRESTORE',
     reviewUpdated:'QUEUED_CLOUD',once:2,replay:'QUEUED_CLOUD',latest:'SYNCED_FIRESTORE'});
   await page.close();
 });
@@ -294,7 +296,7 @@ test('offline export snapshots include another connection’s committed row and 
       modelLabel:'Fixture',title:'Local inspection review',summary:'Prepared before the new observation',correlations:[],limitations:[],
       evidenceRevisions:Object.fromEntries(shown.records.map(r=>[r.id,r.revision])),
       remediations:shown.records.map(r=>({defectIds:[r.id],priority:r.severity,action:'Review',trade:r.trade,costLow:1,costHigh:3}))};
-    await writer.saveReport(report);
+    await writer.acceptReport(report);
     const photo=new File([new Uint8Array([0,255,128,37,9])],'valve-bracket.png',{type:'image/png'});
     const added=await writer.saveCapture({siteId:site.id,position:sample.position,note:'Seal inspection',measurement:'2 mm',photos:[photo]},
       {data:sample,source:'rules',latencyMs:1,modelLabel:'Test fixture'});
@@ -511,17 +513,17 @@ test('durable human triage corrections preserve evidence, reject concurrent over
     const at=new Date().toISOString(),reportId='correction-fixture';
     const receipt:CloudReceipt={reportId,userId:'fixture',acknowledgedAt:at,defectIds:[id],revisions:{[id]:1}};
     await a.queue([id]);
-    await a.saveReport({id:reportId,siteId:raw.siteId,createdAt:at,source:'firebase-cloud',modelLabel:'Fixture',title:'Recorded',
+    const report:InspectionReport={id:reportId,siteId:raw.siteId,createdAt:at,source:'firebase-cloud',modelLabel:'Fixture',title:'Recorded',
       summary:'Fixture',correlations:[],limitations:[],evidenceRevisions:{[id]:1},remediations:[{defectIds:[id],priority:'medium',trade:'electrical',
-        action:'Review',costLow:1,costHigh:2}]});
-    await a.markSynced(receipt);
+        action:'Review',costLow:1,costHigh:2}]};
+    await a.acceptReport(report,receipt);
     const left={correctionId:crypto.randomUUID(),expectedRevision:1,severity:'high' as const,trade:'structural' as const,reason:'  Site inspection A  '};
     const right={correctionId:crypto.randomUUID(),expectedRevision:1,severity:'low' as const,trade:'plumbing' as const,reason:'  Site inspection B  '};
     const outcomes=await Promise.allSettled([a.correctTriage(id,left),b.correctTriage(id,right)]);
     const read=async()=>(await b.getRecords()).find(r=>r.id===id)!;
     const first=await read();
     const input=first.severity==='high' ? left : right;
-    await a.markSynced(receipt);
+    await a.acceptReport(report,receipt);
     const afterOldReceipt=await read();
     const identical={...input,correctionId:input.correctionId.toUpperCase(),reason:input.reason.trim()};
     const initialReplay=await b.correctTriage(id,identical);
@@ -586,12 +588,12 @@ test('photo callouts share triage revisions across writers, preserve originals a
     const time=new Date().toISOString(), reportId='callout-receipt-fixture';
     const receipt:CloudReceipt={reportId,userId:'fixture',acknowledgedAt:time,defectIds:[id],revisions:{[id]:1}};
     await a.queue([id]);
-    await a.saveReport({id:reportId,siteId:draft.siteId,createdAt:time,source:'firebase-cloud',modelLabel:'Fixture',title:'Fixture',summary:'Fixture',
-      evidenceRevisions:{[id]:1},correlations:[],limitations:[],remediations:[{defectIds:[id],priority:'medium',trade:'general',action:'Review',costLow:1,costHigh:2}]});
-    await a.markSynced(receipt);
+    const report:InspectionReport={id:reportId,siteId:draft.siteId,createdAt:time,source:'firebase-cloud',modelLabel:'Fixture',title:'Fixture',summary:'Fixture',
+      evidenceRevisions:{[id]:1},correlations:[],limitations:[],remediations:[{defectIds:[id],priority:'medium',trade:'general',action:'Review',costLow:1,costHigh:2}]};
+    await a.acceptReport(report,receipt);
     const first={calloutId:crypto.randomUUID(),expectedRevision:1,position:{x:0,y:1},text:'  Joint edge  ',photoId};
     const stored=await a.addPhotoCallout(id,first);
-    await a.markSynced(receipt);
+    await a.acceptReport(report,receipt);
     const afterReceipt=(await read()).syncState;
     const left={...first,expectedRevision:2,calloutId:crypto.randomUUID(),text:'Surface abrasion',position:{x:.5,y:0}};
     const right={expectedRevision:2,correctionId:crypto.randomUUID(),severity:'critical' as const,trade:'structural' as const,reason:'Reviewed on site'};
@@ -668,5 +670,99 @@ test('photo callouts share triage revisions across writers, preserve originals a
   expect(result.originalBytes).toEqual([0,1,2,3].map(i=>[255,0,i,33]));
   expect(result.missing).toContain('original photo');
   expect(result.untouched).toBe(1);
+  await page.close();
+});
+
+test('atomic report acceptance rolls back interrupted writes and protects accepted bodies from mutation and conflicting replays',async()=>{
+  const page=await freshPage();
+  const result=await page.evaluate(async()=>{
+    const store=await window.field.createFieldStore(), observer=await window.field.createFieldStore();
+    const [one,two]=(await store.getRecords()).filter(r=>r.siteId==='mechanical');
+    const id=one!.id, other=two!.id;
+    const at='2026-11-25T12:00:00.000Z';
+    const revisions={[id]:1,[other]:1};
+    const original:InspectionReport={id:'atomic-fixture',siteId:'mechanical',source:'firebase-cloud',title:'Accepted review',
+      summary:'Original report',createdAt:at,limitations:['First limitation','Second limitation'],correlations:[],modelLabel:'Adapter fixture',
+      evidenceRevisions:revisions,remediations:[{defectIds:[id,other],trade:'general',priority:'medium',action:'Review',costLow:1,costHigh:8}]};
+    const receipt:CloudReceipt={userId:'fixture',reportId:original.id,acknowledgedAt:at,defectIds:[id,other],revisions};
+    const rejected=(p:Promise<unknown>)=>p.then(()=>false,()=>true);
+    const prior={...original,id:'prior',source:'local-demo' as const,createdAt:'2026-11-24T12:00:00.000Z'};
+    await store.queue([id,other]);
+    const demo=await store.acceptReport(prior);
+    const getState=async()=>(await observer.getRecords()).filter(r=>r.id===id||r.id===other).map(r=>r.syncState);
+    const before=await getState();
+    // Abort on the second record write, after the report and first queued revision have been scheduled.
+    const put=IDBObjectStore.prototype.put;
+    let writes=0,reportScheduled=false,aborted=false;
+    try {
+      IDBObjectStore.prototype.put=function(value:unknown,key?:IDBValidKey) {
+        const req=key===undefined ? put.call(this,value) : put.call(this,value,key);
+        if (this.name==='reports') reportScheduled=true;
+        if (this.name==='records' && ++writes===2) this.transaction.abort();
+        return req;
+      };
+      aborted=await rejected(store.acceptReport(original,receipt));
+    } finally { IDBObjectStore.prototype.put=put; }
+    const rolledBack=await observer.getLatestReport('mechanical');
+    const afterAbort=await getState();
+    const noReceipt=await rejected(store.acceptReport(original));
+    const wrongId=await rejected(store.acceptReport(original,{...receipt,reportId:'elsewhere'}));
+    const wrongSite=await rejected(store.acceptReport({...original,siteId:'solar'},receipt));
+    const invalidMap=await rejected(store.acceptReport({...original,evidenceRevisions:undefined},receipt));
+    const emptyAction=await rejected(store.acceptReport({...original,remediations:[...original.remediations,{...original.remediations[0]!,defectIds:[]}]},receipt));
+    const repeated=await rejected(store.acceptReport({...original,remediations:[{...original.remediations[0]!,defectIds:[id,other,id]}]},receipt));
+    const missing='unknown-observation';
+    const missingRecord=await rejected(store.acceptReport({...original,evidenceRevisions:{[id]:1,[missing]:1},
+      remediations:[{...original.remediations[0]!,defectIds:[id,missing]}]}, {...receipt,revisions:{[id]:1,[missing]:1},defectIds:[id,missing]}));
+    const mutable=structuredClone(original),ack=structuredClone(receipt);
+    const inFlight=store.acceptReport(mutable,ack);
+    mutable.summary='Late edit';mutable.remediations[0]!.costHigh=999;mutable.evidenceRevisions![id]=99;
+    ack.defectIds.splice(0);ack.revisions[other]=99;
+    const accepted=await inFlight;
+    const reordered={...original,evidenceRevisions:{[other]:1,[id]:1}};
+    const replay=await observer.acceptReport(reordered,receipt);
+    const badCost=await rejected(observer.acceptReport({...original,remediations:[{...original.remediations[0]!,costHigh:999}]},receipt));
+    const badOrder=await rejected(observer.acceptReport({...original,limitations:[...original.limitations].reverse()},receipt));
+    accepted.report.summary='Caller editing returned copy';
+    const stable=await observer.getLatestReport('mechanical');
+
+    // Stored, pre-snapshot reports may only gain a verified map with an identical body.
+    const legacy={...original,id:'legacy',createdAt:'2026-11-26T12:00:00.000Z'};
+    const {evidenceRevisions:unused,...withoutMap}=legacy;
+    const db=await new Promise<IDBDatabase>((resolve,reject)=>{
+      const req=indexedDB.open('fieldpulse-field-log');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+    });
+    await new Promise<void>((resolve,reject)=>{
+      const tx=db.transaction('reports','readwrite');tx.objectStore('reports').add(withoutMap);
+      tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);
+    });
+    db.close();
+    const legacyAck={...receipt,reportId:legacy.id};
+    const badEnrichment=await rejected(store.acceptReport({...legacy,title:'Replacement title'},legacyAck));
+    const unchanged=await observer.getLatestReport('mechanical');
+    const enriched=await store.acceptReport(legacy,legacyAck);
+    const persisted=await observer.getLatestReport('mechanical');
+    store.close();observer.close();
+    return {before,afterAbort,reportScheduled,writes,aborted,rolledBack:rolledBack?.id,demo:Object.keys(demo.acceptedRevisions).length,
+      emptyAction,repeated,noReceipt,wrongId,wrongSite,invalidMap,missingRecord,accepted:accepted.acceptedRevisions,replay:replay.acceptedRevisions,id,other,
+      badCost,badOrder,stable:stable?.summary,high:stable?.remediations[0]?.costHigh,badEnrichment,legacyUnchanged:unchanged?.evidenceRevisions===undefined,
+      enriched:enriched.report.evidenceRevisions,persisted:persisted?.evidenceRevisions};
+  });
+  expect(result.before).toEqual(['QUEUED_CLOUD','QUEUED_CLOUD']);
+  expect(result.afterAbort).toEqual(result.before);
+  expect(result.demo).toBe(0);
+  expect(result.aborted && result.reportScheduled && result.writes===2).toBe(true);
+  expect(result.rolledBack).toBe('prior');
+  expect(result.noReceipt && result.wrongId && result.wrongSite && result.invalidMap && result.missingRecord).toBe(true);
+  expect(result.emptyAction && result.repeated).toBe(true);
+  const exact={[result.id]:1,[result.other]:1};
+  expect(result.accepted).toEqual(exact);
+  expect(result.replay).toEqual(exact);
+  expect(result.badCost && result.badOrder).toBe(true);
+  expect(result.stable).toBe('Original report');
+  expect(result.high).toBe(8);
+  expect(result.badEnrichment && result.legacyUnchanged).toBe(true);
+  expect(result.enriched).toEqual(exact);
+  expect(result.persisted).toEqual(exact);
   await page.close();
 });
