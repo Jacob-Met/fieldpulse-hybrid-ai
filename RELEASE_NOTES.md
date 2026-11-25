@@ -1,5 +1,15 @@
 # FieldPulse release notes
 
+## 1.6.0 — Auditable field triage corrections
+
+Inspectors can correct a saved observation's severity and trade with a required reason. The original suggestion, raw note, location, readings, photos and model provenance remain intact. Each correction records its operation ID, expected revision and commit time in an append-only history. The current classification and safety action change together, the record advances one revision and a previously synced observation returns to the cloud queue. Replaying an identical operation returns the current record; stale or conflicting edits fail without changing evidence.
+
+The correction sheet retains the draft, keyboard focus and operation ID when storage fails. Once the IndexedDB transaction commits, failed cross-tab notification or display refresh cannot report the save as a failure. The detail panel distinguishes the original model assessment from the current human triage, and JSON, CSV, printable HTML and evidence ZIP exports preserve the history. Cloud validation checks the complete audit trail. Firestore writes reject divergent evidence even at an equal revision and require higher revisions to preserve the stored capture and correction ancestry.
+
+Validation on the frozen release source: strict TypeScript, 56 unit tests with 426 assertions, eleven real field-browser tests with 64 assertions, seven pending-report browser tests with 30 assertions, production build and desktop/mobile workflows. Forced transaction rollback retained the draft and retry UUID; a throwing peer notification still produced exactly one committed correction. Both viewports retained original photo hashes and exported the audit in all four formats. Lead and p3 each reviewed all eighteen screenshots. There were zero browser errors or horizontal overflow. Historical synced rows and report/receipt doubles are explicit test fixtures; reports in this run used the labeled local demo route.
+
+Android 1.6.0 (code 1006000) built offline in 1 minute 46 seconds. Its v2 debug signature, all three compiled native bridge methods and all twelve packaged web payload files were verified. The source, timing, APK digest and package checks are recorded in `media/android-build.json`. Physical-device inference, live Firebase/attestation and iOS compilation remain unverified. Software zoom/layout p95 measured 21.3 ms desktop and 2.8 ms mobile, with 0.9 ms medians; desktop exceeds the below-4 ms target. These shared-host software measurements do not establish physical-device performance.
+
 ## 1.5.0 — Exact locations and selectable overlaps
 
 When several observations occupy the same drawing touch target, the instrument presents their record numbers, severities and titles for selection. Mouse and touch use the same 22-pixel hit radius. Choosing a record preserves all saved coordinates, paints that pin last and removes the placement crosshair from ordinary selection. Enter or Space on a focused marker still opens that specific record. Mobile drawing touches suppress compatibility clicks so scrolling to the chooser cannot accidentally activate an export control.
