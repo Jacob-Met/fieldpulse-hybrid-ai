@@ -14,6 +14,7 @@ let store:Awaited<ReturnType<typeof createFieldStore>>|null=null;
 let allRecords:DefectRecord[]=[];
 let refreshSequence=0;
 let refreshPending=false;
+let reconnectPending=false;
 let captureId:string|null=null;
 const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('fieldpulse-records'):null;
 const plan=()=>sitePlans.find(p=>p.id===state.siteId)??sitePlans[0]!;
@@ -46,17 +47,83 @@ async function refreshSaved(message:string){
   try{await refresh();}
   catch{refreshPending=true;state.notice+=' Other register updates could not be refreshed. '+message;}
 }
+function requestReconnect(){
+  if(state.deadZone||!state.online||!state.cloudReady)return;
+  reconnectPending=true;drainReconnect();
+}
+function drainReconnect(){
+  if(!reconnectPending)return;
+  if(state.deadZone||!state.online||!state.cloudReady){reconnectPending=false;return;}
+  if(!store||!state.storageReady||state.busy||state.captureOpen)return;
+  // Consume before starting. A failure alone cannot schedule another cloud attempt.
+  reconnectPending=false;void escalate(true);
+}
 function finishOperation(){
   state.busy=false;render();
   if(refreshPending){
     refreshPending=false;
     void refresh().then(render).catch(()=>{refreshPending=true;});
   }
+  drainReconnect();
 }
 function endMeasuring(){
   // Clear controller state first so the board's exit callback cannot trigger a stale render.
   state.planMeasurement=null;
   board.setMeasuring(false);
+}
+async function escalate(automatic=false){
+  if(!store||state.busy)return;
+  if(state.deadZone||!state.online){state.notice='Reconnect or turn off dead-zone mode to prepare the inspection report.';render();return;}
+  const drawing=plan(),localStore=store;
+  const priorNotice=state.notice;
+  state.busy=true;
+  state.notice=state.cloudReady?'Preparing Firebase engineering review…':'Preparing an illustrative local report. Firebase is not configured.';render();
+  try{
+    let batch:NonNullable<ReturnType<typeof selectEscalationBatch>>;
+    try{
+      const snapshot=await localStore.getExportSnapshot(drawing.id);
+      showSnapshot(drawing.id,snapshot);
+      const selected=selectEscalationBatch(snapshot.records,drawing.id,state.cloudReady?'cloud':'demo');
+      if(!selected){state.notice=automatic?priorNotice:'No outstanding defects to escalate for this drawing.';return;}
+      batch=selected;
+      await localStore.queue(batch.pendingIds);
+    }catch(e){state.notice=`Report preparation pending. ${errorText(e)} Local evidence remains available.`;return;}
+    const pendingIds=batch.pendingIds,pendingSet=new Set(pendingIds);
+    const pendingRevisions=Object.fromEntries(batch.records.filter(record=>pendingSet.has(record.id)).map(record=>[record.id,record.revision??1]));
+    try{await refresh();}catch{refreshPending=true;}
+    render();
+    // Keep this exact evidence snapshot even if another tab reviews a record during generation.
+    let result:EscalationResult;
+    try{result=await escalateInspection(batch.records,drawing);}
+    catch(e){
+      const message=errorText(e);
+      try{await localStore.recordFailure(pendingRevisions,message);}catch{/* Retain the generation/acknowledgment failure. */}
+      try{await refresh();}catch{refreshPending=true;}
+      state.notice=`Report pending. ${message} Captures remain stored on this device.`;
+      publishActivity('Escalation deferred; local queue retained','sync');
+      return;
+    }
+    let accepted:ReportAcceptance;
+    try{accepted=await localStore.acceptReport(result.report,result.receipt);}
+    catch(e){
+      state.notice=reportAcceptanceFailure(Boolean(result.receipt),errorText(e));
+      try{await refresh();}catch{refreshPending=true;}
+      publishActivity(result.receipt?'Firebase acknowledged; local report save pending':'Generated report awaiting local save','sync');
+      return;
+    }
+    // Persistence is complete. A failed display read must not recast it as a failed report.
+    state.report=accepted.report;
+    let refreshed=true;
+    try{await refresh();}catch{refreshed=false;refreshPending=true;}
+    state.notice=result.message;
+    if(result.receipt){
+      const current=pendingIds.filter(id=>accepted.acceptedRevisions[id]===pendingRevisions[id]).length;
+      state.notice=`Firebase acknowledged a report covering ${batch.records.length} observations. ${current} of ${pendingIds.length} pending revisions accepted locally${current<pendingIds.length?'; newer revisions were skipped':''}.`;
+    }
+    if(!refreshed)state.notice+=' The displayed register could not be refreshed. The report is saved.';
+    if(batch.omitted)state.notice+=` ${batch.omitted} observations are outside this report.`;
+    publishActivity(result.receipt?`Report covers ${batch.records.length} observations · ${pendingIds.length} pending records submitted`:`Local report covers ${batch.records.length} observations · ${pendingIds.length} pending records remain queued`,'sync');
+  }finally{finishOperation();}
 }
 const actions:UIActions={
   onSite(id){
@@ -69,9 +136,10 @@ const actions:UIActions={
   onToggleDeadZone(){
     if(state.busy){state.notice='Finish the current operation before changing connection mode.';render();return;}
     state.deadZone=!state.deadZone;remember('fieldpulse.deadZone',String(state.deadZone));
+    if(state.deadZone)reconnectPending=false;
     state.notice=state.deadZone?'Dead-zone mode. Capture and triage stay on this device.':state.online?'Connection restored. Your records are ready for report review.':'Device is offline. Local capture remains available.';
     event(state.deadZone?'Dead-zone mode enabled':'Connection mode restored');render();
-    if(!state.deadZone&&state.online&&state.cloudReady&&state.records.some(r=>r.syncState!=='SYNCED_FIRESTORE'))void actions.onEscalate();
+    if(!state.deadZone)requestReconnect();
   },
   async onCapture(draft){
     if(!store||!state.storageReady||state.busy)return;
@@ -117,59 +185,7 @@ const actions:UIActions={
   },
   onFilter(value){state.filter=value;state.selectionIds=[];render();},
   onTradeFilter(value){state.tradeFilter=value;state.selectionIds=[];render();},
-  async onEscalate(){
-    if(!store||state.busy)return;
-    if(state.deadZone||!state.online){state.notice='Reconnect or turn off dead-zone mode to prepare the inspection report.';render();return;}
-    const drawing=plan(),localStore=store;
-    state.busy=true;
-    state.notice=state.cloudReady?'Preparing Firebase engineering review…':'Preparing an illustrative local report. Firebase is not configured.';render();
-    try{
-      let batch:NonNullable<ReturnType<typeof selectEscalationBatch>>;
-      try{
-        const snapshot=await localStore.getExportSnapshot(drawing.id);
-        showSnapshot(drawing.id,snapshot);
-        const selected=selectEscalationBatch(snapshot.records,drawing.id,state.cloudReady?'cloud':'demo');
-        if(!selected){state.notice='No outstanding defects to escalate for this drawing.';return;}
-        batch=selected;
-        await localStore.queue(batch.pendingIds);
-      }catch(e){state.notice=`Report preparation pending. ${errorText(e)} Local evidence remains available.`;return;}
-      const pendingIds=batch.pendingIds,pendingSet=new Set(pendingIds);
-      const pendingRevisions=Object.fromEntries(batch.records.filter(record=>pendingSet.has(record.id)).map(record=>[record.id,record.revision??1]));
-      try{await refresh();}catch{refreshPending=true;}
-      render();
-      // Keep this exact evidence snapshot even if another tab reviews a record during generation.
-      let result:EscalationResult;
-      try{result=await escalateInspection(batch.records,drawing);}
-      catch(e){
-        const message=errorText(e);
-        try{await localStore.recordFailure(pendingRevisions,message);}catch{/* Retain the generation/acknowledgment failure. */}
-        try{await refresh();}catch{refreshPending=true;}
-        state.notice=`Report pending. ${message} Captures remain stored on this device.`;
-        publishActivity('Escalation deferred; local queue retained','sync');
-        return;
-      }
-      let accepted:ReportAcceptance;
-      try{accepted=await localStore.acceptReport(result.report,result.receipt);}
-      catch(e){
-        state.notice=reportAcceptanceFailure(Boolean(result.receipt),errorText(e));
-        try{await refresh();}catch{refreshPending=true;}
-        publishActivity(result.receipt?'Firebase acknowledged; local report save pending':'Generated report awaiting local save','sync');
-        return;
-      }
-      // Persistence is complete. A failed display read must not recast it as a failed report.
-      state.report=accepted.report;
-      let refreshed=true;
-      try{await refresh();}catch{refreshed=false;refreshPending=true;}
-      state.notice=result.message;
-      if(result.receipt){
-        const current=pendingIds.filter(id=>accepted.acceptedRevisions[id]===pendingRevisions[id]).length;
-        state.notice=`Firebase acknowledged a report covering ${batch.records.length} observations. ${current} of ${pendingIds.length} pending revisions accepted locally${current<pendingIds.length?'; newer revisions were skipped':''}.`;
-      }
-      if(!refreshed)state.notice+=' The displayed register could not be refreshed. The report is saved.';
-      if(batch.omitted)state.notice+=` ${batch.omitted} observations are outside this report.`;
-      publishActivity(result.receipt?`Report covers ${batch.records.length} observations · ${pendingIds.length} pending records submitted`:`Local report covers ${batch.records.length} observations · ${pendingIds.length} pending records remain queued`,'sync');
-    }finally{finishOperation();}
-  },
+  onEscalate(){return escalate();},
   async onExport(format){
     if(!store||state.busy)return;
     const drawing=plan(),localStore=store;
@@ -188,7 +204,7 @@ const actions:UIActions={
     const centered=!state.position;state.position??={x:0.5,y:0.5};state.selectionIds=[];state.captureOpen=true;
     state.notice=centered?'New observation at the drawing center. Close and tap the drawing to use another location.':'New observation at the selected drawing position.';render();
   },
-  onCloseCapture(){if(!state.busy){captureId=null;state.captureOpen=false;render();}},
+  onCloseCapture(){if(!state.busy){captureId=null;state.captureOpen=false;render();drainReconnect();}},
   async onMarkReviewed(id){
     if(!store||!state.storageReady||state.busy)return;
     state.busy=true;state.notice='Saving the human review on this device…';render();
@@ -295,7 +311,7 @@ function render(){
 }
 render();
 async function initialize(){
-  try{store=await createFieldStore();await refresh();state.storageReady=true;state.notice='Training drawings loaded. Tap the plan to log an observation. Sample records are labeled.';event('Local register ready · sample training site');render();}
+  try{store=await createFieldStore();await refresh();state.storageReady=true;state.notice='Training drawings loaded. Tap the plan to log an observation. Sample records are labeled.';event('Local register ready · sample training site');render();drainReconnect();}
   catch(e){state.notice=`Local storage unavailable. ${errorText(e)} Enable site storage before capturing.`;render();}
 }
 void initialize();
@@ -303,8 +319,8 @@ channel?.addEventListener('message',()=>{
   if(state.busy){refreshPending=true;return;}
   void refresh().then(render).catch(()=>{refreshPending=true;});
 });
-window.addEventListener('online',()=>{state.online=true;state.notice='Device reconnected. Local records are intact.';render();if(!state.deadZone&&state.cloudReady)void actions.onEscalate();});
-window.addEventListener('offline',()=>{state.online=false;state.notice='Device offline. Captures stay in the local register.';render();});
+window.addEventListener('online',()=>{state.online=true;state.notice='Device reconnected. Local records are intact.';render();requestReconnect();});
+window.addEventListener('offline',()=>{reconnectPending=false;state.online=false;state.notice='Device offline. Captures stay in the local register.';render();});
 window.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]'))return;
   if(e.target instanceof HTMLElement&&(e.target.matches('input,textarea,select')||e.target.isContentEditable))return;
