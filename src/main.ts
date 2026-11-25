@@ -1,4 +1,4 @@
-import { createFieldStore, createPinboard, exportRecords, exportEvidenceBundle, matchesRegisterQuery, sitePlans, type ExportSnapshot } from './field';
+import { createFieldStore, createPinboard, exportRecords, exportEvidenceBundle, matchesRegisterQuery, readOriginStorage, requestOriginPersistence, sitePlans, type ExportSnapshot, type OriginStorageStatus, type PersistenceRequestResult } from './field';
 import { getRouteStatus, structureDefect, escalateInspection, selectEscalationBatch } from './ai';
 import { createUI } from './ui';
 import { reportAcceptanceFailure } from './operation-notices';
@@ -16,6 +16,8 @@ let refreshSequence=0;
 let refreshPending=false;
 let reconnectPending=false;
 let captureId:string|null=null;
+let storageSequence=0;
+let storageRead:Promise<void>|null=null;
 const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('fieldpulse-records'):null;
 const plan=()=>sitePlans.find(p=>p.id===state.siteId)??sitePlans[0]!;
 const matchesView=(record:DefectRecord)=>(state.filter==='all'||record.severity===state.filter)&&(state.tradeFilter==='all'||record.trade===state.tradeFilter)&&matchesRegisterQuery(record,state.registerQuery??'');
@@ -25,6 +27,45 @@ function revealRecordFilters(record:DefectRecord){
   if(state.tradeFilter!=='all'&&state.tradeFilter!==record.trade){state.tradeFilter='all';cleared=true;}
   if(!matchesRegisterQuery(record,state.registerQuery??'')){state.registerQuery='';cleared=true;}
   return cleared;
+}
+function invalidateStorageRead(){
+  ++storageSequence;storageRead=null;state.storageChecking=false;
+}
+function refreshStorageProtection(){
+  if(storageRead)return storageRead;
+  const sequence=++storageSequence;
+  state.storageChecking=true;
+  render();
+  storageRead=readOriginStorage().then(status=>{
+    if(sequence!==storageSequence)return;
+    // An unavailable passive probe does not contradict a grant confirmed in this page.
+    const confirmed=state.persistenceRequest==='granted'&&state.storageProtection?.protection==='persistent';
+    state.storageProtection=confirmed&&(status.protection==='unknown'||status.protection==='unsupported')?
+      {...status,protection:'persistent'}:status;
+  }).catch(()=>{
+    if(sequence!==storageSequence)return;
+    state.storageProtection={protection:'unknown',canRequest:false,usageBytes:null,quotaBytes:null};
+  }).finally(()=>{
+    if(sequence!==storageSequence)return;
+    storageRead=null;state.storageChecking=false;render();
+  });
+  return storageRead;
+}
+function protectStorage(){
+  if(state.persistenceRequest==='pending')return;
+  invalidateStorageRead();
+  // Invoke before rendering or awaiting so the host receives this activation.
+  const pending=requestOriginPersistence();
+  state.persistenceRequest='pending';render();
+  const finish=(result:PersistenceRequestResult)=>{
+    invalidateStorageRead();state.persistenceRequest=result;
+    if(result==='granted'){
+      const prior:OriginStorageStatus=state.storageProtection??{protection:'unknown',canRequest:false,usageBytes:null,quotaBytes:null};
+      state.storageProtection={...prior,protection:'persistent'};
+    }
+    void refreshStorageProtection();
+  };
+  void pending.then(finish,()=>finish('unconfirmed'));
 }
 const errorText=(e:unknown)=>e instanceof Error?e.message.slice(0,240):'The operation could not be completed.';
 const event=(text:string,kind:'capture'|'sync'|'system'='system')=>{state.activity=[{id:crypto.randomUUID(),at:new Date().toISOString(),text,kind},...state.activity].slice(0,30);};
@@ -192,6 +233,8 @@ const actions:UIActions={
   onFilter(value){state.filter=value;state.selectionIds=[];render();},
   onTradeFilter(value){state.tradeFilter=value;state.selectionIds=[];render();},
   onRegisterQuery(value){state.registerQuery=value.slice(0,160);state.selectionIds=[];render();},
+  onCheckStorage(){void refreshStorageProtection();},
+  onProtectStorage:protectStorage,
   onEscalate(){return escalate();},
   async onExport(format){
     if(!store||state.busy)return;
@@ -322,6 +365,9 @@ async function initialize(){
   catch(e){state.notice=`Local storage unavailable. ${errorText(e)} Enable site storage before capturing.`;render();}
 }
 void initialize();
+void refreshStorageProtection();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void refreshStorageProtection();});
+window.addEventListener('pageshow',()=>{void refreshStorageProtection();});
 channel?.addEventListener('message',()=>{
   if(state.busy){refreshPending=true;return;}
   void refresh().then(render).catch(()=>{refreshPending=true;});
