@@ -59,7 +59,11 @@ export function createCorrectionEditor(root: HTMLElement, persist: UIActions['on
       else error.textContent = getNotice() || 'The correction could not be saved. Your entries are retained.';
     } catch (cause) {
       error.textContent = cause instanceof Error ? cause.message : 'The correction could not be saved. Your entries are retained.';
-    } finally { saving = false; sync(); }
+    } finally {
+      saving = false;
+      sync();
+      if (dialog.open) reason.focus({preventScroll:true});
+    }
   });
   function open(record: DefectRecord) {
     if (!persist || dialog.open) return;

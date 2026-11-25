@@ -42,6 +42,7 @@ export async function correctOffline(page,mode,before,stored,snapshot) {
   },previous.id);
   await save.click();
   await dialog.locator('[role=alert]').filter({hasText:/\S/}).waitFor();
+  assert.ok(await note.evaluate(node=>node===document.activeElement),'Failure restores keyboard focus to the retained correction reason');
   const attempted=await page.evaluate(()=>window.__fpAbortedCorrection);
   assert.equal(attempted.expectedRevision,previous.revision);
   assert.equal(await severity.inputValue(),nextSeverity);
