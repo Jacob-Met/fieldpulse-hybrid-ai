@@ -1,4 +1,4 @@
-import type { ZoomStatus } from '../field';
+import { matchesRegisterQuery, type ZoomStatus } from '../field';
 import type { AppState, ExportFormat, SiteId, UIActions } from '../types';
 import { icon } from './icons';
 import { createCorrectionEditor } from './corrections';
@@ -42,6 +42,18 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
   const newDefect = el<HTMLButtonElement>('[data-testid="new-defect"]');
   const save = el<HTMLButtonElement>('[data-testid="save-defect"]');
   const escalate = el<HTMLButtonElement>('[data-testid="escalate"]');
+  const query = el<HTMLInputElement>('#register-query');
+  const clearQuery = el<HTMLButtonElement>('#clear-query');
+  el('.register-search').hidden = !actions.onRegisterQuery;
+  let composingQuery = false;
+  function publishQuery() {
+    if (!composingQuery && query.value !== (state?.registerQuery ?? '')) actions.onRegisterQuery?.(query.value);
+  }
+  const queryEvents = new AbortController();
+  const queryListener = {signal:queryEvents.signal};
+  query.addEventListener('compositionstart', () => { composingQuery = true; }, queryListener);
+  query.addEventListener('compositionend', () => { composingQuery = false; publishQuery(); }, queryListener);
+  query.addEventListener('input', publishQuery, queryListener);
   const severity = el<HTMLSelectElement>('#severity');
   const trade = el<HTMLSelectElement>('#trade');
   const mobileSite = el<HTMLSelectElement>('#mobile-site');
@@ -81,6 +93,13 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
   const click = (event: MouseEvent) => {
     const button = (event.target as Element).closest<HTMLButtonElement>('button');
     if (!button || button.disabled) return;
+    if (button === clearQuery) {
+      composingQuery = false;
+      query.value = '';
+      publishQuery();
+      query.focus({preventScroll:true});
+      return;
+    }
     const d = button.dataset;
     if (d.section) goSection(d.section);
     if (d.site) { actions.onSite(d.site as SiteId); goSection('workspace'); }
@@ -144,11 +163,16 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
     if (!plan) return;
     if (siteId && siteId !== plan.id) {
       form.reset();
+      composingQuery = false;
       zoomAnnouncement.textContent = '';
     }
     siteId = plan.id;
     const all = next.records.filter(item => item.siteId === plan.id);
-    const filtered = all.filter(item => (next.filter === 'all' || item.severity === next.filter) && (next.tradeFilter === 'all' || item.trade === next.tradeFilter));
+    const text = next.registerQuery ?? '';
+    if (!composingQuery && query.value !== text) query.value = text;
+    clearQuery.disabled = !query.value;
+    const filtered = all.filter(item => (next.filter === 'all' || item.severity === next.filter) &&
+      (next.tradeFilter === 'all' || item.trade === next.tradeFilter) && matchesRegisterQuery(item, text));
     const selected = all.find(item => item.id === next.selectedId);
     const offline = next.deadZone || !next.online;
     el('[data-testid="dead-zone"]').setAttribute('aria-pressed', String(next.deadZone));
@@ -178,7 +202,7 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
       blueprint.setAttribute('aria-describedby', 'measure-status');
     } else blueprint.removeAttribute('aria-describedby');
     txt('#record-count', pad(filtered.length)); severity.value = next.filter; trade.value = next.tradeFilter;
-    html('#records', filtered.length ? filtered.map(item => registerRow(item, next.selectedId)).join('') : '<div class="empty"><b>No matching defects</b><p>Log an observation or change the filters.</p></div>');
+    html('#records', filtered.length ? filtered.map(item => registerRow(item, next.selectedId)).join('') : `<div class="empty"><b>No matching defects</b><p>${text ? 'Try another search or change the filters.' : 'Log an observation or change the filters.'}</p></div>`);
     txt('#list-foot', `${filtered.length} of ${all.length} defects on this drawing`);
     const nearby = filtered.filter(record => next.selectionIds.includes(record.id)).sort((a,b) => a.number-b.number || a.id.localeCompare(b.id));
     const chooser = nearby.length > 1 ? selectionChooser(nearby) : '';
@@ -208,5 +232,5 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
     if (next.captureOpen && !dialog.open) { previousFocus = document.activeElement as HTMLElement; dialog.showModal(); note.focus({ preventScroll: true }); }
     if (!next.captureOpen && dialog.open) { dialog.close(); (previousFocus?.isConnected ? previousFocus : newDefect)?.focus({ preventScroll: true }); }
   }
-  return { blueprint, render, revealSelection, revealDrawing, setZoomStatus, destroy() { blueprint.removeEventListener('touchstart', drawingTouchStart); editor.destroy(); gallery.destroy(); root.removeEventListener('click', click); root.removeEventListener('change', change); note.removeEventListener('input', input); form.removeEventListener('submit', submit); dialog.removeEventListener('cancel', cancel); dialog.close(); root.replaceChildren(); } };
+  return { blueprint, render, revealSelection, revealDrawing, setZoomStatus, destroy() { queryEvents.abort(); blueprint.removeEventListener('touchstart', drawingTouchStart); editor.destroy(); gallery.destroy(); root.removeEventListener('click', click); root.removeEventListener('change', change); note.removeEventListener('input', input); form.removeEventListener('submit', submit); dialog.removeEventListener('cancel', cancel); dialog.close(); root.replaceChildren(); } };
 }
