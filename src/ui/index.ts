@@ -1,3 +1,4 @@
+import type { ZoomStatus } from '../field';
 import type { AppState, ExportFormat, SiteId, UIActions } from '../types';
 import { icon } from './icons';
 import { createCorrectionEditor } from './corrections';
@@ -12,6 +13,17 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
   const el = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   el<HTMLDetailsElement>('.map-layers').hidden = !actions.onLayer;
 
+  const zoomReading = el<HTMLOutputElement>('#zoom-reading');
+  const zoomAnnouncement = el('#zoom-announcement');
+  const zoomOut = el<HTMLButtonElement>('[data-zoom="out"]');
+  const zoomIn = el<HTMLButtonElement>('[data-zoom="in"]');
+  function setZoomStatus(view: ZoomStatus, announce: boolean) {
+    const reading = 'Zoom ' + view.percent + '%';
+    if (zoomReading.value !== reading) zoomReading.value = reading;
+    zoomOut.setAttribute('aria-disabled', String(view.atMin));
+    zoomIn.setAttribute('aria-disabled', String(view.atMax));
+    if (announce) zoomAnnouncement.textContent = 'Drawing zoom ' + view.percent + '%.';
+  }
   const measure = el<HTMLButtonElement>('#measure-plan');
   measure.hidden = !actions.onToggleMeasuring;
   const bundle = el<HTMLButtonElement>('[data-testid="evidence-bundle"]');
@@ -79,7 +91,7 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
       actions.onToggleMeasuring?.();
       if (state?.planMeasurement) blueprint.querySelector<SVGSVGElement>('svg')?.focus({ preventScroll: true });
     }
-    if (d.zoom) actions.onZoom(d.zoom as 'in' | 'out' | 'fit');
+    if (d.zoom && button.getAttribute('aria-disabled') !== 'true') actions.onZoom(d.zoom as 'in' | 'out' | 'fit');
     const recordId = d.defectId ?? d.sourceId;
     if (recordId) {
       actions.onSelect(recordId);
@@ -193,5 +205,5 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
     if (next.captureOpen && !dialog.open) { previousFocus = document.activeElement as HTMLElement; dialog.showModal(); note.focus({ preventScroll: true }); }
     if (!next.captureOpen && dialog.open) { dialog.close(); (previousFocus?.isConnected ? previousFocus : newDefect)?.focus({ preventScroll: true }); }
   }
-  return { blueprint, render, revealSelection, revealDrawing, destroy() { blueprint.removeEventListener('touchstart', drawingTouchStart); editor.destroy(); gallery.destroy(); root.removeEventListener('click', click); root.removeEventListener('change', change); note.removeEventListener('input', input); form.removeEventListener('submit', submit); dialog.removeEventListener('cancel', cancel); dialog.close(); root.replaceChildren(); } };
+  return { blueprint, render, revealSelection, revealDrawing, setZoomStatus, destroy() { blueprint.removeEventListener('touchstart', drawingTouchStart); editor.destroy(); gallery.destroy(); root.removeEventListener('click', click); root.removeEventListener('change', change); note.removeEventListener('input', input); form.removeEventListener('submit', submit); dialog.removeEventListener('cancel', cancel); dialog.close(); root.replaceChildren(); } };
 }
