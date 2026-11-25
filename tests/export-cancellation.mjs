@@ -7,6 +7,15 @@ export async function inspectExportCancellation(page, { photoSize, snapshot, mod
   const feedback = page.getByTestId('evidence-progress');
   const capture = page.getByTestId('new-defect');
   const notice = page.locator('#notice');
+  async function checkFormats(unavailable) {
+    const states = await page.locator('.export-controls button[data-export]').evaluateAll(buttons =>
+      buttons.map(button => ({format:button.dataset.export, ariaDisabled:button.getAttribute('aria-disabled'), disabled:button.disabled})));
+    assert.deepEqual(states.map(state => state.format), ['json','csv','html']);
+    for (const state of states) {
+      assert.equal(state.ariaDisabled, String(unavailable), state.format+' availability');
+      assert.equal(state.disabled, false, state.format+' retains native keyboard focus');
+    }
+  }
   const zipDownloads = [];
   const track = download => {
     if (/\.zip$/i.test(download.suggestedFilename())) zipDownloads.push(download.suggestedFilename());
@@ -42,6 +51,7 @@ export async function inspectExportCancellation(page, { photoSize, snapshot, mod
     await cancel.waitFor();
     assert.ok(await cancel.isEnabled());
     assert.ok(await bundle.isDisabled() && await capture.isDisabled());
+    await checkFormats(true);
     assert.match(await feedback.innerText(), /Preparing evidence ZIP/i);
     const box = await cancel.boundingBox();
     assert.ok(box && box.width >= 44 && box.height >= 44);
@@ -52,6 +62,7 @@ export async function inspectExportCancellation(page, { photoSize, snapshot, mod
     await cancel.press('Enter');
     await cancel.waitFor({state:'hidden'});
     assert.ok(await capture.isEnabled() && await bundle.isEnabled(), 'Cancel releases controls while the photo read is still held');
+    await checkFormats(false);
     assert.equal(await feedback.textContent(), '');
     assert.ok(await bundle.evaluate(button => document.activeElement === button));
     assert.match(await notice.innerText(), /cancel/i);

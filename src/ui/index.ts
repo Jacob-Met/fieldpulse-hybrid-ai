@@ -27,6 +27,7 @@ export function createUI(root: HTMLElement, actions: UIActions) {
   }
   const measure = el<HTMLButtonElement>('#measure-plan');
   measure.hidden = !actions.onToggleMeasuring;
+  const formatButtons = root.querySelectorAll<HTMLButtonElement>('.export-controls button[data-export]');
   const bundle = el<HTMLButtonElement>('[data-testid="evidence-bundle"]');
   bundle.hidden = !actions.onEvidenceBundle;
   const cancelBundle = el<HTMLButtonElement>('[data-testid="cancel-evidence-export"]');
@@ -176,7 +177,7 @@ export function createUI(root: HTMLElement, actions: UIActions) {
     }
     if (d.locate) actions.onLocateOnDrawing?.(d.locate);
     if (d.review) void actions.onMarkReviewed(d.review);
-    if (d.export) actions.onExport(d.export as ExportFormat);
+    if (d.export && button.getAttribute('aria-disabled') !== 'true') actions.onExport(d.export as ExportFormat);
     if (d.close !== undefined) actions.onCloseCapture();
   };
   const change = (event: Event) => {
@@ -272,6 +273,7 @@ export function createUI(root: HTMLElement, actions: UIActions) {
     txt('#notice', next.notice); txt('#capture-notice', next.notice);
     txt('#capture-site', `${plan.shortName} · ${plan.drawingNumber}`); txt('#capture-position', next.position ? `X ${next.position.x.toFixed(3)} / Y ${next.position.y.toFixed(3)}` : 'Place a pin on the drawing');
     newDefect.disabled = !next.storageReady || next.busy; save.disabled = submitPending || next.busy || !next.storageReady;
+    for (const button of formatButtons) button.setAttribute('aria-disabled', String(!next.storageReady || next.busy));
     syncBundleControls();
     escalate.disabled = offline || next.busy || !all.length;
     escalate.title = offline ? 'Reconnect to escalate' : 'Escalate drawing defects';
