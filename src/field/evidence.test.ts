@@ -237,3 +237,19 @@ test('print and archived reports list every original photo in capture order with
     expect(JSON.parse(manifest.stdout.toString()).attachments.map((file:{photoId:string})=>file.photoId)).toEqual(a.photoIds);
   } finally {await rm(folder,{recursive:true,force:true});}
 });
+
+test('ambiguous duplicate photo membership rejects print and ZIP before reading bytes and preserves the raw ledger',async()=>{
+  const {a,photo}=evidence();
+  const id='same-original';
+  a.photoIds=[id,id];
+  a.photoCallouts=[{calloutId:'b5905249-0e62-4ae7-87e8-1223ade79aa1',photoId:id,expectedRevision:1,
+    appliedAt:at,position:{x:.4,y:.8},text:'One note'}];
+  const error='Observation #'+a.number+' lists a duplicate original photo ID. Attachment numbering is ambiguous.';
+  expect(()=>serializeRecords('html',[a],plan,null,at)).toThrow(error);
+  const fetched:string[]=[];
+  await expect(buildEvidenceBundle([a],plan,null,async id=>{fetched.push(id);return photo;},at)).rejects.toThrow(error);
+  expect(fetched).toEqual([]);
+  const raw=JSON.parse(serializeRecords('json',[a],plan,null,at));
+  expect(raw.records[0].photoIds).toEqual([id,id]);
+  expect(raw.records[0].photoCallouts).toEqual(a.photoCallouts);
+});

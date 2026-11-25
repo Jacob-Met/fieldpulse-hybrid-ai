@@ -91,6 +91,9 @@ export function photoNotes(points:PhotoCallout[]):string {
 
 function photoHistory(record:DefectRecord):string {
   if (!record.photoIds.length) return '';
+  if (new Set(record.photoIds).size !== record.photoIds.length) {
+    throw new Error('Observation #'+record.number+' lists a duplicate original photo ID. Attachment numbering is ambiguous.');
+  }
   const callouts=record.photoCallouts ?? [];
   const sections=record.photoIds.map((id,index)=>{
     const points=callouts.filter(point=>point.photoId===id);
