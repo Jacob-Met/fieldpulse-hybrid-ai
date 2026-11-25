@@ -118,6 +118,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
     pointers.clear();tracking=null;
     measurement=enabled ? {start:null,end:null,meters:null} : null;
     keyboardCursor=null;
+    cursorEdgeMargin=false;
     overlay?.querySelector('[data-placement-cursor]')?.remove();
     if (!measurement && draft) addMarker(draft);
     labelDrawing();paintRuler();
@@ -128,8 +129,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
     const w = plan.width / scale, h = plan.height / scale;
     const units=viewport.width>0 && viewport.height>0 ? Math.max(w/viewport.width,h/viewport.height) : null;
     let marginX=0,marginY=0;
-    if (!keyboardCursor) cursorEdgeMargin=false;
-    else if (revealCursor) cursorEdgeMargin=true;
+    if (revealCursor && keyboardCursor) cursorEdgeMargin=true;
     if ((located || cursorEdgeMargin) && units!==null) {
       const halfX=viewport.width*units/2,halfY=viewport.height*units/2;
       if (revealCursor && keyboardCursor) {
@@ -212,12 +212,12 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
     }
     overlay.append(wrap);
   }
-  function clearKeyboardCursor() {
+  function clearKeyboardCursor(keepCamera=false) {
     if (!keyboardCursor) return;
     keyboardCursor=null;
     overlay?.querySelector('[data-placement-cursor]')?.remove();
     if (!measurement && draft) addMarker(draft);
-    updateView();
+    if (!keepCamera) {cursorEdgeMargin=false;updateView();}
   }
   function isInside(p: Position) { return plan && p.x>=0 && p.y>=0 && p.x<=plan.width && p.y<=plan.height; }
   function placePoint(position:Position) {
@@ -240,7 +240,9 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
   container.addEventListener('pointerdown',e=>{
     if (!svg || e.button!==0 || pointers.size>=2) return;
     cancelZoomGesture();
-    clearKeyboardCursor();
+    // The tap must hit the sheet that was visible on pointerdown. Keep its edge allowance
+    // through ordinary renders; a drag or zoom will release it when the camera moves.
+    clearKeyboardCursor(true);
     const pos=xy(e);
     const marker = e.target instanceof Element ? e.target.closest('[data-pin-id]') : null;
     if (pointers.size===0) tracking={start:pos,marker:marker?.getAttribute('data-pin-id') ?? null,moved:false};
@@ -262,6 +264,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
     const to=toSheet(nextPinch?.mid ?? current,inverse);
     if (!from || !to) return;
     located=null;
+    cursorEdgeMargin=false;
     cx+=from.x-to.x; cy+=from.y-to.y;
     if (oldPinch && nextPinch && oldPinch.span>0) {
       const before=zoomPercent();
@@ -327,7 +330,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
     const anchor=measurement ? focusedPoint ?? measurement.end ?? measurement.start : draft;
     const p=keyboardCursor ?? anchor ?? {x:cx/plan.width,y:cy/plan.height};
     const step=(e.shiftKey ? .05 : .01) / scale;
-    if (e.key==='Enter' || e.key===' ') { e.preventDefault(); keyboardCursor=null; placePoint(p); return; }
+    if (e.key==='Enter' || e.key===' ') { e.preventDefault(); keyboardCursor=null;cursorEdgeMargin=false;placePoint(p);return; }
     if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) return;
     e.preventDefault();
     // Arrowing off a pin starts a new placement there. The sheet then owns the cursor and its Enter/Space activation.
@@ -358,6 +361,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
       viewport=bounds;
       located=record;
       keyboardCursor=null;
+      cursorEdgeMargin=false;
       overlay.querySelector('[data-placement-cursor]')?.remove();
       updateView();
       if (overlay.lastElementChild!==marker) overlay.append(marker);

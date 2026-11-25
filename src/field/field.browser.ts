@@ -1152,6 +1152,20 @@ test('keyboard crosshairs stay visible at the same sheet position across rotatio
     expect(result.committed!.y).toBeCloseTo(result.wide.position.y,7);
     expect(result.edge.position.x).toBe(1);expect(result.edge.nearestEdge).toBeGreaterThanOrEqual(16.99);
     expect(result.zoom).toBe('196');
+    // Tap just inside the displayed sheet edge and allow an ordinary render while held.
+    const tap=await page.evaluate(edge=>{
+      const svg=document.querySelector<SVGSVGElement>('#drawing svg')!,matrix=svg.getScreenCTM()!;
+      const center=new DOMPoint(edge.x*1000,edge.y*610).matrixTransform(matrix);
+      const x=Math.floor(center.x)-2,y=Math.round(center.y);
+      const expected=new DOMPoint(x,y).matrixTransform(matrix.inverse());
+      return {x,y,expected:{x:expected.x/1000,y:expected.y/610},view:svg.getAttribute('viewBox')};
+    },result.edge.position);
+    await page.mouse.move(tap.x,tap.y);await page.mouse.down();
+    await page.evaluate(()=>window.board.render(window.field.sitePlans[0]!,[],null,null));
+    expect(await page.locator('#drawing svg').getAttribute('viewBox')).toBe(tap.view);
+    await page.mouse.up();
+    const placed=await page.evaluate(ruler=>ruler ? window.measurements.at(-1)?.end : window.pinPosition,measuring);
+    expect(placed!.x).toBeCloseTo(tap.expected.x,7);expect(placed!.y).toBeCloseTo(tap.expected.y,7);
   }
   await page.close();
 });
