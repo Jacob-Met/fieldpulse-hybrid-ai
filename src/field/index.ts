@@ -4,3 +4,4 @@ export { sitePlans, type DrawingLayer } from './plans';
 export { exportRecords } from './exports';
 export { exportEvidenceBundle } from './evidence';
 export { matchesRegisterQuery } from './register-search';
+export { readOriginStorage, requestOriginPersistence, type OriginStorageStatus, type PersistenceRequestResult } from './origin-storage';
