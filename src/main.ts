@@ -9,7 +9,7 @@ const saved=(key:string,fallback:string)=>{try{return localStorage.getItem(key)?
 const remember=(key:string,value:string)=>{try{localStorage.setItem(key,value);}catch{/* Records use IndexedDB. */}};
 const initialSite=saved('fieldpulse.site','mechanical');
 const route=getRouteStatus();
-const state:AppState={siteId:sitePlans.some(p=>p.id===initialSite)?initialSite as SiteId:'mechanical',sites:sitePlans,records:[],selectedId:null,selectionIds:[],position:null,deadZone:saved('fieldpulse.deadZone','true')==='true',online:navigator.onLine,busy:false,activity:[],notice:'Opening the local inspection register…',report:null,lastInference:null,filter:'all',tradeFilter:'all',storageReady:false,cloudReady:route.cloudReady,routeLabel:route.label,captureOpen:false};
+const state:AppState={siteId:sitePlans.some(p=>p.id===initialSite)?initialSite as SiteId:'mechanical',sites:sitePlans,records:[],selectedId:null,selectionIds:[],position:null,deadZone:saved('fieldpulse.deadZone','true')==='true',online:navigator.onLine,busy:false,activity:[],notice:'Opening the local inspection register…',report:null,lastInference:null,filter:'all',tradeFilter:'all',storageReady:false,cloudReady:route.cloudReady,routeLabel:route.label,captureOpen:false,planMeasurement:null};
 let store:Awaited<ReturnType<typeof createFieldStore>>|null=null;
 let allRecords:DefectRecord[]=[];
 let refreshSequence=0;
@@ -53,9 +53,15 @@ function finishOperation(){
     void refresh().then(render).catch(()=>{refreshPending=true;});
   }
 }
+function endMeasuring(){
+  // Clear controller state first so the board's exit callback cannot trigger a stale render.
+  state.planMeasurement=null;
+  board.setMeasuring(false);
+}
 const actions:UIActions={
   onSite(id){
     if(state.busy||state.captureOpen||!sitePlans.some(p=>p.id===id))return;
+    endMeasuring();
     captureId=null;state.siteId=id;state.selectedId=null;state.selectionIds=[];state.position=null;state.filter='all';state.tradeFilter='all';
     state.records=allRecords.filter(r=>r.siteId===id);state.report=null;state.notice='Tap the drawing to locate a field observation.';
     remember('fieldpulse.site',id);render();void refresh().then(render).catch(e=>{state.notice=errorText(e);render();});
@@ -161,6 +167,7 @@ const actions:UIActions={
   },
   onNewCapture(){
     if(!state.storageReady||state.busy)return;
+    endMeasuring();
     const centered=!state.position;state.position??={x:0.5,y:0.5};state.selectionIds=[];state.captureOpen=true;
     state.notice=centered?'New observation at the drawing center. Close and tap the drawing to use another location.':'New observation at the selected drawing position.';render();
   },
@@ -225,6 +232,10 @@ const actions:UIActions={
     }finally{finishOperation();}
   },
   onZoom(direction){board.zoom(direction);},
+  onToggleMeasuring(){
+    if(state.busy||state.captureOpen)return;
+    board.setMeasuring(!state.planMeasurement);
+  },
   async onGetPhoto(id){return store?.getPhoto(id) ?? null;},
   async onEvidenceBundle(){
     if(!store||state.busy)return;
@@ -244,6 +255,11 @@ const ui=createUI(root,actions);
 const board=createPinboard(ui.blueprint,{
   onPin(position){if(!state.storageReady||state.busy)return;captureId=null;state.position=position;state.selectedId=null;state.selectionIds=[];state.captureOpen=true;state.notice='Observation located. Record what you can see and measure.';render();},
   onSelect:actions.onSelect,
+  onMeasure(measurement){
+    if(!measurement&&!state.planMeasurement)return;
+    state.planMeasurement=measurement;
+    render();
+  },
   onSelectGroup(ids){
     if(!state.storageReady||state.busy)return;
     const available=new Set(state.records.filter(record=>(state.filter==='all'||record.severity===state.filter)&&(state.tradeFilter==='all'||record.trade===state.tradeFilter)).map(record=>record.id));
@@ -276,6 +292,7 @@ window.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]'))return;
   if(e.target instanceof HTMLElement&&(e.target.matches('input,textarea,select')||e.target.isContentEditable))return;
   if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.key==='Escape'&&state.planMeasurement){endMeasuring();render();e.preventDefault();return;}
   if(e.key.toLowerCase()==='o')actions.onToggleDeadZone();
   if(e.key.toLowerCase()==='n')actions.onNewCapture();
   const sites:Record<string,SiteId>={'1':'mechanical','2':'solar','3':'parking'};
