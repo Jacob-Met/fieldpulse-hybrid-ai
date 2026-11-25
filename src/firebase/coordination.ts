@@ -47,7 +47,11 @@ export class RevisionConflict extends Error {}
 export function equalEvidenceValue(actual: unknown, expected: unknown): boolean {
   if (actual === expected) return true;
   if (Array.isArray(expected)) {
-    return Array.isArray(actual) && actual.length === expected.length && expected.every((value, index) => equalEvidenceValue(actual[index], value));
+    if (!Array.isArray(actual) || actual.length !== expected.length) return false;
+    for (const [index, value] of expected.entries()) {
+      if (Object.hasOwn(actual, index) !== Object.hasOwn(expected, index) || !equalEvidenceValue(actual[index], value)) return false;
+    }
+    return true;
   }
   if (!hasFields(expected) || !hasFields(actual)) return false;
   const keys = Object.keys(expected);

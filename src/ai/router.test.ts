@@ -5,7 +5,7 @@ import { cloudEvidence, demoReport, readReport, snapshotId } from './report';
 import { rulesTriage } from './triage';
 import { cloudSetup } from '../firebase/setup';
 import { clearAcknowledged, pendingOrGenerate } from '../firebase/pending';
-import { CloudWaitExpired, confirmReport, matchesReportRevisions, shouldWriteEvidence, waitForCloud } from '../firebase/coordination';
+import { CloudWaitExpired, confirmReport, equalEvidenceValue, matchesReportRevisions, shouldWriteEvidence, waitForCloud } from '../firebase/coordination';
 
 const input: CaptureInput = { note: 'Arcing at exposed live conductors.', measurement: '', siteId: 'mechanical', position: { x: 0.3, y: 0.5 }, photos: [] };
 const plan: SitePlan = { id: 'mechanical', name: 'Mechanical room', shortName: 'Mechanical', drawingNumber: 'M-01', revision: 'B',
@@ -220,6 +220,12 @@ describe('preliminary reports', () => {
       await expect(confirmReport(Promise.reject(new Error('Firestore refused commit')), report, receipt, aborted)).rejects.toThrow('Firestore refused commit');
       expect(aborted).not.toHaveBeenCalled();
     } finally { vi.useRealTimers(); }
+  });
+  test('a replay cannot replace a stored limitation with a sparse array slot', () => {
+    const original = { limitations: ['Requires field verification.'] };
+    const changed = { limitations: new Array<string>(1) };
+    expect(equalEvidenceValue(original, structuredClone(changed))).toBe(false);
+    expect(equalEvidenceValue(changed, original)).toBe(false);
   });
   test('a saved report is reusable only with exactly the submitted revision map', () => {
     const expected = { A: 1, B: 2 };
