@@ -5,3 +5,4 @@ export { exportRecords } from './exports';
 export { exportEvidenceBundle } from './evidence';
 export { matchesRegisterQuery } from './register-search';
 export { readOriginStorage, requestOriginPersistence, type OriginStorageStatus, type PersistenceRequestResult } from './origin-storage';
+export { withAbortSignal } from './zip';
