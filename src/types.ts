@@ -41,6 +41,7 @@ export interface InspectionReport {
   evidenceRevisions?: Record<string, number>;
 }
 export interface CloudReceipt { userId: string; reportId: string; acknowledgedAt: string; defectIds: string[]; revisions: Record<string, number> }
+export interface ReportAcceptance { report: InspectionReport; acceptedRevisions: Record<string, number> }
 export interface EscalationResult { report: InspectionReport; receipt?: CloudReceipt; message: string }
 export interface Activity { id: string; at: string; text: string; kind: 'capture' | 'sync' | 'system' }
 export interface AppState {
