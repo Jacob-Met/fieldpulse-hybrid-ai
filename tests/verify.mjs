@@ -7,6 +7,7 @@ import { once } from 'node:events';
 import { chromium } from 'playwright';
 import { inspectTabExports } from './evidence-zip.mjs';
 import { abortCaptureOnce, confirmCaptureRetry } from './capture-retry.mjs';
+import { inspectPhotoCallout } from './photo-callout.mjs';
 import { correctOffline } from './triage-correction.mjs';
 
 const root = resolve(import.meta.dirname, '..');
@@ -178,20 +179,6 @@ async function inspectControls(page, mode) {
   }
   await layers.locator('summary').click();
 }
-async function inspectPhoto(page, record) {
-  await page.locator('[data-defect-id="'+record.id+'"]').click();
-  const thumbnail = page.locator('.photo-grid img');
-  await thumbnail.waitFor();
-  await page.waitForFunction(()=>document.querySelector('.photo-grid img')?.naturalWidth === 12);
-  await thumbnail.click();
-  const modal = page.locator('dialog.photo-view[open]');
-  await modal.waitFor();
-  await page.waitForFunction(()=>document.querySelector('.photo-view img')?.naturalWidth === 12);
-  await modal.getByRole('button',{name:'Close'}).click();
-  await modal.waitFor({state:'hidden'});
-  await page.getByRole('button',{name:'Mark reviewed'}).click();
-  await page.getByRole('button',{name:'Reviewed',exact:true}).waitFor();
-}
 async function seedPriorSyncFixture(page) {
   // Only the sample history is seeded. No network request or cloud receipt is involved.
   return await page.evaluate(async () => {
@@ -343,7 +330,7 @@ async function runWorkflow(browser, url, mode, viewport) {
   await page.reload();await ready(page);
   assert.deepEqual((await stored(page,rawNote)).record,first.record);
   assert.equal((await stored(page,rawNote)).digest,hash);
-  await inspectPhoto(page,first.record);
+  const photoCallout=await inspectPhotoCallout(page,mode,first,{ready,stored,snapshot});
   assert.equal((await stored(page,rawNote)).record.reviewed,true);
   const priorSync=await seedPriorSyncFixture(page);
   assert.equal(priorSync.length,3);
@@ -438,7 +425,7 @@ async function runWorkflow(browser, url, mode, viewport) {
   const coincidentPins=await inspectCoincidentPins(page,mode,[second.record,third.record]);
   const contextFixture={source:'Test-only IndexedDB fixture',historicalSyncState:'SYNCED_FIRESTORE',preservedRows:priorSync.length,reportSource:'local-demo',liveCloudVerified:false};
   const reportCommitFixture={route:savedDemo.report.source,postCommitReadFailures:savedDemo.readFailures,queuePreserved:pendingAfter.length,savedWarning:true,falseFailureActivity:false};
-  evidence.workflows[mode]={evidenceBundle,freshExports,contextFixture,reportCommitFixture,coincidentPins,triageCorrection:{revision:corrected.revision,originalPhotoVerified:true,retryUUIDPreserved:true,historyEntries:corrected.triageReview.changes.length,exportFormats:["json","csv","html","zip"]},viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:3,reportSnapshot:{offlineReload:true,added:1,changed:1,removed:0,sourcePins:sources.size},photoViewer:true,keyboardCapture:true,drawingLayers:3,postCommitRefreshFailurePreservesCapture:true,failedCommitDraftRetained:true,stableCaptureRetry:true,orphanPhotosAfterAbort:0,verifiedLocalCaptureApiCostUSD:0};
+  evidence.workflows[mode]={evidenceBundle,photoCallout,freshExports,contextFixture,reportCommitFixture,coincidentPins,triageCorrection:{revision:corrected.revision,originalPhotoVerified:true,retryUUIDPreserved:true,historyEntries:corrected.triageReview.changes.length,exportFormats:["json","csv","html","zip"]},viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:3,reportSnapshot:{offlineReload:true,added:1,changed:1,removed:0,sourcePins:sources.size},photoViewer:true,keyboardCapture:true,drawingLayers:3,postCommitRefreshFailurePreservesCapture:true,failedCommitDraftRetained:true,stableCaptureRetry:true,orphanPhotosAfterAbort:0,verifiedLocalCaptureApiCostUSD:0};
   if(!evidence.renderer) evidence.renderer=await page.evaluate(()=>{
     const gl=document.createElement('canvas').getContext('webgl2');
     if(!gl) return 'WebGL2 unavailable';
