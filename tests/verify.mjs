@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { beginViewport, bounded, lastStage, setOffline, trace } from './browser-stage.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -47,37 +48,38 @@ async function serve() {
 }
 // Use the browser view for packaged headless Chromium, whose software compositor
 // can stall on render-surface captures of either the drawing or an ordinary form.
-async function captureBrowserView(page,path) {
-  const session=await page.context().newCDPSession(page);
-  let timer;
-  const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Chromium viewport capture exceeded 60 seconds')),60000);});
-  try {
-    const capture=async()=>{
+async function captureBrowserView(page,path,name) {
+  const image=await bounded(name+' capture',async()=>{
+    trace(name+' CDP attach');
+    const session=await page.context().newCDPSession(page);
+    try {
+      trace(name+' fonts and animation frames');
       await page.evaluate(async()=>{
         await document.fonts.ready;
         await new Promise(requestAnimationFrame);
         await new Promise(requestAnimationFrame);
       });
+      trace(name+' CDP screenshot');
       const {data}=await session.send('Page.captureScreenshot',{format:'png',fromSurface:false,captureBeyondViewport:false,optimizeForSpeed:true});
-      const image=Buffer.from(data,'base64'), size=page.viewportSize();
-      assert.equal(image.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
-      assert.equal(image.readUInt32BE(16),size.width);
-      assert.equal(image.readUInt32BE(20),size.height);
-      return image;
-    };
-    await writeFile(path,await Promise.race([capture(),deadline]));
-  } finally {
-    clearTimeout(timer);
-    await session.detach();
-  }
+      const bytes=Buffer.from(data,'base64'), size=page.viewportSize();
+      assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+      assert.equal(bytes.readUInt32BE(16),size.width);
+      assert.equal(bytes.readUInt32BE(20),size.height);
+      return bytes;
+    } finally {
+      trace(name+' CDP detach');
+      await session.detach();
+    }
+  },60000);
+  await writeFile(path,image);
 }
 async function snapshot(page, name, {browserView=Boolean(process.env.FIELDPULSE_CHROMIUM_MODULE)}={}) {
   const path=join(media,name+'.png');
-  if(browserView) await captureBrowserView(page,path);
+  if(browserView) await captureBrowserView(page,path,name);
   else await page.screenshot({path,animations:'disabled',timeout:60000});
   evidence.screenshots.push(name + '.png');
   evidence.screenshotMethods[name + '.png']=browserView ? 'Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true' : 'Playwright page.screenshot';
-  const overflow = await page.evaluate(() => Math.max(document.body.scrollWidth, document.documentElement.scrollWidth) - innerWidth);
+  const overflow = await bounded(name+' overflow check',()=>page.evaluate(() => Math.max(document.body.scrollWidth, document.documentElement.scrollWidth) - innerWidth));
   assert.ok(overflow <= 1, name + ': horizontal clipping ' + overflow + 'px');
 }
 async function ready(page) {
@@ -139,7 +141,7 @@ async function inspectCoincidentPins(page,mode,pair) {
     selectedPinOnTop:true,selectionWithoutDraftCursor:true,unintendedDownloads:downloads.length};
 }
 async function stored(page, rawNote) {
-  return await page.evaluate(async key => {
+  return await bounded('read saved observation and photo',()=>page.evaluate(async key => {
     const result = req => new Promise((res, rej) => { req.onsuccess=()=>res(req.result); req.onerror=()=>rej(req.error); });
     const db = await result(indexedDB.open('fieldpulse-field-log'));
     try {
@@ -150,7 +152,7 @@ async function stored(page, rawNote) {
       const digest = photo instanceof Blob ? Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await photo.arrayBuffer())), b=>b.toString(16).padStart(2,'0')).join('') : null;
       return {record,digest};
     } finally { db.close(); }
-  }, rawNote);
+  }, rawNote));
 }
 async function downloadText(page, format) {
   const pending = page.waitForEvent('download');
@@ -237,7 +239,7 @@ async function seedPriorSyncFixture(page) {
   });
 }
 async function captureInOtherTab(page, note) {
-  const peer=await page.context().newPage();
+  const peer=await bounded('open capture peer',()=>page.context().newPage());
   try {
     await peer.goto(page.url());
     await ready(peer);
@@ -255,10 +257,10 @@ async function captureInOtherTab(page, note) {
     assert.equal(storedPeer.record.revision,1);
     assert.equal(await peer.locator('[data-defect-id="'+storedPeer.record.id+'"]').count(),1);
     return storedPeer.record;
-  } finally {await peer.close();}
+  } finally {await bounded('close capture peer',()=>peer.close());}
 }
 async function runWorkflow(browser, url, mode, viewport) {
-  const context = await browser.newContext({viewport,deviceScaleFactor:1,serviceWorkers:'allow',acceptDownloads:true,isMobile:mode==='mobile',hasTouch:mode==='mobile'});
+  const context = await bounded('create browser context',()=>browser.newContext({viewport,deviceScaleFactor:1,serviceWorkers:'allow',acceptDownloads:true,isMobile:mode==='mobile',hasTouch:mode==='mobile'}));
   context.on('console', m => { if(m.type()==='error') issues.push(mode + ' console: ' + m.text()); });
   context.on('weberror', error => issues.push(mode + ' JS: ' + error.error().message));
   await context.addInitScript(() => {
@@ -271,7 +273,7 @@ async function runWorkflow(browser, url, mode, viewport) {
       }
     }
   });
-  const page=await context.newPage();
+  const page=await bounded('open workflow page',()=>context.newPage());
   page.setDefaultTimeout(30000);
   await page.goto(url);
   await ready(page);
@@ -289,13 +291,15 @@ async function runWorkflow(browser, url, mode, viewport) {
   }
   await switchSite('mechanical');
   await inspectControls(page,mode);
+  trace('drawing zoom feedback');
   const zoomFeedback=await inspectZoomFeedback(page,switchSite);
   evidence.frames[mode]=await frameSample(page);
   const planMeasurement=await inspectPlanMeasurement(page,mode,{snapshot,switchSite});
+  trace('ruler complete; enter dead zone');
   const toggle=page.getByTestId('dead-zone');
   if(await toggle.getAttribute('aria-pressed')!=='true') await toggle.click();
   assert.equal(await toggle.getAttribute('aria-pressed'),'true');
-  await context.setOffline(true);
+  await setOffline(context,true);
   await page.waitForFunction(()=>!navigator.onLine);
   const rawNote='Exposed live conductor at the pump enclosure. A technician observed arcing under load.';
   const originalFilters={query:'FP-001',severity:'medium',trade:'mechanical'};
@@ -307,11 +311,13 @@ async function runWorkflow(browser, url, mode, viewport) {
   await page.locator('#severity').selectOption(originalFilters.severity);
   await page.locator('#trade').selectOption(originalFilters.trade);
   assert.deepEqual(await readFilters(),originalFilters);
+  trace('place first capture');
   await place(page,.364,.428);
   await page.getByTestId('capture-note').fill(rawNote);
   await page.locator('#reading').fill('230 V');
   await page.locator('#photos').setInputFiles({name:'field-observation.png',mimeType:'image/png',buffer:png});
   await snapshot(page,mode+'-capture');
+  trace('forced capture rollback');
   const rollback=await abortCaptureOnce(page,rawNote,hash);
   assert.deepEqual(await readFilters(),originalFilters,'An aborted capture leaves its register filters intact');
   await page.evaluate(() => {
@@ -326,6 +332,7 @@ async function runWorkflow(browser, url, mode, viewport) {
       return Reflect.apply(original,this,args);
     };
   });
+  trace('retry capture commit');
   await page.getByTestId('save-defect').click();
   await page.locator('#capture-dialog').waitFor({state:'hidden'});
   const first=await stored(page,rawNote);
@@ -361,7 +368,7 @@ async function runWorkflow(browser, url, mode, viewport) {
   await page.locator('#capture-dialog').waitFor({state:'hidden'});
   const second=await stored(page,secondNote);assert.ok(second?.record);
   assert.equal(await page.getByTestId('escalate').isDisabled(),true);
-  await context.setOffline(false);
+  await setOffline(context,false);
   await page.waitForFunction(()=>navigator.onLine);
   await toggle.click();
   await faultReportDisplayReads(page,second.record.id);
@@ -416,7 +423,7 @@ async function runWorkflow(browser, url, mode, viewport) {
   assert.ok(json.records.some(r=>r.id===second.record.id));
   const csv=await downloadText(page,'csv');assert.ok(csv.includes(rawNote) && csv.includes('QUEUED_CLOUD'));
   const html=await downloadText(page,'html');assert.ok(html.includes(rawNote) && /@media print/.test(html));
-  await context.setOffline(true);
+  await setOffline(context,true);
   await page.waitForFunction(()=>!navigator.onLine);
   const initialSnapshot=json.report.evidenceRevisions;
   assert.deepEqual(new Set(Object.keys(initialSnapshot)),sources);
@@ -447,6 +454,7 @@ async function runWorkflow(browser, url, mode, viewport) {
   await page.locator('#report').evaluate(el=>el.scrollIntoView({block:'start'}));
   await snapshot(page,mode+'-report-stale');
   const exactCoverage=await inspectCoverage(page,mode,{report:json.report,ledgerOnly:peerRecord,revised:corrected,absentId:second.record.id,ready,snapshot,downloadText});
+  trace('offline register search and locate');
   const locatedPin=await inspectLocate(page,mode,corrected,{downloadText,stored,snapshot,switchSite});
   const coincidentPins=await inspectCoincidentPins(page,mode,[second.record,third.record]);
   const staleFailure=await verifyOlderFailure(page,{fresh:third.record,unchanged:second.record,ready,stored,mode,snapshot,downloadText});
@@ -459,8 +467,9 @@ async function runWorkflow(browser, url, mode, viewport) {
     const extension=gl.getExtension('WEBGL_debug_renderer_info');
     return gl.getParameter(extension ? extension.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
   });
-  await context.close();
+  await bounded('close browser context',()=>context.close());
 }
+let workflowFailed=false;
 try {
   const url=await serve();
   const systemChromium=process.env.CHROMIUM_PATH || '/usr/bin/chromium';
@@ -470,21 +479,24 @@ try {
   browser=await chromium.launch({executablePath,headless:true,args});
   evidence.browser=browser.version();
   for(const [mode,viewport] of Object.entries(sizes)) {
+    beginViewport(mode);
     try { await runWorkflow(browser,url,mode,viewport); }
     catch(error) {
+      const failedStage=lastStage();
+      console.error('Production verification failed at '+failedStage+': '+error);
       const page=browser.contexts().flatMap(context=>context.pages()).at(-1);
       if(page) {
         const checks=await Promise.allSettled([
           page.screenshot({path:join(media,'verify-failure-'+mode+'.png'),timeout:5000}),
-          page.evaluate(()=>({online:navigator.onLine,notice:document.querySelector('#notice')?.textContent,
+          bounded('collect failure page state',()=>page.evaluate(()=>({online:navigator.onLine,notice:document.querySelector('#notice')?.textContent,
             mode:document.querySelector('[data-testid="dead-zone"]')?.getAttribute('aria-pressed'),
             escalateDisabled:document.querySelector('[data-testid="escalate"]')?.disabled,
             report:document.querySelector('#report-body')?.textContent,
             captureNodes:[...document.querySelectorAll('[data-testid="capture-note"]')].map(node=>({tag:node.tagName,connected:node.isConnected,disabled:node.disabled,html:node.outerHTML,rect:node.getBoundingClientRect().toJSON()})),
-            body:document.body.innerText.slice(-10000)}))
+            body:document.body.innerText.slice(-10000)})),5000)
         ]);
         const state=checks[1].status==='fulfilled'?checks[1].value:{captureFailure:String(checks[1].reason)};
-        await writeFile(join(media,'verify-failure-'+mode+'.json'),JSON.stringify({error:String(error),issues,state},null,2)+'\n');
+        await writeFile(join(media,'verify-failure-'+mode+'.json'),JSON.stringify({error:String(error),failedStage,issues,state},null,2)+'\n');
       }
       throw error;
     }
@@ -492,7 +504,15 @@ try {
   assert.deepEqual(issues,[]);
   await writeFile(join(media,'verification.json'),JSON.stringify(evidence,null,2)+'\n');
   console.log(JSON.stringify(evidence,null,2));
+} catch(error) {
+  workflowFailed=true;
+  throw error;
 } finally {
-  await browser?.close();
-  if(server && server.exitCode===null){const closed=once(server,'exit');server.kill();await closed;}
+  const failures=[];
+  if(browser) try {await bounded('close verification browser',()=>browser.close());} catch(error){failures.push(error);}
+  if(server && server.exitCode===null) try {
+    await bounded('stop local server',()=>{const closed=once(server,'exit');server.kill();return closed;},5000);
+  } catch(error){failures.push(error);}
+  for(const error of failures) console.error('Verification cleanup failed:',error);
+  if(failures.length && !workflowFailed) throw failures[0];
 }

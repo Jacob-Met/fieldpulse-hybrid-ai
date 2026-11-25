@@ -1,3 +1,4 @@
+import { bounded, setOffline } from './browser-stage.mjs';
 import assert from 'node:assert/strict';
 import { downloadEvidenceFiles } from './evidence-zip.mjs';
 
@@ -57,7 +58,7 @@ export async function faultReportDisplayReads(page,freshRecordId) {
 // the other tab reviews that same revision through the normal production UI.
 export async function verifyOlderFailure(page,{fresh,unchanged,ready,stored,mode,snapshot,downloadText}) {
   const context=page.context();
-  await context.setOffline(false);
+  await setOffline(context,false);
   await page.waitForFunction(()=>navigator.onLine);
   await page.evaluate(id=>{
     const put=IDBObjectStore.prototype.put;
@@ -76,7 +77,7 @@ export async function verifyOlderFailure(page,{fresh,unchanged,ready,stored,mode
   },fresh.id);
   await page.getByTestId('escalate').click();
   await page.waitForFunction(()=>typeof window.__fpResumeQueue==='function');
-  const peer=await context.newPage();
+  const peer=await bounded('open escalation peer',()=>context.newPage());
   let reviewed;
   try {
     await peer.goto(page.url());await ready(peer);
@@ -91,7 +92,7 @@ export async function verifyOlderFailure(page,{fresh,unchanged,ready,stored,mode
     assert.equal(reviewed.reviewed,true);
     assert.equal(reviewed.syncState,'QUEUED_CLOUD');
     assert.equal(reviewed.attempts,fresh.attempts);
-  } finally {await peer.close();}
+  } finally {await bounded('close escalation peer',()=>peer.close());}
 
   // A demo report needs a new UUID. Fail exactly that attempt after the
   // evidence snapshot was selected and the other tab committed its review.
