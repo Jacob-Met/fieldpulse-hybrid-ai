@@ -57,8 +57,15 @@ test.skipIf(!unzip)('Info-ZIP checks every CRC, restores original bytes, and rea
   const {records,a,b,other,bytes,photo,files}=evidence();
   a.title='Seal <failure> & bearing\u0000 status';
   a.position={x:.123456,y:.786543};
+  const point={calloutId:'04dfdf62-37d0-4bc4-83b5-89ec2dd58380',photoId:a.photoIds[0]!,expectedRevision:1,position:{x:0,y:1},text:'<gap> & "edge"',appliedAt:at};
+  const second={...point,calloutId:'2fcbde5b-b49c-4643-b7ae-02b73e6c5098',expectedRevision:2,position:{x:.625,y:.125},text:'Corner'};
+  const third={...point,calloutId:'49bca9a3-96cf-47c5-b16c-cb04a935fc8c',expectedRevision:3,photoId:a.photoIds[1]!,text:'Second photo'};
+  a.photoCallouts=[point,second,third];a.revision=4;
   const retrieved:string[]=[];
-  const zip=await buildEvidenceBundle(records,plan,null,async id=>{retrieved.push(id);return files.get(id) ?? null;},at);
+  const pending=buildEvidenceBundle(records,plan,null,async id=>{retrieved.push(id);return files.get(id) ?? null;},at);
+  // A caller can continue editing local state while the bundle retrieves stored Blobs.
+  a.photoCallouts[0]={...point,position:{x:.9,y:.5},text:'Later edit'};
+  const zip=await pending;
   expect(zip.type).toBe('application/zip');
   expect(retrieved).toEqual([...a.photoIds,...b.photoIds]);
   const dir=await mkdtemp(join(tmpdir(),'fieldpulse-zip-'));
@@ -81,10 +88,10 @@ test.skipIf(!unzip)('Info-ZIP checks every CRC, restores original bytes, and rea
     expect(manifest.snapshotAsOf).toBe(at);
     expect(ledger.records.map((r:{id:string})=>r.id)).not.toContain(other.id);
     expect(ledger.records.find((r:{id:string})=>r.id===a.id).photoIds).toEqual(a.photoIds);
-    expect(manifest).toMatchObject({schemaVersion:1,recordCount:3,photoCount:3,siteId:plan.id,ledger:'ledger.json',printReport:'report.html',drawing:'drawing.svg'});
-    expect(manifest.attachments[0]).toEqual({recordId:a.id,recordNumber:a.number,photoId:a.photoIds[0],path:'photos/record-0001/photo-01.png',originalName:photo.name,mediaType:photo.type,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')});
+    expect(manifest).toMatchObject({schemaVersion:1,recordCount:3,photoCount:3,siteId:plan.id,ledger:'ledger.json',printReport:'report.html',drawing:'drawing.svg',photoReview:'photo-review.html'});
+    expect(manifest.attachments[0]).toEqual({callouts:[point,second],recordId:a.id,recordNumber:a.number,photoId:a.photoIds[0],path:'photos/record-0001/photo-01.png',originalName:photo.name,mediaType:photo.type,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')});
     expect(manifest.attachments[1].originalName).toBeNull();
-    expect(listing).toEqual(['ledger.json','report.html','drawing.svg','photos/record-0001/photo-01.png','photos/record-0001/photo-02.bin','photos/record-0002/photo-01.png','manifest.json']);
+    expect(listing).toEqual(['ledger.json','report.html','drawing.svg','photos/record-0001/photo-01.png','photos/record-0001/photo-02.bin','photos/record-0002/photo-01.png','photo-review.html','manifest.json']);
     expect([...extract(manifest.attachments[0].path)]).toEqual([...bytes]);
     expect([...extract(manifest.attachments[1].path)]).toEqual([3,2,1]);
     expect([...extract(manifest.attachments[2].path)]).toEqual([...bytes]);
@@ -99,6 +106,19 @@ test.skipIf(!unzip)('Info-ZIP checks every CRC, restores original bytes, and rea
     expect(svg.match(/data-pin-id=/g)?.length).toBe(3);
     expect(svg).not.toContain(other.id);
     const reportHTML=extract('report.html').toString();
+    expect(ledger.records[0].photoCallouts).toEqual([point,second,third]);
+    expect(manifest.attachments.map((file:{callouts:unknown[]})=>file.callouts)).toEqual([[point,second],[third],[]]);
+    const photoReview=extract(manifest.photoReview).toString();
+    expect(photoReview).toContain('src="photos/record-0001/photo-01.png"');
+    expect(photoReview).toContain('data-callout-id="'+point.calloutId+'" data-x="0" data-y="1" style="left:0%;top:100%">1</span>');
+    expect(photoReview).toContain('data-callout-id="'+second.calloutId+'" data-x="0.625" data-y="0.125" style="left:62.5%;top:12.5%">2</span>');
+    expect(photoReview).toContain('data-callout-id="'+third.calloutId+'" data-x="0" data-y="1" style="left:0%;top:100%">1</span>');
+    expect(photoReview).toContain('Revision 4 · '+at);
+    expect(photoReview).toContain('&lt;gap&gt; &amp; &quot;edge&quot;');
+    expect(photoReview).not.toContain('<gap>');
+    expect(photoReview).not.toMatch(/(?:src|href)="(?:https?:|blob:|data:|\/|\.\.)/);
+    expect(reportHTML).toContain('Inspector photo callouts');
+    expect(reportHTML).toContain('Position (0.625, 0.125) · Revision 3 · '+at);
     expect(reportHTML).toContain('@media print');
     expect(reportHTML).toContain(svg);
   } finally { await rm(dir,{recursive:true,force:true}); }

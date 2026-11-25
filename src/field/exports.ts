@@ -1,9 +1,9 @@
 import { reportFreshness } from '../ai/report';
 import { inspectionDrawing } from './drawing';
-import type { DefectRecord, ExportFormat, InspectionReport, SitePlan } from '../types';
+import type { DefectRecord, ExportFormat, InspectionReport, PhotoCallout, SitePlan } from '../types';
 
 const advisory = 'Engineering observations and suggested actions require qualified review. Any cost ranges are preliminary estimates.';
-const escapeHTML = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, char => ({
+export const escapeHTML = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;',
 }[char]!));
 function csvCell(value: unknown) {
@@ -18,7 +18,7 @@ function csv(records: DefectRecord[], plan: SitePlan, report: InspectionReport |
     'measurement','codeCategory','safetyAction','reasoning','reviewed','source','modelLabel','latencyMs','confidence','photoCount',
     'photoIds','syncState','failedAttempts','lastError','reportId','reportSource','reportSummary','relatedCorrelations','relatedRemediations','limitations','recordRevision',
     'reportSnapshotStatus','reportedRecordRevision','recordInReport','snapshotAsOf',
-    'originalSeverity','originalTrade','originalCodeCategory','originalSafetyAction','correctionCount','correctionHistory'];
+    'originalSeverity','originalTrade','originalCodeCategory','originalSafetyAction','correctionCount','correctionHistory','photoCalloutCount','photoCallouts'];
   const rows=records.map(r=>[r.id,r.number,plan.name,plan.drawingNumber,plan.revision,Boolean(r.sample),r.createdAt,r.updatedAt,
     r.position.x,r.position.y,r.title,r.severity,r.trade,r.rawNote,r.measurement,r.codeCategory,r.safetyAction,r.reasoning,
     r.reviewed,r.source,r.modelLabel,r.latencyMs,r.confidence,r.photoIds.length,r.photoIds.join(' '),r.syncState,r.attempts,r.lastError,
@@ -27,7 +27,8 @@ function csv(records: DefectRecord[], plan: SitePlan, report: InspectionReport |
     [advisory,...(report?.limitations ?? [])].join('\n'),r.revision,status,revisions?.get(r.id),revisions?.has(r.id),asOf,
     r.triageReview?.original.severity ?? r.severity,r.triageReview?.original.trade ?? r.trade,
     r.triageReview?.original.codeCategory ?? r.codeCategory,r.triageReview?.original.safetyAction ?? r.safetyAction,
-    r.triageReview?.changes.length ?? 0,JSON.stringify(r.triageReview?.changes ?? [])]);
+    r.triageReview?.changes.length ?? 0,JSON.stringify(r.triageReview?.changes ?? []),
+    r.photoCallouts?.length ?? 0,JSON.stringify(r.photoCallouts ?? [])]);
   return '\uFEFF'+[header,...rows].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
 }
 function coverageNotice(report:InspectionReport,records:DefectRecord[]):string {
@@ -42,6 +43,22 @@ function coverageNotice(report:InspectionReport,records:DefectRecord[]):string {
     'The findings and estimates below refer to the saved report snapshot.'+
     '<dl><dt>Only in exported ledger</dt><dd>'+coverage.added+'</dd><dt>Different revision</dt><dd>'+coverage.changed+'</dd>'+
     '<dt>Only in saved report</dt><dd>'+coverage.removed+'</dd></dl></div>';
+}
+
+export function photoNotes(points:PhotoCallout[]):string {
+  const h=escapeHTML;
+  return '<ol>'+points.map(point=>'<li><strong>'+h(point.text)+'</strong><br>'+
+    'Position ('+h(point.position.x)+', '+h(point.position.y)+') · Revision '+h(point.expectedRevision+1)+' · '+
+    h(point.appliedAt)+'<br>Callout ID '+h(point.calloutId)+'</li>').join('')+'</ol>';
+}
+
+function photoHistory(record:DefectRecord):string {
+  if (!record.photoCallouts?.length) return '';
+  const sections=record.photoIds.map((id,index)=>{
+    const points=record.photoCallouts!.filter(point=>point.photoId===id);
+    return points.length ? '<h5>Photo '+(index+1)+' · '+escapeHTML(id)+'</h5>'+photoNotes(points) : '';
+  });
+  return '<h4>Inspector photo callouts</h4><p>Positions are measured from the top left of each original photo, on a scale of 0 to 1.</p>'+sections.join('');
 }
 
 function printDocument(records: DefectRecord[],plan: SitePlan,report: InspectionReport | null,at: string) {
@@ -65,7 +82,7 @@ function printDocument(records: DefectRecord[],plan: SitePlan,report: Inspection
       ['Measurement',r.measurement],['Sheet coordinates',r.position.x.toFixed(4)+', '+r.position.y.toFixed(4)+' (normalized)'],
       ['Review category',r.codeCategory],['Immediate action',r.safetyAction],['Assessment',r.triageReview ? undefined : r.reasoning],
       ['Field review',r.reviewed?'Reviewed':'Pending'],['Synchronization',r.syncState],['Triage source',r.modelLabel],
-      ['Local photos',r.photoIds.length],['Recorded at',r.createdAt],['Record ID',r.id],['Record revision',r.revision]])+reviewHistory(r)+'</article>').join('');
+      ['Local photos',r.photoIds.length],['Recorded at',r.createdAt],['Record ID',r.id],['Record revision',r.revision]])+reviewHistory(r)+photoHistory(r)+'</article>').join('');
   const review=report ? '<section><div class="kicker">'+(report.source==='local-demo'?'Local demo report':'Firebase cloud report')+
     ' · '+h(report.modelLabel)+' · '+h(report.createdAt)+'</div><h2>'+h(report.title)+'</h2>'+coverageNotice(report,records)+'<p>'+h(report.summary)+'</p>'+
     (report.correlations.length ? '<h3>Cross-defect findings</h3><ul>'+report.correlations.map(c=>'<li><strong>'+h(c.title)+'</strong> ('+h(refs(c.defectIds))+') · '+h(c.detail)+'</li>').join('')+'</ul>':'')+

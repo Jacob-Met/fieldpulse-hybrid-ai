@@ -83,8 +83,10 @@ test('human correction exports preserve the original suggestion and ordered reas
     codeCategory:'Structural review',safetyAction:'Restrict access',reason:'Inspected the bracket',appliedAt:'2026-11-24T12:01:00.000Z'};
   const second={...first,correctionId:'a615537b-0ab8-40ca-8868-91b38bbe852a',expectedRevision:2,severity:'critical' as const,
     reason:'Observed <movement> & deformation',appliedAt:'2026-11-24T12:09:00.000Z'};
-  const corrected={...record,severity:second.severity,trade:second.trade,codeCategory:second.codeCategory,safetyAction:second.safetyAction,
-    revision:3,reviewed:true,triageReview:{original,changes:[first,second]}};
+  const point={calloutId:'93f38699-b1a4-447c-8a82-dbc73a46bdf0',expectedRevision:3,photoId:'photo-1',position:{x:.5,y:1},
+    text:'Edge of <cover>',appliedAt:'2026-11-24T12:10:00.000Z'};
+  const corrected={...record,photoIds:['photo-1'],photoCallouts:[point],severity:second.severity,trade:second.trade,codeCategory:second.codeCategory,safetyAction:second.safetyAction,
+    revision:4,reviewed:true,triageReview:{original,changes:[first,second]}};
   const printed=serializeRecords('html',[corrected],plan,null);
   expect(printed).toContain('Current human triage');
   expect(printed).toContain('Original suggested triage');
@@ -95,7 +97,7 @@ test('human correction exports preserve the original suggestion and ordered reas
   expect(printed).toContain(second.appliedAt);
   expect(printed).toContain('Observed &lt;movement&gt; &amp; deformation');
   const csv=serializeRecords('csv',[corrected],plan,null);
-  expect(csv.split('\r\n')[0]).toEndWith('"originalSeverity","originalTrade","originalCodeCategory","originalSafetyAction","correctionCount","correctionHistory"');
-  expect(csv).toEndWith('"Initial model recommendation","2","'+JSON.stringify([first,second]).replace(/"/g,'""')+'"\r\n');
+  expect(csv.split('\r\n')[0]).toEndWith('"originalSeverity","originalTrade","originalCodeCategory","originalSafetyAction","correctionCount","correctionHistory","photoCalloutCount","photoCallouts"');
+  expect(csv).toEndWith('"Initial model recommendation","2","'+JSON.stringify([first,second]).replace(/"/g,'""')+'","1","'+JSON.stringify([point]).replace(/"/g,'""')+'"\r\n');
   expect(JSON.parse(serializeRecords('json',[corrected],plan,null)).records[0].triageReview).toEqual(corrected.triageReview);
 });
