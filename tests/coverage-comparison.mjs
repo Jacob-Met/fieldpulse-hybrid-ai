@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { csvObjects, downloadEvidenceFiles } from './evidence-zip.mjs';
+import { inspectCsvTextIdentity } from './csv-text-identity.mjs';
+import { downloadEvidenceFiles } from './evidence-zip.mjs';
 
 // This isolated browser fixture temporarily withholds one recorded observation.
 // The report stays unmodified, and we restore the exact queued record afterward.
@@ -57,6 +58,7 @@ export async function inspectCoverage(page,mode,{report,ledgerOnly,revised,absen
   const labels={'ledger-only':'Only in current ledger',revised:'Revision differs','report-only':'Only in saved report'};
   await panel.locator('summary').click();
   await row(ledgerOnly.id).waitFor();
+  let csvTextIdentity;
   const withheld=await changeFixture(page,absentId);
   try {
     await notifyRegister(page);
@@ -97,7 +99,8 @@ export async function inspectCoverage(page,mode,{report,ledgerOnly,revised,absen
     assert.deepEqual(ledger.reportCoverage,coverage);
     assert.deepEqual(ledger.report,report);
     assert.ok(!ledger.records.some(record=>record.id===absentId));
-    const csv=csvObjects(await downloadText(page,'csv'));
+    const {csv,proof}=await inspectCsvTextIdentity(page,ledger,downloadText);
+    csvTextIdentity=proof;
     assert.equal(csv.length,ledger.records.length+1);
     for(const change of expected) {
       const entry=csv.find(entry=>entry.id===change.id);
@@ -123,5 +126,5 @@ export async function inspectCoverage(page,mode,{report,ledgerOnly,revised,absen
   await page.locator('[data-freshness="stale"]').filter({hasText:'Only in saved report 0'}).waitFor();
   assert.ok(await panel.evaluate(el=>el.open));
   return {fixture:'Temporarily absent queued observation in isolated test storage',restoredId:absentId,offlineReload:true,
-    differences:expected,comparisonFormats:['screen','json','csv','html','zip'],reportPreserved:true};
+    csvTextIdentity,differences:expected,comparisonFormats:['screen','json','csv','html','zip'],reportPreserved:true};
 }

@@ -31,7 +31,7 @@ export function createStorageDialog(root: HTMLElement, actions: UIActions) {
       <dt>Browser protection</dt><dd data-storage="protection"></dd>
       <dt>Estimated usage</dt><dd data-storage="usage"></dd>
       <dt>Estimated capacity</dt><dd data-storage="capacity"></dd>
-    </dl><p>Estimates cover this site’s local data, including cached app files and inspection evidence.</p>
+    </dl><p>Estimates cover this app’s local data, including cached app files and inspection evidence.</p>
     <p>Persistent storage reduces automatic removal under storage pressure. Clearing site data still removes local inspections.</p>
     <p data-storage="feedback" role="status" aria-live="polite"></p></div>
     <footer class="dialog-foot"><button type="button" class="secondary" data-storage="check">Check status</button><button type="button" class="primary" data-storage="request">Request persistent storage</button></footer>`;

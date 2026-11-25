@@ -143,12 +143,20 @@ async function inspectEvidenceBundle(page, photos, expectedReport) {
 
 export function csvObjects(text) {
   // FieldPulse quotes every cell, including embedded commas, newlines and double quotes.
+  const source=text.replace(/^\uFEFF/,'');
   const rows=[];
-  let row=[];
-  for(const [,cell,delimiter] of text.replace(/^\uFEFF/,'').matchAll(/"((?:[^"]|"")*)"(,|\r?\n)/g)) {
-    row.push(cell.replaceAll('""','"'));
-    if(delimiter!==',') {rows.push(row);row=[];}
+  let row=[], offset=0;
+  const cells=/"((?:[^"]|"")*)"(,|\r\n)/y;
+  while(offset<source.length) {
+    cells.lastIndex=offset;
+    const match=cells.exec(source);
+    assert.ok(match,'Invalid quoted CSV cell at offset '+offset);
+    offset=cells.lastIndex;
+    row.push(match[1].replaceAll('""','"'));
+    if(match[2]!==',') {rows.push(row);row=[];}
   }
+  assert.equal(row.length,0,'CSV must end at a complete record');
+  assert.ok(rows.length,'CSV header is required');
   const [header,...values]=rows;
   return values.map(cells=>{
     assert.equal(cells.length,header.length);
