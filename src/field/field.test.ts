@@ -1,3 +1,4 @@
+import { planDistance } from "../geometry";
 import { expect, test } from 'bun:test';
 import { demoReport } from '../ai/report';
 import { serializeRecords } from './exports';
@@ -100,4 +101,18 @@ test('human correction exports preserve the original suggestion and ordered reas
   expect(csv.split('\r\n')[0]).toEndWith('"originalSeverity","originalTrade","originalCodeCategory","originalSafetyAction","correctionCount","correctionHistory","photoCalloutCount","photoCallouts"');
   expect(csv).toEndWith('"Initial model recommendation","2","'+JSON.stringify([first,second]).replace(/"/g,'""')+'","1","'+JSON.stringify([point]).replace(/"/g,'""')+'"\r\n');
   expect(JSON.parse(serializeRecords('json',[corrected],plan,null)).records[0].triageReview).toEqual(corrected.triageReview);
+});
+
+test('each drawing measures its own dimension, scale bar and diagonal in sheet space',()=>{
+  for (const [index,plan] of sitePlans.entries()) {
+    const expected=[9.6,12,15][index]!;
+    const start={x:111/plan.width,y:91/plan.height};
+    expect(planDistance(plan,start,{...start,x:500/plan.width})?.meters).toBeCloseTo(expected,10);
+    expect(planDistance(plan,start,{...start,y:480/plan.height})?.meters).toBeCloseTo(expected,10);
+    expect(planDistance(plan,start,{x:500/plan.width,y:480/plan.height})?.meters).toBeCloseTo(Math.SQRT2*expected,10);
+    expect(planDistance(plan,start,start)).toEqual({sheetUnits:0,meters:0});
+    const scale=plan.svg.match(/data-scale-meters="([\d.]+)" data-scale-length="([\d.]+)"/)!;
+    expect(Number(scale[2])*plan.calibration!.metersPerSheetUnit).toBeCloseTo(Number(scale[1]),10);
+    expect(planDistance({...plan,calibration:undefined},start,{x:500/plan.width,y:start.y})).toEqual({sheetUnits:389,meters:null});
+  }
 });

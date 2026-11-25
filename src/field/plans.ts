@@ -1,4 +1,4 @@
-import type { SitePlan } from '../types';
+import type { SiteId, SitePlan } from '../types';
 
 // Drafting geometry uses sheet coordinates. Dimensions refer to the sample layout.
 const W = 1000, H = 610;
@@ -140,26 +140,28 @@ const styles = `
   .fp-sheet .joint {stroke:#bdab83;stroke-dasharray:7 3}
   .fp-sheet .lane {stroke:#a8a187;stroke-width:2}
 `;
-function scaleBar(dimensionMm:number, meters:number) {
-  const length = dimensionSpan * meters * 1000 / dimensionMm;
+function scaleBar(metersPerSheetUnit:number, meters:number) {
+  const length=meters/metersPerSheetUnit;
   return '<g data-scale-meters="'+meters+'" data-scale-length="'+length+'" transform="translate(105 558)">'+
     rect(0,-2,length/2,4,'column') + rect(length/2,-2,length/2,4,'thin') +
     label(0,18,'0','small') + label(length,18,meters+' m','small') + '</g>';
 }
-function sheet(body:string,dimensionMm:number,meters:number) {
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="100%" height="100%">'+
+function sheet(site:SiteId,body:string,meters:number) {
+  const calibration={basis:'sample-dimension' as const,metersPerSheetUnit:spanMillimeters[site]/1000/dimensionSpan};
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="100%" height="100%">'+
     '<defs><pattern id="fp-grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="#293638" stroke-width=".7"/></pattern>'+
     '<pattern id="fp-grid-major" width="80" height="80" patternUnits="userSpaceOnUse"><rect width="80" height="80" fill="url(#fp-grid)"/><path d="M80 0H0V80" fill="none" stroke="#334447" stroke-width=".9"/></pattern>'+
     '<pattern id="fp-hatch" width="6" height="6" patternUnits="userSpaceOnUse"><path d="m-1 1 2-2m-2 8 8-8m-2 8 2-2" stroke="#658082" stroke-width="1"/></pattern></defs>'+
     '<style>'+styles+'</style><rect width="1000" height="610" fill="#1a2629"/><rect data-drawing-layer="grid" width="1000" height="610" fill="url(#fp-grid-major)"/>'+
     '<g class="fp-sheet">'+body+group(929,64,line('M0-15l-7 22 7-5 7 5Z','blade')+label(0,-23,'N','gridref'))+
-    scaleBar(dimensionMm,meters)+'</g></svg>';
+    scaleBar(calibration.metersPerSheetUnit,meters)+'</g></svg>';
+  return {calibration,svg};
 }
 export const sitePlans: readonly SitePlan[] = [
   { id:'mechanical', name:'Commercial Mechanical Room', shortName:'Mechanical Room', drawingNumber:'M-101', revision:'C',
-    subtitle:'Level 01 · Mechanical services', width:W, height:H, scaleLabel:'1:100', area:'178 m²', svg:sheet(mechanical(),spanMillimeters.mechanical,2) },
+    subtitle:'Level 01 · Mechanical services', width:W, height:H, scaleLabel:'1:100', area:'178 m²', ...sheet('mechanical',mechanical(),2) },
   { id:'solar', name:'Rooftop Solar Array', shortName:'Rooftop Solar', drawingNumber:'E-204', revision:'B',
-    subtitle:'Roof level · Photovoltaic layout', width:W, height:H, scaleLabel:'1:125', area:'278 m²', svg:sheet(solar(),spanMillimeters.solar,2) },
+    subtitle:'Roof level · Photovoltaic layout', width:W, height:H, scaleLabel:'1:125', area:'278 m²', ...sheet('solar',solar(),2) },
   { id:'parking', name:'Structural Parking Deck', shortName:'Parking Deck', drawingNumber:'S-302', revision:'D',
-    subtitle:'Level P2 · Suspended slab', width:W, height:H, scaleLabel:'1:150', area:'434 m²', svg:sheet(parking(),spanMillimeters.parking,5) },
+    subtitle:'Level P2 · Suspended slab', width:W, height:H, scaleLabel:'1:150', area:'434 m²', ...sheet('parking',parking(),5) },
 ];
