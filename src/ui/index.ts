@@ -1,6 +1,7 @@
 import { matchesRegisterQuery, type ZoomStatus } from '../field';
 import type { AppState, ExportFormat, SiteId, UIActions } from '../types';
 import { icon } from './icons';
+import { createStorageDialog } from './storage';
 import { createCorrectionEditor } from './corrections';
 import { createPhotoGallery } from './photos';
 import { layout } from './layout';
@@ -58,6 +59,7 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
   const trade = el<HTMLSelectElement>('#trade');
   const mobileSite = el<HTMLSelectElement>('#mobile-site');
   let state: AppState | undefined;
+  const storageDialog = createStorageDialog(root, actions);
   const gallery = createPhotoGallery(root, actions, () => state?.notice ?? '');
   const editor = createCorrectionEditor(root, actions.onCorrectTriage, () => state?.notice ?? '');
   let siteId: SiteId | undefined;
@@ -159,6 +161,7 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
   form.addEventListener('submit', submit);
   function render(next: AppState) {
     state = next;
+    storageDialog.render(next);
     const plan = next.sites.find(site => site.id === next.siteId);
     if (!plan) return;
     if (siteId && siteId !== plan.id) {
@@ -232,5 +235,5 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
     if (next.captureOpen && !dialog.open) { previousFocus = document.activeElement as HTMLElement; dialog.showModal(); note.focus({ preventScroll: true }); }
     if (!next.captureOpen && dialog.open) { dialog.close(); (previousFocus?.isConnected ? previousFocus : newDefect)?.focus({ preventScroll: true }); }
   }
-  return { blueprint, render, revealSelection, revealDrawing, setZoomStatus, destroy() { queryEvents.abort(); blueprint.removeEventListener('touchstart', drawingTouchStart); editor.destroy(); gallery.destroy(); root.removeEventListener('click', click); root.removeEventListener('change', change); note.removeEventListener('input', input); form.removeEventListener('submit', submit); dialog.removeEventListener('cancel', cancel); dialog.close(); root.replaceChildren(); } };
+  return { blueprint, render, revealSelection, revealDrawing, setZoomStatus, destroy() { queryEvents.abort(); blueprint.removeEventListener('touchstart', drawingTouchStart); storageDialog.destroy(); editor.destroy(); gallery.destroy(); root.removeEventListener('click', click); root.removeEventListener('change', change); note.removeEventListener('input', input); form.removeEventListener('submit', submit); dialog.removeEventListener('cancel', cancel); dialog.close(); root.replaceChildren(); } };
 }

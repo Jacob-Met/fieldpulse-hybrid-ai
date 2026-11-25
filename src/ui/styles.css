@@ -235,3 +235,15 @@ dialog.photo-view{width:min(720px,calc(100% - 28px));max-height:calc(100dvh - 28
 .coverage-comparison dl{grid-column:2;grid-row:2/4;display:grid;grid-template-columns:auto auto;align-items:baseline;gap:4px 10px;margin:0;font:10px/1.5 var(--mono)}
 .coverage-comparison dd{margin:0;text-align:right;color:#edf0e9}
 @media(max-width:650px){.coverage-comparison li{grid-template-columns:minmax(0,1fr);gap:4px}.coverage-comparison dl{grid-column:1;grid-row:auto;grid-template-columns:auto auto auto auto;justify-content:start;gap:6px}.coverage-comparison code{font-size:11px}}
+
+.storage-trigger{min-height:44px;padding:0 12px;border:1px solid #596361;background:transparent;color:var(--ink);font:600 12px var(--mono)}
+.storage-readings{margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.storage-readings dt,.storage-readings dd{margin:0;padding:9px 0;border-bottom:1px solid var(--edge);overflow-wrap:anywhere}
+.storage-readings dt{color:var(--muted);font:12px/1.4 var(--mono)}
+.storage-readings dd{text-align:right;font-weight:600}
+#storage-dialog p{margin:14px 0 0;color:var(--muted);line-height:1.5;font-size:13px}
+#storage-dialog [data-storage="feedback"]:empty{display:none}
+#storage-dialog [data-storage="feedback"]{color:var(--ink)}
+#storage-dialog button{min-width:44px;min-height:44px}
+@media(max-width:650px){.storage-trigger{padding:0 8px;font-size:11px}#storage-dialog .dialog-foot{flex-wrap:wrap}#storage-dialog .dialog-foot button{white-space:normal}}
+.storage-trigger[hidden],#storage-dialog button[hidden]{display:none}
