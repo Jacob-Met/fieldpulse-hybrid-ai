@@ -23,6 +23,7 @@ type Handlers = {
 };
 // Both the painted SVG target and hit testing use this radius in CSS pixels.
 const hitRadius=22;
+const cursorRadius=17; // The crosshair has 16 CSS pixel arms plus their stroke.
 const minimumZoom=1, maximumZoom=6;
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 const ns = 'http://www.w3.org/2000/svg';
@@ -73,6 +74,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
   let measurement:PlanMeasurement|null=null;
   let ruler:SVGGElement|null=null;
   let keyboardCursor: Position | null = null;
+  let cursorEdgeMargin=false;
   const visibility: Record<DrawingLayer, boolean> = { equipment: true, services: true, grid: true };
   function applyLayers() {
     if (!svg) return;
@@ -116,26 +118,43 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
     pointers.clear();tracking=null;
     measurement=enabled ? {start:null,end:null,meters:null} : null;
     keyboardCursor=null;
+    cursorEdgeMargin=false;
     overlay?.querySelector('[data-placement-cursor]')?.remove();
     if (!measurement && draft) addMarker(draft);
     labelDrawing();paintRuler();
     handlers.onMeasure?.(structuredClone(measurement));
   }
-  function updateView() {
+  function updateView(revealCursor=false) {
     if (!plan || !svg) return;
     const w = plan.width / scale, h = plan.height / scale;
     const units=viewport.width>0 && viewport.height>0 ? Math.max(w/viewport.width,h/viewport.height) : null;
     let marginX=0,marginY=0;
-    if (located && units!==null) {
-      const x=located.position.x*plan.width,y=located.position.y*plan.height;
-      const halfX=viewport.width*units/2,halfY=viewport.height*units/2,radius=hitRadius*units;
+    if (revealCursor && keyboardCursor) cursorEdgeMargin=true;
+    if ((located || cursorEdgeMargin) && units!==null) {
+      const halfX=viewport.width*units/2,halfY=viewport.height*units/2;
+      if (revealCursor && keyboardCursor) {
+        const x=keyboardCursor.x*plan.width,y=keyboardCursor.y*plan.height;
+        const spanX=Math.max(0,halfX-cursorRadius*units),spanY=Math.max(0,halfY-cursorRadius*units);
+        cx=clamp(cx,x-spanX,x+spanX);cy=clamp(cy,y-spanY,y+spanY);
+        if (located) {
+          // Retain the located pin if the camera can show both targets at this zoom.
+          const px=located.position.x*plan.width,py=located.position.y*plan.height;
+          const pinSpanX=Math.max(0,halfX-hitRadius*units),pinSpanY=Math.max(0,halfY-hitRadius*units);
+          const bothX=clamp(cx,px-pinSpanX,px+pinSpanX),bothY=clamp(cy,py-pinSpanY,py+pinSpanY);
+          if (bothX>=x-spanX && bothX<=x+spanX && bothY>=y-spanY && bothY<=y+spanY) {cx=bothX;cy=bothY;}
+          else located=null;
+        }
+      } else if (located && !cursorEdgeMargin) {
+        const x=located.position.x*plan.width,y=located.position.y*plan.height;
+        if (Math.abs(x-cx)+hitRadius*units>halfX || Math.abs(y-cy)+hitRadius*units>halfY) {cx=x;cy=y;}
+      }
       // The nominal viewBox may be smaller than the viewport along one axis (xMidYMid meet).
       // Only add sheet-edge space that the existing letterboxing cannot already provide.
+      const radius=(located ? hitRadius : cursorRadius)*units;
       marginX=Math.max(0,radius-(halfX-w/2));
       marginY=Math.max(0,radius-(halfY-h/2));
-      if (Math.abs(x-cx)+radius>halfX || Math.abs(y-cy)+radius>halfY) {cx=x;cy=y;}
     }
-    if (!located || units!==null) {
+    if ((!located && !cursorEdgeMargin) || units!==null) {
       cx=clamp(cx,w/2-marginX,plan.width-w/2+marginX);
       cy=clamp(cy,h/2-marginY,plan.height-h/2+marginY);
     }
@@ -155,6 +174,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
     const next = clamp(scale * factor,minimumZoom,maximumZoom);
     if (next===scale) return false;
     located=null;
+    cursorEdgeMargin=false;
     if (origin) {
       cx = origin.x + (cx - origin.x) * scale / next;
       cy = origin.y + (cy - origin.y) * scale / next;
@@ -163,7 +183,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
     updateView();
     return true;
   }
-  function fit() { if (plan) { located=null; scale = 1; cx = plan.width/2; cy = plan.height/2; updateView(); } }
+  function fit() { if (plan) { located=null; cursorEdgeMargin=false; scale = 1; cx = plan.width/2; cy = plan.height/2; updateView(); } }
   function addMarker(pos: Position, record?: DefectRecord, selected = false) {
     if (!overlay || !plan) return;
     const wrap = element('g',{transform:'translate('+pos.x*plan.width+' '+pos.y*plan.height+')'});
@@ -192,12 +212,12 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
     }
     overlay.append(wrap);
   }
-  function clearKeyboardCursor() {
+  function clearKeyboardCursor(keepCamera=false) {
     if (!keyboardCursor) return;
     keyboardCursor=null;
     overlay?.querySelector('[data-placement-cursor]')?.remove();
     if (!measurement && draft) addMarker(draft);
-    updateView();
+    if (!keepCamera) {cursorEdgeMargin=false;updateView();}
   }
   function isInside(p: Position) { return plan && p.x>=0 && p.y>=0 && p.x<=plan.width && p.y<=plan.height; }
   function placePoint(position:Position) {
@@ -220,7 +240,9 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
   container.addEventListener('pointerdown',e=>{
     if (!svg || e.button!==0 || pointers.size>=2) return;
     cancelZoomGesture();
-    clearKeyboardCursor();
+    // The tap must hit the sheet that was visible on pointerdown. Keep its edge allowance
+    // through ordinary renders; a drag or zoom will release it when the camera moves.
+    clearKeyboardCursor(true);
     const pos=xy(e);
     const marker = e.target instanceof Element ? e.target.closest('[data-pin-id]') : null;
     if (pointers.size===0) tracking={start:pos,marker:marker?.getAttribute('data-pin-id') ?? null,moved:false};
@@ -242,6 +264,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
     const to=toSheet(nextPinch?.mid ?? current,inverse);
     if (!from || !to) return;
     located=null;
+    cursorEdgeMargin=false;
     cx+=from.x-to.x; cy+=from.y-to.y;
     if (oldPinch && nextPinch && oldPinch.span>0) {
       const before=zoomPercent();
@@ -307,7 +330,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
     const anchor=measurement ? focusedPoint ?? measurement.end ?? measurement.start : draft;
     const p=keyboardCursor ?? anchor ?? {x:cx/plan.width,y:cy/plan.height};
     const step=(e.shiftKey ? .05 : .01) / scale;
-    if (e.key==='Enter' || e.key===' ') { e.preventDefault(); keyboardCursor=null; placePoint(p); return; }
+    if (e.key==='Enter' || e.key===' ') { e.preventDefault(); keyboardCursor=null;cursorEdgeMargin=false;placePoint(p);return; }
     if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) return;
     e.preventDefault();
     // Arrowing off a pin starts a new placement there. The sheet then owns the cursor and its Enter/Space activation.
@@ -317,12 +340,12 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
       y:clamp(from.y+(e.key==='ArrowUp'?-step:e.key==='ArrowDown'?step:0),0,1)};
     overlay?.querySelector('[data-placement-cursor]')?.remove();
     addMarker(keyboardCursor);
-    updateView();
+    updateView(true);
   },options);
   const resize=new ResizeObserver(([entry])=>{
     if (!entry) return;
     viewport=entry.contentRect;
-    updateView();
+    updateView(true);
   });
   resize.observe(container);
   return {
@@ -338,6 +361,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
       viewport=bounds;
       located=record;
       keyboardCursor=null;
+      cursorEdgeMargin=false;
       overlay.querySelector('[data-placement-cursor]')?.remove();
       updateView();
       if (overlay.lastElementChild!==marker) overlay.append(marker);
