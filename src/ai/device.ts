@@ -41,12 +41,23 @@ const textCapabilities = { expectedInputs: [{ type: 'text', languages: ['en'] }]
 
 const inferenceBudgetMs = 200;
 let nativeGenerationPending = false;
+const pendingAvailability = new WeakSet<object>();
+
+// Availability probes have no cancellation API. Leave a stalled provider alone while
+// other captures use another provider or local rules. Never cache its readiness.
+async function isAvailable(provider: object, check: () => Promise<string>): Promise<boolean> {
+  if (pendingAvailability.has(provider)) return false;
+  pendingAvailability.add(provider);
+  try { return await check() === 'available'; }
+  catch { return false; }
+  finally { pendingAvailability.delete(provider); }
+}
 
 async function deviceOutput(input: CaptureInput, signal: AbortSignal) {
   if (typeof window === 'undefined') return;
   const evidence = JSON.stringify(fieldEvidence(input));
   const bridge = window.FieldPulseNative;
-  if (bridge && !nativeGenerationPending && await bridge.availability() === 'available' && !nativeGenerationPending) {
+  if (bridge && !nativeGenerationPending && await isAvailable(bridge, () => bridge.availability()) && !nativeGenerationPending) {
     signal.throwIfAborted();
     // A native call may outlive this capture. Hold its single slot until the bridge settles.
     nativeGenerationPending = true;
@@ -57,9 +68,10 @@ async function deviceOutput(input: CaptureInput, signal: AbortSignal) {
       nativeGenerationPending = false;
     }
   }
+  signal.throwIfAborted();
   const model = window.LanguageModel;
   // Calling create() for "downloadable" or "downloading" would violate offline capture.
-  if (!model || await model.availability(textCapabilities) !== 'available') return;
+  if (!model || !await isAvailable(model, () => model.availability(textCapabilities))) return;
   signal.throwIfAborted();
   const session = await model.create({ ...textCapabilities, signal, initialPrompts: [{ role: 'system', content: instructions }] });
   try {
