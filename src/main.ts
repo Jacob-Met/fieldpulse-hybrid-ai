@@ -288,6 +288,7 @@ const ui=createUI(root,actions);
 const board=createPinboard(ui.blueprint,{
   onPin(position){if(!state.storageReady||state.busy)return;captureId=null;state.position=position;state.selectedId=null;state.selectionIds=[];state.captureOpen=true;state.notice='Observation located. Record what you can see and measure.';render();},
   onSelect:actions.onSelect,
+  onZoomStatus:ui.setZoomStatus,
   onMeasure(measurement){
     if(!measurement&&!state.planMeasurement)return;
     state.planMeasurement=measurement;

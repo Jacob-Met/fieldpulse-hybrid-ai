@@ -4,6 +4,8 @@ import type { DefectRecord, PlanMeasurement, Position, SitePlan } from '../types
 import { pinColors } from './drawing';
 import type { DrawingLayer } from './plans';
 
+export interface ZoomStatus { percent:number; atMin:boolean; atMax:boolean }
+
 export interface Pinboard {
   locate(id:string):boolean;
   setMeasuring(enabled:boolean):void;
@@ -13,6 +15,7 @@ export interface Pinboard {
   destroy(): void;
 }
 type Handlers = {
+  onZoomStatus?(view:ZoomStatus,announce:boolean):void;
   onMeasure?(state:PlanMeasurement|null):void;
   onPin(position: Position): void;
   onSelect(id: string): void;
