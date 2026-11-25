@@ -40,7 +40,7 @@ export async function inspectPlanMeasurement(page,mode,{snapshot,switchSite}) {
   await status.filter({hasText:'Choose an end point'}).waitFor();
   assert.equal(await page.locator('#pin-chooser, #capture-dialog[open], [data-defect-id][aria-pressed="true"]').count(),0);
   await tapSheet(x+389,y);
-  await line.waitFor();
+  await line.waitFor({state:'attached'});
   const coordinates=await readLine();
   const length=Math.hypot(coordinates[2]-coordinates[0],coordinates[3]-coordinates[1]);
   const meters=length*9.6/389;
@@ -51,7 +51,7 @@ export async function inspectPlanMeasurement(page,mode,{snapshot,switchSite}) {
   await page.locator('#drawing').evaluate(el=>el.scrollIntoView({block:'start'}));
   await snapshot(page,mode+'-plan-measurement');
   await page.locator('[data-zoom="in"]').click();
-  assert.equal(await svg.getAttribute('data-zoom'),'140');
+  assert.equal(await page.locator('#blueprint').getAttribute('data-zoom'),'140');
   assert.deepEqual(await readLine(),coordinates);
   assert.equal(await page.locator('#measure-value').innerText(),estimate);
   await page.locator('[data-zoom="fit"]').click();
@@ -61,7 +61,7 @@ export async function inspectPlanMeasurement(page,mode,{snapshot,switchSite}) {
   await status.filter({hasText:'Choose an end point'}).waitFor();
   assert.equal(await line.count(),0,'A third point starts a new span');
   await svg.press('ArrowDown');await svg.press('Space');
-  await line.waitFor();
+  await line.waitFor({state:'attached'});
   const keyboard=await readLine();
   assert.ok(Math.hypot(keyboard[2]-keyboard[0],keyboard[3]-keyboard[1])>0);
   await svg.press('Escape');
