@@ -56,6 +56,7 @@ export interface AppState {
   routeLabel: string; captureOpen: boolean; planMeasurement?: PlanMeasurement | null; registerQuery?: string;
   storageProtection?: OriginStorageStatus | null; storageChecking?: boolean;
   persistenceRequest?: PersistenceRequestResult | 'pending' | null;
+  evidenceExporting?: boolean;
 }
 export interface UIActions {
   onSite(id: SiteId): void; onToggleDeadZone(): void; onCapture(draft: NoteDraft): Promise<void>;
@@ -66,6 +67,7 @@ export interface UIActions {
   onAddPhotoCallout?(id: string, callout: PhotoCalloutInput): Promise<boolean>;
   onGetPhoto?(id: string): Promise<Blob | null>;
   onEvidenceBundle?(): Promise<void>;
+  onCancelEvidenceBundle?(): void;
   onLayer?(layer: 'equipment' | 'services' | 'grid', visible: boolean): void;
   onToggleMeasuring?(): void;
   onLocateOnDrawing?(id: string): void;
