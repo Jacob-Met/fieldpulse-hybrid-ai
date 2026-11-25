@@ -248,19 +248,25 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
   container.addEventListener('keydown',e=>{
     if (!plan || !(e.target instanceof Element)) return;
     const id=e.target.closest('[data-pin-id]')?.getAttribute('data-pin-id');
-    if (!measurement && id && (e.key==='Enter' || e.key===' ')) { e.preventDefault(); handlers.onSelect(id); return; }
+    if (!measurement && id && (e.key==='Enter' || e.key===' ')) {
+      e.preventDefault();clearKeyboardCursor();handlers.onSelect(id);return;
+    }
     if (e.key==='Escape') {
       if (measurement) {e.preventDefault();setMeasuring(false);} else clearKeyboardCursor();
       return;
     }
-    const anchor=measurement ? (id && visibleRecords.find(record=>record.id===id)?.position) || measurement.end || measurement.start : draft;
+    const focusedPoint=id ? visibleRecords.find(record=>record.id===id)?.position : undefined;
+    const anchor=measurement ? focusedPoint ?? measurement.end ?? measurement.start : draft;
     const p=keyboardCursor ?? anchor ?? {x:cx/plan.width,y:cy/plan.height};
     const step=(e.shiftKey ? .05 : .01) / scale;
     if (e.key==='Enter' || e.key===' ') { e.preventDefault(); keyboardCursor=null; placePoint(p); return; }
     if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) return;
     e.preventDefault();
-    keyboardCursor={x:clamp(p.x+(e.key==='ArrowLeft'?-step:e.key==='ArrowRight'?step:0),0,1),
-      y:clamp(p.y+(e.key==='ArrowUp'?-step:e.key==='ArrowDown'?step:0),0,1)};
+    // Arrowing off a pin starts a new placement there. The sheet then owns the cursor and its Enter/Space activation.
+    const from=!measurement && focusedPoint ? focusedPoint : p;
+    if (!measurement && focusedPoint) svg?.focus({preventScroll:true});
+    keyboardCursor={x:clamp(from.x+(e.key==='ArrowLeft'?-step:e.key==='ArrowRight'?step:0),0,1),
+      y:clamp(from.y+(e.key==='ArrowUp'?-step:e.key==='ArrowDown'?step:0),0,1)};
     overlay?.querySelector('[data-placement-cursor]')?.remove();
     addMarker(keyboardCursor);
     updateView();
