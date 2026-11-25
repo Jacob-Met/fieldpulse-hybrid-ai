@@ -9,16 +9,32 @@ import { matchesRegisterQuery } from './register-search';
 function cells(csv:string) {
   const rows:string[][]=[];
   let row:string[]=[];
-  for (const match of csv.matchAll(/"((?:[^"]|"")*)"(,|\r\n)/g)) {
+  const cell=/"((?:[^"]|"")*)"(,|\r\n)/y;
+  cell.lastIndex=csv.startsWith('\uFEFF') ? 1 : 0;
+  while (cell.lastIndex<csv.length) {
+    const match=cell.exec(csv);
+    if (!match) throw new Error('Malformed CSV cell or separator');
     row.push(match[1]!.replace(/""/g,'"'));
     if (match[2]==='\r\n') {rows.push(row);row=[];}
   }
+  if (row.length || !rows.length) throw new Error('Incomplete CSV row');
   const header=rows.shift()!;
   return rows.map(values=>{
     expect(values.length).toBe(header.length);
     return Object.fromEntries(header.map((key,index)=>[key,values[index]]));
   });
 }
+
+test('the CSV test reader consumes every character after an optional BOM',()=>{
+  const header='"first","second"\r\n', data='"A","B"\r\n';
+  for (const bom of ['', '\uFEFF']) {
+    expect(cells(bom+header+data)).toEqual([{first:'A',second:'B'}]);
+    for (const invalid of ['junk'+header+data,header+'"A",junk"B"\r\n',header+data+'junk']) {
+      expect(()=>cells(bom+invalid)).toThrow('Malformed CSV cell or separator');
+    }
+    expect(()=>cells(bom+header+'"A",')).toThrow('Incomplete CSV row');
+  }
+});
 
 test('register search matches all literal terms across the original observation fields',()=>{
   const record=Object.freeze({...sampleRecords()[0]!,number:8,title:'Drain flange [A+B]',
