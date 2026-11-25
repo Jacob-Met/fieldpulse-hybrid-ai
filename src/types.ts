@@ -64,4 +64,5 @@ export interface UIActions {
   onEvidenceBundle?(): Promise<void>;
   onLayer?(layer: 'equipment' | 'services' | 'grid', visible: boolean): void;
   onToggleMeasuring?(): void;
+  onLocateOnDrawing?(id: string): void;
 }
