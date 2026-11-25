@@ -34,6 +34,7 @@ export function createUI(root: HTMLElement, actions: UIActions) {
   let bundleRun: symbol | null = null;
   let focusCancel = false;
   let restoreBundleFocus = false;
+  let focusRestoreQueued = false;
   function syncBundleControls() {
     const preparing = Boolean(state?.evidenceExporting);
     const showCancel = preparing && Boolean(actions.onCancelEvidenceBundle);
@@ -48,11 +49,16 @@ export function createUI(root: HTMLElement, actions: UIActions) {
         cancelBundle.focus({preventScroll:true});
       }
     }
-    if (restoreBundleFocus && !bundle.disabled) {
-      restoreBundleFocus = false;
-      if (document.activeElement === cancelBundle || document.activeElement === document.body) {
-        bundle.focus({preventScroll:true});
-      }
+    if (restoreBundleFocus && !bundle.disabled && !focusRestoreQueued) {
+      focusRestoreQueued = true;
+      queueMicrotask(() => {
+        focusRestoreQueued = false;
+        if (!restoreBundleFocus) return;
+        const canRestore = document.activeElement === cancelBundle || document.activeElement === document.body;
+        if (canRestore && bundle.disabled) return; // Reconnect can start during the same render cycle.
+        restoreBundleFocus = false;
+        if (canRestore && bundle.isConnected) bundle.focus({preventScroll:true});
+      });
     }
   }
   const blueprint = el('#blueprint');
