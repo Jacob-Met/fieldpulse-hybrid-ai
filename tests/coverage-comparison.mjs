@@ -3,18 +3,40 @@ import { csvObjects, downloadEvidenceFiles } from './evidence-zip.mjs';
 
 // This isolated browser fixture temporarily withholds one recorded observation.
 // The report stays unmodified, and we restore the exact queued record afterward.
-async function setFixturePresence(page,record,present) {
-  await page.evaluate(async({record,present})=>{
+async function changeFixture(page,id,restore=null) {
+  return page.evaluate(async({id,restore})=>{
     const open=indexedDB.open('fieldpulse-field-log');
     const db=await new Promise((resolve,reject)=>{open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);});
     try {
-      const tx=db.transaction('records','readwrite');
-      const store=tx.objectStore('records');
-      if(present) store.add(record);else store.delete(record.id);
-      await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);});
+      return await new Promise((resolve,reject)=>{
+        const tx=db.transaction('records','readwrite');
+        const store=tx.objectStore('records');
+        let row;
+        tx.oncomplete=()=>resolve(row);
+        tx.onabort=()=>reject(tx.error??new Error('Coverage fixture could not read the observation to withhold.'));
+        if(restore) {
+          // add rejects if a concurrent writer has inserted a row. Never overwrite it.
+          store.add(restore).onsuccess=()=>{
+            const check=store.get(id);
+            check.onsuccess=()=>{row=check.result;};
+          };
+        } else {
+          const get=store.get(id);
+          get.onsuccess=()=>{
+            row=get.result;
+            if(!row) {tx.abort();return;}
+            store.delete(id);
+          };
+        }
+      });
     } finally {db.close();}
-    const peer=new BroadcastChannel('fieldpulse-records');peer.postMessage({kind:'changed'});peer.close();
-  },{record,present});
+  },{id,restore});
+}
+async function notifyRegister(page) {
+  await page.evaluate(()=>{
+    const peer=new BroadcastChannel('fieldpulse-records');
+    try {peer.postMessage({kind:'changed'});} finally {peer.close();}
+  });
 }
 
 async function printedChanges(page,html) {
@@ -24,20 +46,21 @@ async function printedChanges(page,html) {
   }),html);
 }
 
-export async function inspectCoverage(page,mode,{report,ledgerOnly,revised,absent,ready,stored,snapshot,downloadText}) {
+export async function inspectCoverage(page,mode,{report,ledgerOnly,revised,absentId,ready,snapshot,downloadText}) {
   const panel=page.locator('.coverage-comparison');
   const row=id=>panel.locator('[data-record-id="'+id+'"]');
   const expected=[
     {id:ledgerOnly.id,kind:'ledger-only',reportedRevision:null,currentRevision:ledgerOnly.revision},
     {id:revised.id,kind:'revised',reportedRevision:report.evidenceRevisions[revised.id],currentRevision:revised.revision},
-    {id:absent.id,kind:'report-only',reportedRevision:report.evidenceRevisions[absent.id],currentRevision:null}
+    {id:absentId,kind:'report-only',reportedRevision:report.evidenceRevisions[absentId],currentRevision:null}
   ].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
   const labels={'ledger-only':'Only in current ledger',revised:'Revision differs','report-only':'Only in saved report'};
   await panel.locator('summary').click();
   await row(ledgerOnly.id).waitFor();
-  await setFixturePresence(page,absent,false);
+  const withheld=await changeFixture(page,absentId);
   try {
-    await row(absent.id).waitFor();
+    await notifyRegister(page);
+    await row(absentId).waitFor();
     assert.ok(await panel.evaluate(el=>el.open),'A same-report refresh preserves expansion');
     await page.reload();await ready(page);
     await panel.locator('summary').click();
@@ -50,7 +73,7 @@ export async function inspectCoverage(page,mode,{report,ledgerOnly,revised,absen
       assert.deepEqual(await item.locator('dd').allTextContents(),[change.reportedRevision,change.currentRevision].map(value=>String(value??'—')));
       if(change.kind==='report-only') {
         assert.equal(await item.getByRole('button').count(),0);
-        assert.ok(!(await item.innerText()).includes(absent.title));
+        assert.ok(!(await item.innerText()).includes(withheld.title));
       } else {
         const current=change.kind==='ledger-only'?ledgerOnly:revised;
         const button=item.getByRole('button');
@@ -67,7 +90,7 @@ export async function inspectCoverage(page,mode,{report,ledgerOnly,revised,absen
     const coverage={status:'stale',added:1,changed:1,removed:1,changes:expected};
     assert.deepEqual(ledger.reportCoverage,coverage);
     assert.deepEqual(ledger.report,report);
-    assert.ok(!ledger.records.some(record=>record.id===absent.id));
+    assert.ok(!ledger.records.some(record=>record.id===absentId));
     const csv=csvObjects(await downloadText(page,'csv'));
     assert.equal(csv.length,ledger.records.length+1);
     for(const change of expected) {
@@ -86,10 +109,13 @@ export async function inspectCoverage(page,mode,{report,ledgerOnly,revised,absen
     assert.deepEqual(zipLedger.reportCoverage,coverage);
     assert.deepEqual(zipLedger.report,report);
     assert.deepEqual(await printedChanges(page,files.get('report.html').toString('utf8')),expected);
-  } finally {await setFixturePresence(page,absent,true);}
+  } finally {
+    const restored=await changeFixture(page,absentId,withheld);
+    assert.deepEqual(restored,withheld,'Restore the exact record captured by the withholding transaction');
+    await notifyRegister(page);
+  }
   await page.locator('[data-freshness="stale"]').filter({hasText:'Only in saved report 0'}).waitFor();
   assert.ok(await panel.evaluate(el=>el.open));
-  assert.deepEqual((await stored(page,absent.rawNote)).record,absent);
-  return {fixture:'Temporarily absent queued observation in isolated test storage',restoredId:absent.id,offlineReload:true,
+  return {fixture:'Temporarily absent queued observation in isolated test storage',restoredId:absentId,offlineReload:true,
     differences:expected,comparisonFormats:['screen','json','csv','html','zip'],reportPreserved:true};
 }
