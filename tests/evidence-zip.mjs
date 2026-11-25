@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { inspectExportCancellation } from './export-cancellation.mjs';
 
 /** Read standard stored entries from their central-directory offsets. */
 function storedEntries(bytes) {
@@ -164,7 +165,7 @@ export function csvObjects(text) {
   });
 }
 
-export async function inspectTabExports(page,downloadText,photos,report) {
+export async function inspectTabExports(page,downloadText,photos,report,cancellation) {
   const peer=photos.at(-1).record;
   const corrected=photos[0].record;
   const audit=corrected.triageReview;
@@ -196,8 +197,10 @@ export async function inspectTabExports(page,downloadText,photos,report) {
   assert.ok(html.includes('data-coverage="stale"'));
   const printed=html.match(/<dt>Ledger snapshot as of<\/dt><dd>([^<]+)<\/dd>/)?.[1];
   verifyTimestamp(printed,peer);
-  const evidenceBundle=await inspectEvidenceBundle(page,photos,report);
-  return {evidenceBundle,freshExports:{suppressedPeerNotifications:1,olderRegisterVerified:true,formats:['json','csv','html','zip'],
+  const {evidenceBundle,evidenceExportCancellation}=await inspectExportCancellation(page,{
+    ...cancellation,ledger,downloadText,retry:()=>inspectEvidenceBundle(page,photos,report)
+  });
+  return {evidenceBundle,evidenceExportCancellation,freshExports:{suppressedPeerNotifications:1,olderRegisterVerified:true,formats:['json','csv','html','zip'],
     recordCount:ledger.records.length,peerPhotoSha256:photos.at(-1).hash,
     snapshotAsOf:{json:ledger.snapshotAsOf,csv:row.snapshotAsOf,html:printed,zip:evidenceBundle.snapshotAsOf}}};
 }
