@@ -311,7 +311,10 @@ describe('preliminary reports', () => {
     expect(selected.siteTotal).toBe(26);
     expect(selected.omitted).toBe(2);
     expect(selectEscalationBatch([...mixed].reverse(), plan.id, 'cloud')).toEqual(selected);
-    expect(reportFreshness(demoReport(selected.records, plan), mixed)).toEqual({ status: 'stale', added: 2, changed: 0, removed: 0 });
+    expect(reportFreshness(demoReport(selected.records, plan), mixed)).toEqual({ status: 'stale', added: 2, changed: 0, removed: 0, changes: [
+      { id: 'p-21', kind: 'ledger-only', reportedRevision: null, currentRevision: 1 },
+      { id: 'p-22', kind: 'ledger-only', reportedRevision: null, currentRevision: 1 }
+    ] });
     expect(selectEscalationBatch(mixed, plan.id, 'demo')!.records).toHaveLength(26);
   });
   test('new pending critical and high hazards precede an older low backlog and all synced context', () => {
@@ -332,13 +335,19 @@ describe('preliminary reports', () => {
     expect(report.evidenceRevisions).toEqual({ A: 1, B: 1 });
     const unrelated = { ...records[0]!, siteId: 'solar' as const, revision: 9 };
     expect(reportFreshness(report, [unrelated, ...records].reverse()))
-      .toEqual({ status: 'current', added: 0, changed: 0, removed: 0 });
+      .toEqual({ status: 'current', added: 0, changed: 0, removed: 0, changes: [] });
     expect(reportFreshness(report, records.map(record => ({ ...record, attempts: 3, updatedAt: 'later' }))))
-      .toEqual({ status: 'current', added: 0, changed: 0, removed: 0 });
+      .toEqual({ status: 'current', added: 0, changed: 0, removed: 0, changes: [] });
     expect(reportFreshness(report, [unrelated, { ...records[1]!, reviewed: true, revision: 2 }, { ...records[0]!, id: 'new' }]))
-      .toEqual({ status: 'stale', added: 1, changed: 1, removed: 1 });
+      .toEqual({ status: 'stale', added: 1, changed: 1, removed: 1, changes: [
+        { id: 'A', kind: 'report-only', reportedRevision: 1, currentRevision: null },
+        { id: 'B', kind: 'revised', reportedRevision: 1, currentRevision: 2 },
+        { id: 'new', kind: 'ledger-only', reportedRevision: null, currentRevision: 1 }
+      ] });
     expect(reportFreshness(demoReport([records[0]!], plan), records))
-      .toEqual({ status: 'stale', added: 1, changed: 0, removed: 0 });
+      .toEqual({ status: 'stale', added: 1, changed: 0, removed: 0, changes: [
+        { id: 'B', kind: 'ledger-only', reportedRevision: null, currentRevision: 1 }
+      ] });
   });
   test('legacy or incomplete provenance is unknown and model-authored maps cannot supply freshness', () => {
     const { evidenceRevisions: _old, ...legacy } = demoReport(records, plan);
@@ -348,6 +357,36 @@ describe('preliminary reports', () => {
     }
     const submitted = [{ ...records[0]!, revision: 4 }, records[1]!];
     expect(readReport({ ...legacy, evidenceRevisions: { bogus: 99 } }, submitted).evidenceRevisions).toEqual({ A: 4, B: 1 });
+  });
+  test('coverage differences are ordered by ID regardless of report or register order', () => {
+    const [a, b] = records as [DefectRecord, DefectRecord];
+    const report = demoReport([{ ...b, revision: 4 }, a], plan);
+    const current = [{ ...b, revision: 2 }, { ...a, id: 'C' }, { ...a, revision: 3 }];
+    const result = reportFreshness(report, current);
+    expect(result).toEqual({ status: 'stale', added: 1, changed: 2, removed: 0, changes: [
+      { id: 'A', kind: 'revised', reportedRevision: 1, currentRevision: 3 },
+      { id: 'B', kind: 'revised', reportedRevision: 4, currentRevision: 2 },
+      { id: 'C', kind: 'ledger-only', reportedRevision: null, currentRevision: 1 }
+    ] });
+    expect(reportFreshness({ ...report, remediations: [...report.remediations].reverse(), evidenceRevisions: { A: 1, B: 4 } },
+      [...current].reverse())).toEqual(result);
+    const duplicateElsewhere = { ...a, siteId: 'solar' as const, revision: NaN };
+    expect(reportFreshness(report, [...current, duplicateElsewhere, duplicateElsewhere])).toEqual(result);
+  });
+  test('ambiguous evidence yields unknown without partial rows', () => {
+    const report = demoReport(records, plan);
+    const action = report.remediations[0]!;
+    for (const malformed of [
+      { remediations: [], evidenceRevisions: {} }, { remediations: null }, { remediations: [null] },
+      { remediations: [action, { ...action, defectIds: [] }] },
+      { remediations: [{ ...action, defectIds: ['A', 'A', 'B'] }] }, { correlations: [null] },
+      { correlations: [{ defectIds: ['A', 'foreign'] }] }, { evidenceRevisions: [] },
+      { evidenceRevisions: null }, { evidenceRevisions: { A: 1, B: Number.MAX_SAFE_INTEGER + 1 } }
+    ]) expect(reportFreshness({ ...report, ...malformed } as typeof report, records)).toEqual({ status: 'unknown' });
+    for (const invalid of [...[0, NaN, null, 1.2].map(revision => ({ ...records[0]!, revision })), { ...records[0]!, id: ' ' }]) {
+      expect(reportFreshness(report, [invalid as DefectRecord])).toEqual({ status: 'unknown' });
+    }
+    expect(reportFreshness(report, [...records, records[0]!])).toEqual({ status: 'unknown' });
   });
   test('new and restored pending reports carry the same client-authored evidence snapshot', async () => {
     const request = { projectId: 'fixture-project', uid: 'fixture-uid', reportId: 'freshness-test', siteId: plan.id, model: 'test', policy: 'v1' };
@@ -363,7 +402,9 @@ describe('preliminary reports', () => {
       const second = await pendingOrGenerate(request, submitted, generate);
       expect(calls).toBe(1);
       expect(reportFreshness(first, submitted).status).toBe('current');
-      expect(reportFreshness(second, records)).toEqual({ status: 'stale', added: 0, changed: 1, removed: 0 });
+      expect(reportFreshness(second, records)).toEqual({ status: 'stale', added: 0, changed: 1, removed: 0, changes: [
+        { id: 'A', kind: 'revised', reportedRevision: 3, currentRevision: 1 }
+      ] });
     } finally { await clearAcknowledged(request); }
   });
   test('cloud snapshots retain review revisions and refuse an older remote write', async () => {

@@ -4,35 +4,63 @@ import { hasFields, readText, severities, trades } from './triage';
 import { validatedPhotoCallouts, validatedTriageReview } from './review';
 
 export type EvidenceReport = InspectionReport & { evidenceRevisions: Record<string, number> };
-export type ReportFreshness = { status: 'unknown' } | { status: 'current' | 'stale'; added: number; changed: number; removed: number };
+export interface ReportCoverageChange {
+  id: string;
+  kind: 'ledger-only' | 'revised' | 'report-only';
+  reportedRevision: number | null;
+  currentRevision: number | null;
+}
+export type ReportFreshness = { status: 'unknown' } | {
+  status: 'current' | 'stale'; added: number; changed: number; removed: number; changes: ReportCoverageChange[]
+};
 
 export function evidenceRevisions(records: readonly DefectRecord[]): Record<string, number> {
   return Object.fromEntries(records.map(record => [record.id, defectRevision(record.revision)]));
 }
 
-// Compare the whole site register with the records submitted for this report. A record outside
-// a bounded cloud batch counts as added even when it predates that batch.
-export function reportFreshness(report: InspectionReport & Partial<Pick<EvidenceReport, 'evidenceRevisions'>>, records: readonly DefectRecord[]): ReportFreshness {
+function validReferences(item: unknown, min: number): item is { defectIds: string[] } {
+  if (!hasFields(item) || !Array.isArray(item.defectIds) || item.defectIds.length < min) return false;
+  const ids = new Set(item.defectIds);
+  return ids.size === item.defectIds.length && [...ids].every(id => typeof id === 'string' && id.trim().length > 0);
+}
+
+// Compare membership and exact revisions for one site. An item outside a bounded
+// report can predate that report, so membership alone establishes no chronology.
+export function reportFreshness(report: InspectionReport, records: readonly DefectRecord[]): ReportFreshness {
   const snapshot = report.evidenceRevisions;
-  if (!hasFields(snapshot)) return { status: 'unknown' };
+  if (!hasFields(snapshot) || !Array.isArray(report.remediations) || !report.remediations.length ||
+      !Array.isArray(report.correlations)) return { status: 'unknown' };
+  const coverage = new Set<string>();
+  for (const item of report.remediations) {
+    if (!validReferences(item, 1)) return { status: 'unknown' };
+    for (const id of item.defectIds) coverage.add(id);
+  }
+  for (const item of report.correlations) {
+    if (!validReferences(item, 2) || item.defectIds.some(id => !coverage.has(id))) return { status: 'unknown' };
+  }
   const keys = Object.keys(snapshot);
-  const coverage = new Set(report.remediations.flatMap(remediation => remediation.defectIds));
   if (keys.length !== coverage.size || keys.some(id => !coverage.has(id) || !Number.isSafeInteger(snapshot[id]) || snapshot[id]! < 1)) {
     return { status: 'unknown' };
   }
-  const present = new Set<string>();
-  let added = 0;
-  let changed = 0;
+
+  const current = new Map<string, number>();
   for (const record of records) {
     if (record.siteId !== report.siteId) continue;
-    const revision = record.revision ?? 1;
-    if (present.has(record.id) || !Number.isSafeInteger(revision) || revision < 1) return { status: 'unknown' };
-    present.add(record.id);
-    if (!Object.hasOwn(snapshot, record.id)) added++;
-    else if (snapshot[record.id] !== revision) changed++;
+    const revision = record.revision === undefined ? 1 : record.revision;
+    if (typeof record.id !== 'string' || !record.id.trim() || current.has(record.id) ||
+        !Number.isSafeInteger(revision) || revision < 1) return { status: 'unknown' };
+    current.set(record.id, revision);
   }
-  const removed = keys.filter(id => !present.has(id)).length;
-  return { status: added || changed || removed ? 'stale' : 'current', added, changed, removed };
+  const changes: ReportCoverageChange[] = [];
+  for (const id of [...new Set([...keys, ...current.keys()])].sort()) {
+    const reportedRevision = Object.hasOwn(snapshot, id) ? snapshot[id]! : null;
+    const currentRevision = current.get(id) ?? null;
+    if (reportedRevision === currentRevision) continue;
+    const kind = reportedRevision === null ? 'ledger-only' : currentRevision === null ? 'report-only' : 'revised';
+    changes.push({ id, kind, reportedRevision, currentRevision });
+  }
+  return { status: changes.length ? 'stale' : 'current', added: changes.filter(row => row.kind === 'ledger-only').length,
+    changed: changes.filter(row => row.kind === 'revised').length, removed: changes.filter(row => row.kind === 'report-only').length, changes };
 }
 
 export const maxCloudBatch = 24;

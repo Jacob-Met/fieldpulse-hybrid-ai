@@ -7,7 +7,7 @@ import { EvidenceHistoryError } from './review';
 
 export { structureDefect } from './device';
 export { selectEscalationBatch, type EscalationBatch } from './batch';
-export { reportFreshness, type ReportFreshness } from './report';
+export { reportFreshness, type ReportCoverageChange, type ReportFreshness } from './report';
 
 export function getRouteStatus(): { cloudReady: boolean; label: string } {
   const setup = cloudSetup();
