@@ -209,3 +209,16 @@ dialog.photo-view{width:min(720px,calc(100% - 28px));max-height:calc(100dvh - 28
   #measure-guidance{font-size:10px}
 }
 @media(max-width:350px){.measure-plan span{display:none}}
+
+.coverage-comparison{margin:6px 0 14px;border:1px solid var(--edge);background:#1a2225}
+.coverage-comparison summary{min-height:44px;padding:12px;font-weight:650;cursor:pointer;color:#e9c181;line-height:1.35}
+.coverage-comparison summary:focus-visible{outline:3px solid #1381d3;outline-offset:2px}
+.coverage-comparison ul{padding:0;margin:0;list-style:none}
+.coverage-comparison li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:4px 14px;padding:10px 12px;border-top:1px solid var(--edge)}
+.coverage-kind{grid-column:1/-1;font:600 11px var(--mono);color:#f0bb69}
+.coverage-source{justify-self:start;min-width:44px;min-height:44px;padding:5px 9px;border:1px solid #67706b;background:#242d30;color:var(--ink);text-align:left;overflow-wrap:anywhere}
+.coverage-source b{font:600 11px var(--mono);color:#efbc70}
+.coverage-comparison code{grid-column:1;font:10px/1.5 var(--mono);color:#c3cdc4;overflow-wrap:anywhere}
+.coverage-comparison dl{grid-column:2;grid-row:2/4;display:grid;grid-template-columns:auto auto;align-items:baseline;gap:4px 10px;margin:0;font:10px/1.5 var(--mono)}
+.coverage-comparison dd{margin:0;text-align:right;color:#edf0e9}
+@media(max-width:650px){.coverage-comparison li{grid-template-columns:minmax(0,1fr);gap:4px}.coverage-comparison dl{grid-column:1;grid-row:auto;grid-template-columns:auto auto auto auto;justify-content:start;gap:6px}.coverage-comparison code{font-size:11px}}

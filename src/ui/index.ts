@@ -37,6 +37,8 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
   const gallery = createPhotoGallery(root, actions, () => state?.notice ?? '');
   const editor = createCorrectionEditor(root, actions.onCorrectTriage, () => state?.notice ?? '');
   let siteId: SiteId | undefined;
+  let coverageReportId: string | undefined;
+  let coverageExpanded = false;
   let submitPending = false;
   let section = 'workspace';
   let previousFocus: HTMLElement | null = null;
@@ -168,7 +170,13 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
     if (selected) panel += detail(selected, Boolean(actions.onCorrectTriage));
     html('#selected-detail', panel ? panel + returnToDrawing : '<div class="panel-kicker"><i></i> Record detail</div><h2>Selected defect</h2><p>Select a numbered pin or register entry to inspect the observation and its triage.</p>');
     gallery.render(root.querySelector('[data-evidence]'), selected);
+    const oldComparison = root.querySelector<HTMLDetailsElement>('.coverage-comparison');
+    if (coverageReportId !== next.report?.id) coverageExpanded = false;
+    else if (oldComparison) coverageExpanded = oldComparison.open;
+    coverageReportId = next.report?.id;
     html('#report-body', reportBody(next.report, all));
+    const comparison = root.querySelector<HTMLDetailsElement>('.coverage-comparison');
+    if (comparison && coverageExpanded) comparison.open = true;
     html('#activity', next.activity.slice(0, 4).map(item => `<li><time>${esc(new Date(item.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))}</time><span>${esc(item.text)}</span></li>`).join('') || '<li>No activity yet.</li>');
     txt('#notice', next.notice); txt('#capture-notice', next.notice);
     txt('#capture-site', `${plan.shortName} · ${plan.drawingNumber}`); txt('#capture-position', next.position ? `X ${next.position.x.toFixed(3)} / Y ${next.position.y.toFixed(3)}` : 'Place a pin on the drawing');
