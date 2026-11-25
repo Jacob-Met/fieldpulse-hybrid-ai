@@ -461,9 +461,15 @@ test('marker sizing stays 44 CSS pixels through first paint, hidden resize, zoom
     window.board.render(window.field.sitePlans[0]!,[{...sample,id:'sized-pin',position:Object.freeze({x:.58,y:.45})}],null,null);
     // Measure synchronously before ResizeObserver has delivered its initial entry.
     const box=surface.querySelector('circle[fill="transparent"]')!.getBoundingClientRect();
-    return {w:box.width,h:box.height};
+    const observer=new MutationObserver(()=>{});
+    observer.observe(surface,{subtree:true,attributes:true,attributeFilter:['viewBox','data-zoom','transform']});
+    window.board.zoom('fit');
+    const unchangedFitWrites=observer.takeRecords().map(record=>record.attributeName);
+    observer.disconnect();
+    return {w:box.width,h:box.height,unchangedFitWrites};
   });
   expect(initial.w).toBeCloseTo(44,4);expect(initial.h).toBeCloseTo(44,4);
+  expect(initial.unchangedFitWrites).toEqual([]);
   const target=page.locator('[data-pin-id="sized-pin"] circle[fill="transparent"]');
   const measure=()=>target.evaluate(el=>{
     const box=el.getBoundingClientRect();
@@ -492,6 +498,8 @@ test('marker sizing stays 44 CSS pixels through first paint, hidden resize, zoom
     const marker=document.querySelector<SVGGElement>('[data-marker-symbol]')!;
     const observer=new MutationObserver(records=>{if(records.length)marker.dataset.rewritten='true';});
     observer.observe(marker,{attributes:true,attributeFilter:['transform']});
+    const surface=document.querySelector<HTMLElement>('#drawing')!;
+    observer.observe(surface,{attributes:true,attributeFilter:['data-zoom']});
   });
   await page.mouse.move(150,275);await page.mouse.down();await page.mouse.move(170,280,{steps:6});await page.mouse.up();
   expect(await page.locator('#drawing svg').getAttribute('viewBox')).not.toBe(before);

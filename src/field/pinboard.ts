@@ -88,9 +88,8 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
   const options = { signal: lifetime.signal };
   const originalTouchAction = container.style.touchAction;
   container.style.touchAction = 'none';
-  function toSheet(p: Position) {
-    const matrix = svg?.getScreenCTM();
-    return matrix ? new DOMPoint(p.x,p.y).matrixTransform(matrix.inverse()) : null;
+  function toSheet(p: Position, inverse = svg?.getScreenCTM()?.inverse() ?? null) {
+    return inverse ? new DOMPoint(p.x,p.y).matrixTransform(inverse) : null;
   }
   function paintRuler() {
     ruler?.remove();
@@ -140,13 +139,16 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
       cx=clamp(cx,w/2-marginX,plan.width-w/2+marginX);
       cy=clamp(cy,h/2-marginY,plan.height-h/2+marginY);
     }
-    svg.setAttribute('viewBox',[cx-w/2,cy-h/2,w,h].join(' '));
-    container.dataset.zoom = String(zoomPercent());
+    const viewBox=[cx-w/2,cy-h/2,w,h].join(' ');
+    const zoom=String(zoomPercent());
+    if (svg.getAttribute('viewBox')!==viewBox) svg.setAttribute('viewBox',viewBox);
+    if (container.dataset.zoom!==zoom) container.dataset.zoom=zoom;
     if (units===null || units===markerUnits) return;
     markerUnits=units;
     if (measurement?.start) paintRuler();
-    for (const marker of overlay?.querySelectorAll<SVGGElement>('[data-marker-symbol]') ?? []) {
-      marker.setAttribute('transform','scale('+units+')');
+    const transform='scale('+units+')';
+    for (const wrapper of overlay?.children ?? []) {
+      wrapper.firstElementChild?.setAttribute('transform',transform);
     }
   }
   function zoomAt(factor: number, origin?: Position) {
@@ -235,8 +237,9 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
     if (distance(current,tracking.start)>5) tracking.moved=true;
     if (!tracking.moved) return;
     const nextPinch=pinch();
-    const from=toSheet(oldPinch?.mid ?? previous);
-    const to=toSheet(nextPinch?.mid ?? current);
+    const inverse=svg?.getScreenCTM()?.inverse() ?? null;
+    const from=toSheet(oldPinch?.mid ?? previous,inverse);
+    const to=toSheet(nextPinch?.mid ?? current,inverse);
     if (!from || !to) return;
     located=null;
     cx+=from.x-to.x; cy+=from.y-to.y;
