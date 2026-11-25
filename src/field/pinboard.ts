@@ -1,15 +1,18 @@
-import type { DefectRecord, Position, SitePlan } from '../types';
+import { planDistance } from '../geometry';
+import type { DefectRecord, PlanMeasurement, Position, SitePlan } from '../types';
 
 import { pinColors } from './drawing';
 import type { DrawingLayer } from './plans';
 
 export interface Pinboard {
+  setMeasuring(enabled:boolean):void;
   setLayer(layer: DrawingLayer, visible: boolean): void;
   render(plan: SitePlan, records: DefectRecord[], selectedId: string | null, position: Position | null): void;
   zoom(direction: 'in' | 'out' | 'fit'): void;
   destroy(): void;
 }
 type Handlers = {
+  onMeasure?(state:PlanMeasurement|null):void;
   onPin(position: Position): void;
   onSelect(id: string): void;
   onSelectGroup?(ids: string[]): void;
@@ -34,6 +37,8 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
   let viewport:DOMRectReadOnly=container.getBoundingClientRect();
   let markerUnits=1;
   let draft: Position | null = null;
+  let measurement:PlanMeasurement|null=null;
+  let ruler:SVGGElement|null=null;
   let keyboardCursor: Position | null = null;
   const visibility: Record<DrawingLayer, boolean> = { equipment: true, services: true, grid: true };
   function applyLayers() {
@@ -54,6 +59,35 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
     const matrix = svg?.getScreenCTM();
     return matrix ? new DOMPoint(p.x,p.y).matrixTransform(matrix.inverse()) : null;
   }
+  function paintRuler() {
+    ruler?.remove();
+    ruler=null;
+    if (!svg || !plan || !measurement) return;
+    ruler=element('g',{'data-plan-ruler':'','pointer-events':'none','aria-hidden':'true'});
+    const {start,end}=measurement;
+    if (start && end) ruler.append(element('line',{'data-ruler-line':'',x1:start.x*plan.width,y1:start.y*plan.height,
+      x2:end.x*plan.width,y2:end.y*plan.height,stroke:'#ffbf52','stroke-width':2,'stroke-dasharray':'7 4','vector-effect':'non-scaling-stroke'}));
+    for (const [name,point] of [['start',start],['end',end]] as const) {
+      if (point) ruler.append(element('circle',{'data-ruler-point':name,cx:point.x*plan.width,cy:point.y*plan.height,
+        r:5*markerUnits,stroke:'#ffbf52','stroke-width':2,fill:'#25302e','vector-effect':'non-scaling-stroke'}));
+    }
+    svg.append(ruler);
+  }
+  function labelDrawing() {
+    if (svg && plan) svg.setAttribute('aria-label',plan.name+(measurement
+      ? ' drawing. Measure plan: tap two points, or use arrow keys and Enter. Escape to exit.'
+      : ' drawing. Tap to place a pin, or use arrow keys and Enter. Drag to pan when zoomed.'));
+  }
+  function setMeasuring(enabled:boolean) {
+    if (enabled===Boolean(measurement)) return;
+    pointers.clear();tracking=null;
+    measurement=enabled ? {start:null,end:null,meters:null} : null;
+    keyboardCursor=null;
+    overlay?.querySelector('[data-placement-cursor]')?.remove();
+    if (!measurement && draft) addMarker(draft);
+    labelDrawing();paintRuler();
+    handlers.onMeasure?.(structuredClone(measurement));
+  }
   function updateView() {
     if (!plan || !svg) return;
     const w = plan.width / scale, h = plan.height / scale;
@@ -66,6 +100,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
     const units=Math.max(w/viewport.width,h/viewport.height);
     if (units===markerUnits) return;
     markerUnits=units;
+    if (measurement?.start) paintRuler();
     for (const marker of overlay?.querySelectorAll<SVGGElement>('[data-marker-symbol]') ?? []) {
       marker.setAttribute('transform','scale('+units+')');
     }
@@ -112,11 +147,21 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
     if (!keyboardCursor) return;
     keyboardCursor=null;
     overlay?.querySelector('[data-placement-cursor]')?.remove();
-    if (draft) addMarker(draft);
+    if (!measurement && draft) addMarker(draft);
     updateView();
   }
   function isInside(p: Position) { return plan && p.x>=0 && p.y>=0 && p.x<=plan.width && p.y<=plan.height; }
-  function place(world: Position) { if (plan && isInside(world)) handlers.onPin({x:world.x/plan.width,y:world.y/plan.height}); }
+  function placePoint(position:Position) {
+    if (!measurement || !plan) { handlers.onPin(position); return; }
+    keyboardCursor=null;
+    overlay?.querySelector('[data-placement-cursor]')?.remove();
+    if (measurement.start && !measurement.end) {
+      const span=planDistance(plan,measurement.start,position);
+      measurement={start:measurement.start,end:{...position},meters:span?.meters ?? null};
+    } else measurement={start:{...position},end:null,meters:null};
+    paintRuler();
+    handlers.onMeasure?.(structuredClone(measurement));
+  }
   const xy = (e: PointerEvent): Position => ({x:e.clientX,y:e.clientY});
   const distance = (a:Position,b:Position) => Math.hypot(a.x-b.x,a.y-b.y);
   function pinch() {
@@ -173,9 +218,9 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
     const gesture=tracking;
     if (!pointers.size) tracking=null;
     if (cancelled || !gesture || gesture.moved || distance(xy(e),gesture.start)>5) return;
-    if (selectAt(gesture.start,gesture.marker)) return;
+    if (!measurement && selectAt(gesture.start,gesture.marker)) return;
     const world=toSheet(xy(e));
-    if (world) place(world);
+    if (world && plan && isInside(world)) placePoint({x:world.x/plan.width,y:world.y/plan.height});
   }
   container.addEventListener('pointerup',e=>finish(e,false),options);
   container.addEventListener('pointercancel',e=>finish(e,true),options);
@@ -189,11 +234,15 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
   container.addEventListener('keydown',e=>{
     if (!plan || !(e.target instanceof Element)) return;
     const id=e.target.closest('[data-pin-id]')?.getAttribute('data-pin-id');
-    if (id && (e.key==='Enter' || e.key===' ')) { e.preventDefault(); handlers.onSelect(id); return; }
-    if (e.key==='Escape') { clearKeyboardCursor(); return; }
-    const p=keyboardCursor ?? draft ?? {x:cx/plan.width,y:cy/plan.height};
+    if (!measurement && id && (e.key==='Enter' || e.key===' ')) { e.preventDefault(); handlers.onSelect(id); return; }
+    if (e.key==='Escape') {
+      if (measurement) {e.preventDefault();setMeasuring(false);} else clearKeyboardCursor();
+      return;
+    }
+    const anchor=measurement ? (id && visibleRecords.find(record=>record.id===id)?.position) || measurement.end || measurement.start : draft;
+    const p=keyboardCursor ?? anchor ?? {x:cx/plan.width,y:cy/plan.height};
     const step=(e.shiftKey ? .05 : .01) / scale;
-    if (e.key==='Enter' || e.key===' ') { e.preventDefault(); keyboardCursor=null; handlers.onPin(p); return; }
+    if (e.key==='Enter' || e.key===' ') { e.preventDefault(); keyboardCursor=null; placePoint(p); return; }
     if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) return;
     e.preventDefault();
     keyboardCursor={x:clamp(p.x+(e.key==='ArrowLeft'?-step:e.key==='ArrowRight'?step:0),0,1),
@@ -209,21 +258,25 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
   });
   resize.observe(container);
   return {
+    setMeasuring,
     render(next,records,selectedId,position) {
+      const changedSite=Boolean(plan && plan.id!==next.id && measurement);
       if (plan?.id!==next.id) {
         plan=next;
+        if (changedSite) measurement=null;
+        pointers.clear();tracking=null;
         keyboardCursor=null;
         const parsed=new DOMParser().parseFromString(next.svg,'image/svg+xml');
         svg=document.importNode(parsed.documentElement,true) as unknown as SVGSVGElement;
         svg.setAttribute('role','group');
         svg.setAttribute('tabindex','0');
-        svg.setAttribute('aria-label',next.name+' drawing. Tap to place a pin, or use arrow keys and Enter. Drag to pan when zoomed.');
+        labelDrawing();
         svg.style.cssText='display:block;width:100%;height:100%;background:#1a2629;user-select:none;cursor:crosshair';
         overlay=element('g',{'data-pin-layer':''});
         svg.append(overlay);
         applyLayers();
         container.replaceChildren(svg);
-        fit();
+        fit();paintRuler();
       }
       draft=position;
       const focused=document.activeElement?.getAttribute('data-pin-id');
@@ -235,10 +288,11 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
         else addMarker(record.position,record);
       }
       if (selected) addMarker(selected.position,selected,true);
-      const cursor=keyboardCursor ?? position;
+      const cursor=keyboardCursor ?? (measurement ? null : position);
       if (cursor) addMarker(cursor);
       updateView();
       if (focused) overlay?.querySelector<SVGGElement>('[data-pin-id="'+CSS.escape(focused)+'"]')?.focus({preventScroll:true});
+      if (changedSite) handlers.onMeasure?.(null);
     },
     setLayer(layer,visible) { visibility[layer]=visible; applyLayers(); },
     zoom(direction) { if (direction==='fit') fit(); else zoomAt(direction==='in'?1.4:1/1.4); },

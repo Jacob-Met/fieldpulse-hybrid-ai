@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { chromium, type Browser, type Page } from 'playwright';
-import type { CaptureInput, CloudReceipt, InferenceResult, InspectionReport, Position } from '../types';
+import type { CaptureInput, CloudReceipt, InferenceResult, InspectionReport, PlanMeasurement, Position } from '../types';
 import type * as field from './index';
 
 declare global {
@@ -9,6 +9,7 @@ declare global {
     pinPosition?: Position;
     pinSelection?: string;
     pinGroups?: string[][];
+    measurements: (PlanMeasurement|null)[];
     board: field.Pinboard;
   }
 }
@@ -764,5 +765,72 @@ test('atomic report acceptance rolls back interrupted writes and protects accept
   expect(result.badEnrichment && result.legacyUnchanged).toBe(true);
   expect(result.enriched).toEqual(exact);
   expect(result.persisted).toEqual(exact);
+  await page.close();
+});
+
+test('transient ruler measures across pins and viewport changes, ignoring pan, pinch and cancelled contacts',async()=>{
+  const page=await freshPage();
+  await page.evaluate(async()=>{
+    const field=window.field, plan=field.sitePlans[0]!, host=document.querySelector<HTMLElement>('#drawing')!;
+    host.style.cssText='width:1000px;height:610px';
+    const store=await field.createFieldStore(),sample=(await store.getRecords())[0]!;store.close();
+    const records=['left','right'].map((id,index)=>({...sample,id,number:index+1,siteId:plan.id,position:{x:.3,y:.5}}));
+    window.measurements=[];window.pinGroups=[];
+    window.board=field.createPinboard(host,{
+      onPin:p=>{window.pinPosition=p;},onSelect:id=>{window.pinSelection=id;},onSelectGroup:ids=>window.pinGroups!.push(ids),
+      onMeasure:measurement=>{
+        window.measurements.push(structuredClone(measurement));
+        if (measurement?.start) measurement.start.x=1;
+      }
+    });
+    window.board.render(plan,records,null,null);
+  });
+  const states=()=>page.evaluate(()=>window.measurements);
+  const latest=async()=>(await states()).at(-1);
+  const screen=(p:Position)=>page.evaluate(p=>{
+    const svg=document.querySelector<SVGSVGElement>('#drawing svg')!;
+    const at=new DOMPoint(p.x*1000,p.y*610).matrixTransform(svg.getScreenCTM()!);
+    return {x:at.x,y:at.y};
+  },p);
+  const tap=async(p:Position)=>{const at=await screen(p);await page.mouse.click(at.x,at.y);};
+  expect(await states()).toEqual([]);
+  await page.evaluate(()=>window.board.setMeasuring(true));
+  await tap({x:.31,y:.5}); // Inside both 44px pin targets; take the actual tap, not a pin center.
+  expect(await latest()).toEqual({start:{x:.31,y:.5},end:null,meters:null});
+  const svg=page.locator('#drawing svg');
+  await page.evaluate(()=>window.board.zoom('in'));
+  const middle=await screen({x:.5,y:.5});
+  await page.mouse.move(middle.x,middle.y);await page.mouse.down();await page.mouse.move(middle.x+25,middle.y+15,{steps:3});await page.mouse.up();
+  const devtools=await page.context().newCDPSession(page);
+  await devtools.send('Emulation.setTouchEmulationEnabled',{enabled:true});
+  const touches=(n:number)=>[{x:middle.x-n,y:middle.y,id:1},{x:middle.x+n,y:middle.y,id:2}];
+  await devtools.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:touches(35)});
+  await devtools.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:touches(45)});
+  await devtools.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await devtools.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...middle,id:1}]});
+  await devtools.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+  await devtools.send('Emulation.setTouchEmulationEnabled',{enabled:false});await devtools.detach();
+  expect((await states()).length).toBe(2);
+  const end={x:.6,y:.5};await tap(end);
+  const complete=await latest();
+  expect(complete?.start).toEqual({x:.31,y:.5});
+  expect(complete?.end?.x).toBeCloseTo(end.x,2);
+  expect(complete?.meters).toBeCloseTo(Math.hypot((complete!.end!.x-.31)*1000,(complete!.end!.y-.5)*610)*9.6/389,9);
+  await page.evaluate(()=>{
+    const host=document.querySelector<HTMLElement>('#drawing')!;host.style.cssText='width:520px;height:680px';
+    window.board.render(window.field.sitePlans[0]!,[],null,null);
+  });
+  expect(await page.locator('[data-ruler-line]').getAttribute('x1')).toBe('310');
+  expect(await page.locator('[data-plan-ruler]').getAttribute('pointer-events')).toBe('none');
+  expect((await states()).length).toBe(3);
+  await svg.focus();await page.keyboard.press('ArrowLeft');await page.keyboard.press('Space');
+  const restarted=await latest();expect(restarted?.end).toBeNull();expect(restarted!.start!.x).toBeLessThan(complete!.end!.x);
+  await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');
+  expect((await latest())?.meters).toBeGreaterThan(0);
+  expect(await page.evaluate(()=>({capture:window.pinPosition??null,selected:window.pinSelection??null,groups:window.pinGroups}))).toEqual({capture:null,selected:null,groups:[]});
+  await page.keyboard.press('Escape');expect(await latest()).toBeNull();expect(await page.locator('[data-plan-ruler]').count()).toBe(0);
+  await page.evaluate(()=>{window.board.setMeasuring(true);window.board.render(window.field.sitePlans[1]!,[],null,null);});
+  expect(await latest()).toBeNull();expect(await page.locator('[data-plan-ruler]').count()).toBe(0);
+  await svg.focus();await page.keyboard.press('Enter');expect(await page.evaluate(()=>window.pinPosition)).toEqual({x:.5,y:.5});
   await page.close();
 });
