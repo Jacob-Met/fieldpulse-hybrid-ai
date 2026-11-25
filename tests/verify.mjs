@@ -25,7 +25,7 @@ let server;
 let browser;
 const issues = [];
 const git = (...args) => spawnSync('git', args, {cwd:root,encoding:'utf8'}).stdout?.trim() || '';
-const evidence = { source: {commit:git('rev-parse','HEAD'), tree:git('rev-parse','HEAD^{tree}'), trackedChanges:git('status','--porcelain','--untracked-files=no')}, testedAt:new Date().toISOString(), browser: '', renderer: '', frames: {}, workflows: {}, screenshots: [], errors: issues };
+const evidence = { source: {commit:git('rev-parse','HEAD'), tree:git('rev-parse','HEAD^{tree}'), trackedChanges:git('status','--porcelain','--untracked-files=no')}, testedAt:new Date().toISOString(), browser: '', renderer: '', frames: {}, workflows: {}, screenshots: [], screenshotMethods: {}, errors: issues };
 async function serve() {
   if (process.env.FP_VERIFY_URL) return process.env.FP_VERIFY_URL;
   const build = spawnSync('bun', ['run', 'build'], {cwd:root,stdio:'inherit'});
@@ -43,8 +43,8 @@ async function serve() {
   });
   return await Promise.race([ready, new Promise((_, reject) => { const t=setTimeout(() => reject(new Error('Server startup timeout')),15000); t.unref(); })]);
 }
-// Capture the actual Chromium view after the repeated SVG zoom benchmark.
-// The headless software compositor can stall when capturing its render surface.
+// Use the browser view for packaged headless Chromium, whose software compositor
+// can stall on render-surface captures of either the drawing or an ordinary form.
 async function captureBrowserView(page,path) {
   const session=await page.context().newCDPSession(page);
   let timer;
@@ -69,11 +69,12 @@ async function captureBrowserView(page,path) {
     await session.detach();
   }
 }
-async function snapshot(page, name, {browserView=false}={}) {
+async function snapshot(page, name, {browserView=Boolean(process.env.FIELDPULSE_CHROMIUM_MODULE)}={}) {
   const path=join(media,name+'.png');
   if(browserView) await captureBrowserView(page,path);
   else await page.screenshot({path,animations:'disabled',timeout:60000});
   evidence.screenshots.push(name + '.png');
+  evidence.screenshotMethods[name + '.png']=browserView ? 'Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true' : 'Playwright page.screenshot';
   const overflow = await page.evaluate(() => Math.max(document.body.scrollWidth, document.documentElement.scrollWidth) - innerWidth);
   assert.ok(overflow <= 1, name + ': horizontal clipping ' + overflow + 'px');
 }
