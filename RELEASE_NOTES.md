@@ -1,5 +1,15 @@
 # FieldPulse release notes
 
+## 1.21.0 — Distinguishable text in CSV exports
+
+Every observation and report-coverage-only CSV row now carries csvTextEncoding = apostrophe-v1 in a final additive column. For text starting with an ASCII apostrophe, tab, carriage return, line feed or optional whitespace followed by =, +, @ or ASCII -, the encoder prepends one ASCII apostrophe before ordinary CSV quoting. Numeric fields retain their previous representation. After parsing a marked row, remove one leading apostrophe from a text field when present. Older unmarked CSV files can contain an ambiguity that cannot be resolved from that file alone.
+
+Desktop and mobile production checks used paired observations in an isolated browser fixture. Actual CSV downloads distinguished an ASCII-signed reading from a reading starting with a literal apostrophe, and JSON retained both original values. Checks verified the encoding marker for observation and report-coverage-only rows and restored the original ledger and report. The test parsers consume the entire quoted CSV, including embedded commas, double quotes and line breaks. The encoding changes only CSV output. The original JSON ledger remains available for direct comparison.
+
+The final strict TypeScript check and 91 unit cases with 824 assertions passed. The field suite passed 18 cases with 185 assertions and clean teardown in 23.67 seconds. Pending output passed seven cases with 30 assertions and controlled reconnect passed seven with 47. The complete web gate took 242 seconds, including 174 seconds for production verification. All seven commands passed on the first release attempt. Lead and p3 reviewed all 30 images. The production workflows recorded 0 browser errors.
+
+Android 1.21.0 (code 1021000) built offline. The receipt records BUILD SUCCESSFUL in 41s, a verified v2 debug signature, three compiled bridge methods and twelve packaged web payloads compared byte-for-byte. The 7,394,304-byte APK SHA-256 is 25481e3242c9234b46409d94ec6bfd66ca4232b63b60fddd22358869cf826849. Physical-device inference, live Firebase Auth/AI/Firestore, native attestation and iOS compilation remain unverified. The workflow used Playwright 1.65.0 with packaged Chromium 158.0.8127.0. Playwright expected Chromium 158.0.8127.18. The patch-version mismatch remains recorded. Across 32 software zoom/layout samples per viewport, desktop median/p95 was 1.1/10.3 ms and mobile was 1.7/2.1 ms. Desktop p95 exceeded the 4 ms target. These shared-host SwiftShader measurements cover synchronous application work and layout. GPU and physical-device inference timing remain unverified.
+
 ## 1.20.0 — Local storage protection status
 
 The Storage dialog shows local register readiness separately from the browser origin’s persistence status. Passive checks read the browser’s reported protection level and estimated usage and capacity. Each status or estimate probe has its own 1.5-second deadline. Missing estimates are labeled unavailable and a reported zero remains visible. These estimates cover the whole origin, including cached application files.

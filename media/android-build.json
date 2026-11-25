@@ -1,31 +1,31 @@
 {
   "format": 1,
   "product": "FieldPulse",
-  "release": "1.20.0",
+  "release": "1.21.0",
   "buildVariant": "debug",
   "source": {
-    "commit": "90578e936e6a9085c191dcd1735c79f8bfed5136",
-    "tree": "72a20ee9415b07167ef511bfcd4faade690bd962",
+    "commit": "8e2569e6070cc4878e0515b3cc0795a8e6ebd949",
+    "tree": "a0fb9bb78c5e5060fd996d7616f0d5edd38ee4fc",
     "gitInputsMatchedAtVerification": true,
     "workspaceNote": "Generated screenshots and web verification evidence in media/ changed after this commit. Source, public assets, scripts, mobile installer, native projects, package manifest, lockfile and TypeScript config match the commit.",
-    "publishedCommit": "fcf54d0d14bde105a5cf67766c3c937964baf27b"
+    "publishedCommit": "14254b0d960e1f44a91a70b7f8c96c9a46e9156c"
   },
   "built": {
-    "startedUTC": "2026-11-25T05:53:47Z",
-    "completedUTC": "2026-11-25T05:54:30Z",
+    "startedUTC": "2026-11-25T06:05:53Z",
+    "completedUTC": "2026-11-25T06:06:34Z",
     "task": ":app:assembleDebug",
     "finalBuild": "offline incremental following a successful cold compile",
-    "result": "BUILD SUCCESSFUL in 42s",
+    "result": "BUILD SUCCESSFUL in 41s",
     "taskSummary": "76 actionable tasks: 28 executed, 48 up-to-date"
   },
   "apk": {
-    "path": "/workspace/media/fieldpulse-v1.20.0-debug.apk",
+    "path": "/workspace/media/fieldpulse-v1.21.0-debug.apk",
     "generatedPath": "/workspace/fieldpulse/app/android/app/build/outputs/apk/debug/app-debug.apk",
-    "bytes": 7394268,
-    "sha256": "6fd8bbcde79d226b3c644b82f3e27b35191241fc9696cd03dc04748358cc8c58",
+    "bytes": 7394304,
+    "sha256": "25481e3242c9234b46409d94ec6bfd66ca4232b63b60fddd22358869cf826849",
     "applicationId": "app.fieldpulse.inspector",
-    "versionName": "1.20.0",
-    "versionCode": 1020000,
+    "versionName": "1.21.0",
+    "versionCode": 1021000,
     "minimumAPI": 26,
     "targetAPI": 36,
     "compileAPI": 36,
@@ -56,11 +56,11 @@
       "generate",
       "appCheckToken"
     ],
-    "webCache": "fieldpulse-2ndi60hwidgif",
+    "webCache": "fieldpulse-1bfdhtnu5hede",
     "webPayloadFilesComparedByteForByte": [
       {
         "path": "index.html",
-        "sha256": "4a432fa9273f268d56f50bc024d002c33cc3d6655496d5432554097f4a7d1a08"
+        "sha256": "571db09f7648d6ea0b4ef509393a11685ad31ebbd7976b13ef986f3bdfbced30"
       },
       {
         "path": "mobile/bridge.js",
@@ -68,7 +68,7 @@
       },
       {
         "path": "sw.js",
-        "sha256": "e176f699b169a765e11c3a7a5119da68123b6956a79f148e5adb62fc31866cf7"
+        "sha256": "753fdaed75cdb678f47c2e58b1ea03ef51d94a89752701226fa2d3f4f1c18ed0"
       },
       {
         "path": "manifest.webmanifest",
@@ -80,11 +80,11 @@
       },
       {
         "path": "build.json",
-        "sha256": "ed17857486133155dbcd47521cd5cca975b27a1738c37ba2d09bda38abb67fbd"
+        "sha256": "565fb04d81a26ce85b19f3b0fc47376b8b34c5a2c40a1a21781fd4d0b9ba3465"
       },
       {
-        "path": "main-87fbbepp.js",
-        "sha256": "d4870ef531863b5c728e4f4526c21bde721eb26963e398a47105fd8378ab1ebe"
+        "path": "main-k5jfh90q.js",
+        "sha256": "d8d368a7be8b4e1e8e4d0308d81a0b7fe9c58a431e4dcfbbdc06b35d01e758ba"
       },
       {
         "path": "chunk-qvtfqkpk.js",
@@ -99,8 +99,8 @@
         "sha256": "e450649d1227aa9ec3d5966318d11bacf618778dafed629b32551ed70c8ff7ca"
       },
       {
-        "path": "chunk-4pn4g6p0.js",
-        "sha256": "e926fbf37518db0bfd14376b1873bb447f9a32f6b81acbcf80b20cc4c074f27d"
+        "path": "chunk-px5etqnk.js",
+        "sha256": "966b73fbd1a8984acad17b5f318b8fd5d4a714444620e158a6095d937aa47b24"
       },
       {
         "path": "main-2htz6txm.css",
@@ -110,72 +110,72 @@
   },
   "scope": "Verified Android compilation, dex and manifest contents, debug signature, and packaged production web assets. Physical-device offline inference, Play Integrity token acquisition, Firebase Auth/AI/Firestore traffic and iOS compilation require separate verification.",
   "webVerification": {
-    "source": "90578e936e6a9085c191dcd1735c79f8bfed5136",
-    "tree": "72a20ee9415b07167ef511bfcd4faade690bd962",
-    "startedUTC": "2026-11-25T05:49:11Z",
-    "productionStartedUTC": "2026-11-25T05:50:18Z",
-    "completedUTC": "2026-11-25T05:53:08Z",
-    "completeWebElapsedSeconds": 237,
-    "productionWorkflowElapsedSeconds": 170,
+    "source": "8e2569e6070cc4878e0515b3cc0795a8e6ebd949",
+    "tree": "a0fb9bb78c5e5060fd996d7616f0d5edd38ee4fc",
+    "startedUTC": "2026-11-25T06:00:49Z",
+    "productionStartedUTC": "2026-11-25T06:01:57Z",
+    "completedUTC": "2026-11-25T06:04:51Z",
+    "completeWebElapsedSeconds": 242,
+    "productionWorkflowElapsedSeconds": 174,
     "firstRunPassed": true,
     "productionFirstRunPassed": true,
     "commands": [
       {
         "command": "bunx tsc --noEmit",
-        "startedUTC": "2026-11-25T05:49:11Z",
-        "completedUTC": "2026-11-25T05:49:16Z",
-        "elapsedSeconds": 5,
+        "startedUTC": "2026-11-25T06:00:49Z",
+        "completedUTC": "2026-11-25T06:00:55Z",
+        "elapsedSeconds": 6,
         "exitCode": 0
       },
       {
         "command": "bun test",
-        "startedUTC": "2026-11-25T05:49:16Z",
-        "completedUTC": "2026-11-25T05:49:17Z",
+        "startedUTC": "2026-11-25T06:00:55Z",
+        "completedUTC": "2026-11-25T06:00:56Z",
         "elapsedSeconds": 1,
         "exitCode": 0
       },
       {
         "command": "bun test ./src/field/field.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T05:49:17Z",
-        "completedUTC": "2026-11-25T05:49:38Z",
-        "elapsedSeconds": 21,
+        "startedUTC": "2026-11-25T06:00:56Z",
+        "completedUTC": "2026-11-25T06:01:19Z",
+        "elapsedSeconds": 23,
         "exitCode": 0
       },
       {
         "command": "bun test ./src/firebase/pending.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T05:49:38Z",
-        "completedUTC": "2026-11-25T05:49:41Z",
-        "elapsedSeconds": 3,
+        "startedUTC": "2026-11-25T06:01:19Z",
+        "completedUTC": "2026-11-25T06:01:23Z",
+        "elapsedSeconds": 4,
         "exitCode": 0
       },
       {
         "command": "bun test ./src/firebase/reconnect.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T05:49:41Z",
-        "completedUTC": "2026-11-25T05:50:17Z",
-        "elapsedSeconds": 36,
+        "startedUTC": "2026-11-25T06:01:23Z",
+        "completedUTC": "2026-11-25T06:01:57Z",
+        "elapsedSeconds": 34,
         "exitCode": 0
       },
       {
         "command": "bun run build",
-        "startedUTC": "2026-11-25T05:50:17Z",
-        "completedUTC": "2026-11-25T05:50:18Z",
-        "elapsedSeconds": 1,
+        "startedUTC": "2026-11-25T06:01:57Z",
+        "completedUTC": "2026-11-25T06:01:57Z",
+        "elapsedSeconds": 0,
         "exitCode": 0
       },
       {
         "command": "timeout --kill-after=15s 600s bun run verify",
-        "startedUTC": "2026-11-25T05:50:18Z",
-        "completedUTC": "2026-11-25T05:53:08Z",
-        "elapsedSeconds": 170,
+        "startedUTC": "2026-11-25T06:01:57Z",
+        "completedUTC": "2026-11-25T06:04:51Z",
+        "elapsedSeconds": 174,
         "exitCode": 0
       }
     ],
     "unit": {
-      "tests": 89,
-      "assertions": 792
+      "tests": 91,
+      "assertions": 824
     },
     "fieldBrowser": {
-      "source": "90578e936e6a9085c191dcd1735c79f8bfed5136",
+      "source": "8e2569e6070cc4878e0515b3cc0795a8e6ebd949",
       "tests": 18,
       "assertions": 185,
       "namedCasesVerified": true,
@@ -187,17 +187,17 @@
           "assertionsPassed": 185,
           "teardown": "clean",
           "exitCode": 0,
-          "elapsedSeconds": 20.93
+          "elapsedSeconds": 23.67
         }
       ]
     },
     "pendingBrowser": {
-      "source": "90578e936e6a9085c191dcd1735c79f8bfed5136",
+      "source": "8e2569e6070cc4878e0515b3cc0795a8e6ebd949",
       "tests": 7,
       "assertions": 30
     },
     "reconnectBrowser": {
-      "source": "90578e936e6a9085c191dcd1735c79f8bfed5136",
+      "source": "8e2569e6070cc4878e0515b3cc0795a8e6ebd949",
       "tests": 7,
       "assertions": 47,
       "controlledFixture": true,
@@ -281,8 +281,8 @@
       "desktop": {
         "samples": 32,
         "interaction": "synchronous zoom handler and layout, per animation frame",
-        "medianMs": 1.5,
-        "p95Ms": 6.299999997019768,
+        "medianMs": 1.1000000014901161,
+        "p95Ms": 10.299999997019768,
         "webglDrawCalls": 0,
         "gpuMs": null,
         "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -290,8 +290,8 @@
       "mobile": {
         "samples": 32,
         "interaction": "synchronous zoom handler and layout, per animation frame",
-        "medianMs": 1,
-        "p95Ms": 1.3000000044703484,
+        "medianMs": 1.7000000029802322,
+        "p95Ms": 2.100000001490116,
         "webglDrawCalls": 0,
         "gpuMs": null,
         "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -314,58 +314,58 @@
           "path": "ledger.json",
           "mediaType": "application/json",
           "bytes": 12236,
-          "sha256": "19a0a3be626a3a65fc6869721cb51a415ebd7a520ccc96372aa64eff5f594c8f"
+          "sha256": "71e8bdfe3284fdbd6aca6f709d24fffc7723dabd90f8e53f11a471c4eaf22235"
         },
         {
           "path": "report.html",
           "mediaType": "text/html",
           "bytes": 28859,
-          "sha256": "b40a9398c223fc98982bd629e8d77b0e7d9b5aa82a9262196e7635dde463ed6f"
+          "sha256": "1501d97b56075e8a9be838726a25bfea5705e386ba5d1d925d216bf6d3141268"
         },
         {
           "path": "drawing.svg",
           "mediaType": "image/svg+xml",
           "bytes": 16264,
-          "sha256": "bdb63a077621a4aa25ddf78930051570fbfb1cda3aed2806c68667867a9f0229"
+          "sha256": "94ec813562e2daadc6f3a6c54d8dcc8925b1893527f51b3a76632a5b3513a189"
         },
         {
           "path": "photo-review.html",
           "mediaType": "text/html",
           "bytes": 2321,
-          "sha256": "6517ab6723478fc4737aea63522585eb51f76bdaa6d14849df17cbdaca339b60"
+          "sha256": "d01d133da5a8d4b87f4afe3937995037aa0a5998f7232abb88c5b358dd1afeed"
         }
       ],
       "mobile": [
         {
           "path": "ledger.json",
           "mediaType": "application/json",
-          "bytes": 12235,
-          "sha256": "da17154bb549eb1de6194daa58f4d36a9988ddbea75927ab204ec043ba68da7f"
+          "bytes": 12236,
+          "sha256": "9779b5d47c4d708b4189677a7593602132500ed45be6c2038007612f5b3ef940"
         },
         {
           "path": "report.html",
           "mediaType": "text/html",
           "bytes": 28856,
-          "sha256": "dcb37b3181470abea926293505bda24542523e6c184959f40815bfb1089be9ea"
+          "sha256": "a7cd67a647babec6d02a090b61038f390c924621e9f5b2bf89e56bac1a4475ea"
         },
         {
           "path": "drawing.svg",
           "mediaType": "image/svg+xml",
           "bytes": 16261,
-          "sha256": "2e5bdf0a65b71eb9e1a2bc4f31e12499949ea6772a3b333525afd5024c650508"
+          "sha256": "bc6c9b700389b708d2354e75f91c75b73df577edc09a4e733b786d161aa2636b"
         },
         {
           "path": "photo-review.html",
           "mediaType": "text/html",
           "bytes": 2310,
-          "sha256": "c60e205e0bdc023b241180ea8f75cc9916bc08a6452672c6b432a1bdcb4be024"
+          "sha256": "bbc41aa887f7f17af2a6f92241dd7f4c11567f9658d019e4f4621c739ca8a592"
         }
       ]
     },
     "registerSearch": {
       "desktop": {
         "offline": true,
-        "filteredRecordId": "d5df135c-ba84-4d27-8582-f0b5a3f0ef61",
+        "filteredRecordId": "177b98e0-287b-45ce-938b-34ec2db0b5b2",
         "exportedRecords": 6,
         "caretAndCompositionPreserved": true,
         "clearRestoredFocus": true,
@@ -373,7 +373,7 @@
       },
       "mobile": {
         "offline": true,
-        "filteredRecordId": "f5c263ff-b5e3-452b-ae0f-3966a0b379cd",
+        "filteredRecordId": "8675bafa-e34d-455e-b958-ea0d1c34e788",
         "exportedRecords": 6,
         "caretAndCompositionPreserved": true,
         "clearRestoredFocus": true,
@@ -392,7 +392,7 @@
           "severity": "all",
           "trade": "all"
         },
-        "savedRecordId": "d5df135c-ba84-4d27-8582-f0b5a3f0ef61",
+        "savedRecordId": "177b98e0-287b-45ce-938b-34ec2db0b5b2",
         "rowAndPinVisible": true,
         "displayRefreshFailed": true
       },
@@ -407,7 +407,7 @@
           "severity": "all",
           "trade": "all"
         },
-        "savedRecordId": "f5c263ff-b5e3-452b-ae0f-3966a0b379cd",
+        "savedRecordId": "8675bafa-e34d-455e-b958-ea0d1c34e788",
         "rowAndPinVisible": true,
         "displayRefreshFailed": true
       }
@@ -452,6 +452,40 @@
         "zeroUsagePreserved": true,
         "registerUnchanged": true,
         "captureEnabled": true
+      }
+    },
+    "csvTextIdentity": {
+      "desktop": {
+        "encoding": "apostrophe-v1",
+        "raw": [
+          "-2.4 A",
+          "'-2.4 A"
+        ],
+        "encoded": [
+          "'-2.4 A",
+          "''-2.4 A"
+        ],
+        "rowKinds": [
+          "observation",
+          "report-coverage-only"
+        ],
+        "exactLedgerRestored": true
+      },
+      "mobile": {
+        "encoding": "apostrophe-v1",
+        "raw": [
+          "-2.4 A",
+          "'-2.4 A"
+        ],
+        "encoded": [
+          "'-2.4 A",
+          "''-2.4 A"
+        ],
+        "rowKinds": [
+          "observation",
+          "report-coverage-only"
+        ],
+        "exactLedgerRestored": true
       }
     },
     "productionOuterDeadlineSeconds": 600

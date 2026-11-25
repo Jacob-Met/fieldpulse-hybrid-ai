@@ -1,19 +1,19 @@
 {
   "source": {
-    "commit": "90578e936e6a9085c191dcd1735c79f8bfed5136",
-    "tree": "72a20ee9415b07167ef511bfcd4faade690bd962",
+    "commit": "8e2569e6070cc4878e0515b3cc0795a8e6ebd949",
+    "tree": "a0fb9bb78c5e5060fd996d7616f0d5edd38ee4fc",
     "trackedChanges": "",
-    "publishedCommit": "fcf54d0d14bde105a5cf67766c3c937964baf27b"
+    "publishedCommit": "14254b0d960e1f44a91a70b7f8c96c9a46e9156c"
   },
-  "testedAt": "2026-11-25T05:50:18.577Z",
+  "testedAt": "2026-11-25T06:01:58.485Z",
   "browser": "158.0.8127.0",
   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
   "frames": {
     "desktop": {
       "samples": 32,
       "interaction": "synchronous zoom handler and layout, per animation frame",
-      "medianMs": 1.5,
-      "p95Ms": 6.299999997019768,
+      "medianMs": 1.1000000014901161,
+      "p95Ms": 10.299999997019768,
       "webglDrawCalls": 0,
       "gpuMs": null,
       "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -21,8 +21,8 @@
     "mobile": {
       "samples": 32,
       "interaction": "synchronous zoom handler and layout, per animation frame",
-      "medianMs": 1,
-      "p95Ms": 1.3000000044703484,
+      "medianMs": 1.7000000029802322,
+      "p95Ms": 2.100000001490116,
       "webglDrawCalls": 0,
       "gpuMs": null,
       "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -74,19 +74,19 @@
           "severity": "all",
           "trade": "all"
         },
-        "savedRecordId": "d5df135c-ba84-4d27-8582-f0b5a3f0ef61",
+        "savedRecordId": "177b98e0-287b-45ce-938b-34ec2db0b5b2",
         "rowAndPinVisible": true,
         "displayRefreshFailed": true
       },
       "locatedPin": {
-        "id": "d5df135c-ba84-4d27-8582-f0b5a3f0ef61",
+        "id": "177b98e0-287b-45ce-938b-34ec2db0b5b2",
         "position": {
           "x": 0.36399996253533096,
           "y": 0.427999977173844
         },
         "registerSearch": {
           "offline": true,
-          "filteredRecordId": "d5df135c-ba84-4d27-8582-f0b5a3f0ef61",
+          "filteredRecordId": "177b98e0-287b-45ce-938b-34ec2db0b5b2",
           "exportedRecords": 6,
           "caretAndCompositionPreserved": true,
           "clearRestoredFocus": true,
@@ -100,7 +100,7 @@
           },
           "canceledDrafts": 2,
           "abandonedCursorCleared": true,
-          "directSelection": "0a45be78-ac74-4e88-8b4a-0d8c3dad440a"
+          "directSelection": "e7037b5f-b614-4435-aa81-8b6b74642803"
         },
         "zoomPercent": 274,
         "hiddenFiltersClearedIndividually": true,
@@ -108,30 +108,46 @@
         "selectedPinFocused": true,
         "unchangedLedgerRecords": 6,
         "unchangedPhotoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890",
-        "unchangedReportId": "885600fa-e1b3-4ee8-adb2-ee2b70c1a921"
+        "unchangedReportId": "147cf1b2-e433-4e38-9c89-4b7e01d259c8"
       },
       "exactCoverage": {
         "fixture": "Temporarily absent queued observation in isolated test storage",
-        "restoredId": "0a45be78-ac74-4e88-8b4a-0d8c3dad440a",
+        "restoredId": "e7037b5f-b614-4435-aa81-8b6b74642803",
         "offlineReload": true,
+        "csvTextIdentity": {
+          "encoding": "apostrophe-v1",
+          "raw": [
+            "-2.4 A",
+            "'-2.4 A"
+          ],
+          "encoded": [
+            "'-2.4 A",
+            "''-2.4 A"
+          ],
+          "rowKinds": [
+            "observation",
+            "report-coverage-only"
+          ],
+          "exactLedgerRestored": true
+        },
         "differences": [
           {
-            "id": "0a45be78-ac74-4e88-8b4a-0d8c3dad440a",
-            "kind": "report-only",
-            "reportedRevision": 1,
-            "currentRevision": null
+            "id": "177b98e0-287b-45ce-938b-34ec2db0b5b2",
+            "kind": "revised",
+            "reportedRevision": 3,
+            "currentRevision": 4
           },
           {
-            "id": "43cfe1e4-0774-4d87-b3b8-3cf17556aefd",
+            "id": "d4294c0f-75ec-40ec-8455-1fb1c38ce914",
             "kind": "ledger-only",
             "reportedRevision": null,
             "currentRevision": 1
           },
           {
-            "id": "d5df135c-ba84-4d27-8582-f0b5a3f0ef61",
-            "kind": "revised",
-            "reportedRevision": 3,
-            "currentRevision": 4
+            "id": "e7037b5f-b614-4435-aa81-8b6b74642803",
+            "kind": "report-only",
+            "reportedRevision": 1,
+            "currentRevision": null
           }
         ],
         "comparisonFormats": [
@@ -160,25 +176,25 @@
             "path": "ledger.json",
             "mediaType": "application/json",
             "bytes": 12236,
-            "sha256": "19a0a3be626a3a65fc6869721cb51a415ebd7a520ccc96372aa64eff5f594c8f"
+            "sha256": "71e8bdfe3284fdbd6aca6f709d24fffc7723dabd90f8e53f11a471c4eaf22235"
           },
           {
             "path": "report.html",
             "mediaType": "text/html",
             "bytes": 28859,
-            "sha256": "b40a9398c223fc98982bd629e8d77b0e7d9b5aa82a9262196e7635dde463ed6f"
+            "sha256": "1501d97b56075e8a9be838726a25bfea5705e386ba5d1d925d216bf6d3141268"
           },
           {
             "path": "drawing.svg",
             "mediaType": "image/svg+xml",
             "bytes": 16264,
-            "sha256": "bdb63a077621a4aa25ddf78930051570fbfb1cda3aed2806c68667867a9f0229"
+            "sha256": "94ec813562e2daadc6f3a6c54d8dcc8925b1893527f51b3a76632a5b3513a189"
           },
           {
             "path": "photo-review.html",
             "mediaType": "text/html",
             "bytes": 2321,
-            "sha256": "6517ab6723478fc4737aea63522585eb51f76bdaa6d14849df17cbdaca339b60"
+            "sha256": "d01d133da5a8d4b87f4afe3937995037aa0a5998f7232abb88c5b358dd1afeed"
           }
         ],
         "photoCount": 2,
@@ -188,7 +204,7 @@
           "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933"
         ],
         "drawingPins": 6,
-        "snapshotAsOf": "2026-11-25T05:51:19.469Z"
+        "snapshotAsOf": "2026-11-25T06:03:27.664Z"
       },
       "photoCallout": {
         "callouts": 1,
@@ -213,10 +229,10 @@
         "recordCount": 6,
         "peerPhotoSha256": "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933",
         "snapshotAsOf": {
-          "json": "2026-11-25T05:51:19.270Z",
-          "csv": "2026-11-25T05:51:19.336Z",
-          "html": "2026-11-25T05:51:19.405Z",
-          "zip": "2026-11-25T05:51:19.469Z"
+          "json": "2026-11-25T06:03:27.329Z",
+          "csv": "2026-11-25T06:03:27.407Z",
+          "html": "2026-11-25T06:03:27.473Z",
+          "zip": "2026-11-25T06:03:27.664Z"
         }
       },
       "contextFixture": {
@@ -240,7 +256,7 @@
         "escalationHistory": {
           "fixture": "Test-only local-demo report generation failure",
           "liveCloudVerified": false,
-          "recordId": "0a45be78-ac74-4e88-8b4a-0d8c3dad440a",
+          "recordId": "e7037b5f-b614-4435-aa81-8b6b74642803",
           "recordedFailures": 1,
           "lastRecordedError": "Test local report generation failed for <sample> & retry.",
           "unchangedRecordRevision": 1,
@@ -282,7 +298,7 @@
       },
       "source": "rules",
       "modelLabel": "Local rules",
-      "latencyMs": 12.6,
+      "latencyMs": 30.9,
       "position": {
         "x": 0.36399996253533096,
         "y": 0.427999977173844
@@ -357,19 +373,19 @@
           "severity": "all",
           "trade": "all"
         },
-        "savedRecordId": "f5c263ff-b5e3-452b-ae0f-3966a0b379cd",
+        "savedRecordId": "8675bafa-e34d-455e-b958-ea0d1c34e788",
         "rowAndPinVisible": true,
         "displayRefreshFailed": true
       },
       "locatedPin": {
-        "id": "f5c263ff-b5e3-452b-ae0f-3966a0b379cd",
+        "id": "8675bafa-e34d-455e-b958-ea0d1c34e788",
         "position": {
           "x": 0.364000006036444,
           "y": 0.42800001152312067
         },
         "registerSearch": {
           "offline": true,
-          "filteredRecordId": "f5c263ff-b5e3-452b-ae0f-3966a0b379cd",
+          "filteredRecordId": "8675bafa-e34d-455e-b958-ea0d1c34e788",
           "exportedRecords": 6,
           "caretAndCompositionPreserved": true,
           "clearRestoredFocus": true,
@@ -383,7 +399,7 @@
           },
           "canceledDrafts": 2,
           "abandonedCursorCleared": true,
-          "directSelection": "01abee37-d1cd-4189-894c-e04cf4e7d8b3"
+          "directSelection": "a730f549-8746-4dd6-a97a-e8ea1385f178"
         },
         "zoomPercent": 274,
         "hiddenFiltersClearedIndividually": true,
@@ -391,30 +407,46 @@
         "selectedPinFocused": true,
         "unchangedLedgerRecords": 6,
         "unchangedPhotoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890",
-        "unchangedReportId": "23a3c23d-2482-4dd3-a362-413318c153c7"
+        "unchangedReportId": "bf982bec-2169-49d9-b754-10a23167af6f"
       },
       "exactCoverage": {
         "fixture": "Temporarily absent queued observation in isolated test storage",
-        "restoredId": "01abee37-d1cd-4189-894c-e04cf4e7d8b3",
+        "restoredId": "a730f549-8746-4dd6-a97a-e8ea1385f178",
         "offlineReload": true,
+        "csvTextIdentity": {
+          "encoding": "apostrophe-v1",
+          "raw": [
+            "-2.4 A",
+            "'-2.4 A"
+          ],
+          "encoded": [
+            "'-2.4 A",
+            "''-2.4 A"
+          ],
+          "rowKinds": [
+            "observation",
+            "report-coverage-only"
+          ],
+          "exactLedgerRestored": true
+        },
         "differences": [
           {
-            "id": "01abee37-d1cd-4189-894c-e04cf4e7d8b3",
-            "kind": "report-only",
-            "reportedRevision": 1,
-            "currentRevision": null
-          },
-          {
-            "id": "9c72517f-b057-4ea2-ad6c-76aa530bcaf0",
+            "id": "6a5b7a36-04da-4b87-bbb9-0027d53720cf",
             "kind": "ledger-only",
             "reportedRevision": null,
             "currentRevision": 1
           },
           {
-            "id": "f5c263ff-b5e3-452b-ae0f-3966a0b379cd",
+            "id": "8675bafa-e34d-455e-b958-ea0d1c34e788",
             "kind": "revised",
             "reportedRevision": 3,
             "currentRevision": 4
+          },
+          {
+            "id": "a730f549-8746-4dd6-a97a-e8ea1385f178",
+            "kind": "report-only",
+            "reportedRevision": 1,
+            "currentRevision": null
           }
         ],
         "comparisonFormats": [
@@ -442,26 +474,26 @@
           {
             "path": "ledger.json",
             "mediaType": "application/json",
-            "bytes": 12235,
-            "sha256": "da17154bb549eb1de6194daa58f4d36a9988ddbea75927ab204ec043ba68da7f"
+            "bytes": 12236,
+            "sha256": "9779b5d47c4d708b4189677a7593602132500ed45be6c2038007612f5b3ef940"
           },
           {
             "path": "report.html",
             "mediaType": "text/html",
             "bytes": 28856,
-            "sha256": "dcb37b3181470abea926293505bda24542523e6c184959f40815bfb1089be9ea"
+            "sha256": "a7cd67a647babec6d02a090b61038f390c924621e9f5b2bf89e56bac1a4475ea"
           },
           {
             "path": "drawing.svg",
             "mediaType": "image/svg+xml",
             "bytes": 16261,
-            "sha256": "2e5bdf0a65b71eb9e1a2bc4f31e12499949ea6772a3b333525afd5024c650508"
+            "sha256": "bc6c9b700389b708d2354e75f91c75b73df577edc09a4e733b786d161aa2636b"
           },
           {
             "path": "photo-review.html",
             "mediaType": "text/html",
             "bytes": 2310,
-            "sha256": "c60e205e0bdc023b241180ea8f75cc9916bc08a6452672c6b432a1bdcb4be024"
+            "sha256": "bbc41aa887f7f17af2a6f92241dd7f4c11567f9658d019e4f4621c739ca8a592"
           }
         ],
         "photoCount": 2,
@@ -471,7 +503,7 @@
           "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933"
         ],
         "drawingPins": 6,
-        "snapshotAsOf": "2026-11-25T05:52:23.136Z"
+        "snapshotAsOf": "2026-11-25T06:04:29.320Z"
       },
       "photoCallout": {
         "callouts": 1,
@@ -496,10 +528,10 @@
         "recordCount": 6,
         "peerPhotoSha256": "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933",
         "snapshotAsOf": {
-          "json": "2026-11-25T05:52:22.739Z",
-          "csv": "2026-11-25T05:52:22.886Z",
-          "html": "2026-11-25T05:52:23.005Z",
-          "zip": "2026-11-25T05:52:23.136Z"
+          "json": "2026-11-25T06:04:28.629Z",
+          "csv": "2026-11-25T06:04:28.872Z",
+          "html": "2026-11-25T06:04:28.961Z",
+          "zip": "2026-11-25T06:04:29.320Z"
         }
       },
       "contextFixture": {
@@ -523,7 +555,7 @@
         "escalationHistory": {
           "fixture": "Test-only local-demo report generation failure",
           "liveCloudVerified": false,
-          "recordId": "01abee37-d1cd-4189-894c-e04cf4e7d8b3",
+          "recordId": "a730f549-8746-4dd6-a97a-e8ea1385f178",
           "recordedFailures": 1,
           "lastRecordedError": "Test local report generation failed for <sample> & retry.",
           "unchangedRecordRevision": 1,
@@ -662,72 +694,72 @@
   },
   "errors": [],
   "testGates": {
-    "source": "90578e936e6a9085c191dcd1735c79f8bfed5136",
-    "tree": "72a20ee9415b07167ef511bfcd4faade690bd962",
-    "startedUTC": "2026-11-25T05:49:11Z",
-    "productionStartedUTC": "2026-11-25T05:50:18Z",
-    "completedUTC": "2026-11-25T05:53:08Z",
-    "completeWebElapsedSeconds": 237,
-    "productionWorkflowElapsedSeconds": 170,
+    "source": "8e2569e6070cc4878e0515b3cc0795a8e6ebd949",
+    "tree": "a0fb9bb78c5e5060fd996d7616f0d5edd38ee4fc",
+    "startedUTC": "2026-11-25T06:00:49Z",
+    "productionStartedUTC": "2026-11-25T06:01:57Z",
+    "completedUTC": "2026-11-25T06:04:51Z",
+    "completeWebElapsedSeconds": 242,
+    "productionWorkflowElapsedSeconds": 174,
     "firstRunPassed": true,
     "productionFirstRunPassed": true,
     "commands": [
       {
         "command": "bunx tsc --noEmit",
-        "startedUTC": "2026-11-25T05:49:11Z",
-        "completedUTC": "2026-11-25T05:49:16Z",
-        "elapsedSeconds": 5,
+        "startedUTC": "2026-11-25T06:00:49Z",
+        "completedUTC": "2026-11-25T06:00:55Z",
+        "elapsedSeconds": 6,
         "exitCode": 0
       },
       {
         "command": "bun test",
-        "startedUTC": "2026-11-25T05:49:16Z",
-        "completedUTC": "2026-11-25T05:49:17Z",
+        "startedUTC": "2026-11-25T06:00:55Z",
+        "completedUTC": "2026-11-25T06:00:56Z",
         "elapsedSeconds": 1,
         "exitCode": 0
       },
       {
         "command": "bun test ./src/field/field.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T05:49:17Z",
-        "completedUTC": "2026-11-25T05:49:38Z",
-        "elapsedSeconds": 21,
+        "startedUTC": "2026-11-25T06:00:56Z",
+        "completedUTC": "2026-11-25T06:01:19Z",
+        "elapsedSeconds": 23,
         "exitCode": 0
       },
       {
         "command": "bun test ./src/firebase/pending.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T05:49:38Z",
-        "completedUTC": "2026-11-25T05:49:41Z",
-        "elapsedSeconds": 3,
+        "startedUTC": "2026-11-25T06:01:19Z",
+        "completedUTC": "2026-11-25T06:01:23Z",
+        "elapsedSeconds": 4,
         "exitCode": 0
       },
       {
         "command": "bun test ./src/firebase/reconnect.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T05:49:41Z",
-        "completedUTC": "2026-11-25T05:50:17Z",
-        "elapsedSeconds": 36,
+        "startedUTC": "2026-11-25T06:01:23Z",
+        "completedUTC": "2026-11-25T06:01:57Z",
+        "elapsedSeconds": 34,
         "exitCode": 0
       },
       {
         "command": "bun run build",
-        "startedUTC": "2026-11-25T05:50:17Z",
-        "completedUTC": "2026-11-25T05:50:18Z",
-        "elapsedSeconds": 1,
+        "startedUTC": "2026-11-25T06:01:57Z",
+        "completedUTC": "2026-11-25T06:01:57Z",
+        "elapsedSeconds": 0,
         "exitCode": 0
       },
       {
         "command": "timeout --kill-after=15s 600s bun run verify",
-        "startedUTC": "2026-11-25T05:50:18Z",
-        "completedUTC": "2026-11-25T05:53:08Z",
-        "elapsedSeconds": 170,
+        "startedUTC": "2026-11-25T06:01:57Z",
+        "completedUTC": "2026-11-25T06:04:51Z",
+        "elapsedSeconds": 174,
         "exitCode": 0
       }
     ],
     "unit": {
-      "tests": 89,
-      "assertions": 792
+      "tests": 91,
+      "assertions": 824
     },
     "fieldBrowser": {
-      "source": "90578e936e6a9085c191dcd1735c79f8bfed5136",
+      "source": "8e2569e6070cc4878e0515b3cc0795a8e6ebd949",
       "tests": 18,
       "assertions": 185,
       "namedCasesVerified": true,
@@ -739,17 +771,17 @@
           "assertionsPassed": 185,
           "teardown": "clean",
           "exitCode": 0,
-          "elapsedSeconds": 20.93
+          "elapsedSeconds": 23.67
         }
       ]
     },
     "pendingBrowser": {
-      "source": "90578e936e6a9085c191dcd1735c79f8bfed5136",
+      "source": "8e2569e6070cc4878e0515b3cc0795a8e6ebd949",
       "tests": 7,
       "assertions": 30
     },
     "reconnectBrowser": {
-      "source": "90578e936e6a9085c191dcd1735c79f8bfed5136",
+      "source": "8e2569e6070cc4878e0515b3cc0795a8e6ebd949",
       "tests": 7,
       "assertions": 47,
       "controlledFixture": true,
@@ -833,8 +865,8 @@
       "desktop": {
         "samples": 32,
         "interaction": "synchronous zoom handler and layout, per animation frame",
-        "medianMs": 1.5,
-        "p95Ms": 6.299999997019768,
+        "medianMs": 1.1000000014901161,
+        "p95Ms": 10.299999997019768,
         "webglDrawCalls": 0,
         "gpuMs": null,
         "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -842,8 +874,8 @@
       "mobile": {
         "samples": 32,
         "interaction": "synchronous zoom handler and layout, per animation frame",
-        "medianMs": 1,
-        "p95Ms": 1.3000000044703484,
+        "medianMs": 1.7000000029802322,
+        "p95Ms": 2.100000001490116,
         "webglDrawCalls": 0,
         "gpuMs": null,
         "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -866,58 +898,58 @@
           "path": "ledger.json",
           "mediaType": "application/json",
           "bytes": 12236,
-          "sha256": "19a0a3be626a3a65fc6869721cb51a415ebd7a520ccc96372aa64eff5f594c8f"
+          "sha256": "71e8bdfe3284fdbd6aca6f709d24fffc7723dabd90f8e53f11a471c4eaf22235"
         },
         {
           "path": "report.html",
           "mediaType": "text/html",
           "bytes": 28859,
-          "sha256": "b40a9398c223fc98982bd629e8d77b0e7d9b5aa82a9262196e7635dde463ed6f"
+          "sha256": "1501d97b56075e8a9be838726a25bfea5705e386ba5d1d925d216bf6d3141268"
         },
         {
           "path": "drawing.svg",
           "mediaType": "image/svg+xml",
           "bytes": 16264,
-          "sha256": "bdb63a077621a4aa25ddf78930051570fbfb1cda3aed2806c68667867a9f0229"
+          "sha256": "94ec813562e2daadc6f3a6c54d8dcc8925b1893527f51b3a76632a5b3513a189"
         },
         {
           "path": "photo-review.html",
           "mediaType": "text/html",
           "bytes": 2321,
-          "sha256": "6517ab6723478fc4737aea63522585eb51f76bdaa6d14849df17cbdaca339b60"
+          "sha256": "d01d133da5a8d4b87f4afe3937995037aa0a5998f7232abb88c5b358dd1afeed"
         }
       ],
       "mobile": [
         {
           "path": "ledger.json",
           "mediaType": "application/json",
-          "bytes": 12235,
-          "sha256": "da17154bb549eb1de6194daa58f4d36a9988ddbea75927ab204ec043ba68da7f"
+          "bytes": 12236,
+          "sha256": "9779b5d47c4d708b4189677a7593602132500ed45be6c2038007612f5b3ef940"
         },
         {
           "path": "report.html",
           "mediaType": "text/html",
           "bytes": 28856,
-          "sha256": "dcb37b3181470abea926293505bda24542523e6c184959f40815bfb1089be9ea"
+          "sha256": "a7cd67a647babec6d02a090b61038f390c924621e9f5b2bf89e56bac1a4475ea"
         },
         {
           "path": "drawing.svg",
           "mediaType": "image/svg+xml",
           "bytes": 16261,
-          "sha256": "2e5bdf0a65b71eb9e1a2bc4f31e12499949ea6772a3b333525afd5024c650508"
+          "sha256": "bc6c9b700389b708d2354e75f91c75b73df577edc09a4e733b786d161aa2636b"
         },
         {
           "path": "photo-review.html",
           "mediaType": "text/html",
           "bytes": 2310,
-          "sha256": "c60e205e0bdc023b241180ea8f75cc9916bc08a6452672c6b432a1bdcb4be024"
+          "sha256": "bbc41aa887f7f17af2a6f92241dd7f4c11567f9658d019e4f4621c739ca8a592"
         }
       ]
     },
     "registerSearch": {
       "desktop": {
         "offline": true,
-        "filteredRecordId": "d5df135c-ba84-4d27-8582-f0b5a3f0ef61",
+        "filteredRecordId": "177b98e0-287b-45ce-938b-34ec2db0b5b2",
         "exportedRecords": 6,
         "caretAndCompositionPreserved": true,
         "clearRestoredFocus": true,
@@ -925,7 +957,7 @@
       },
       "mobile": {
         "offline": true,
-        "filteredRecordId": "f5c263ff-b5e3-452b-ae0f-3966a0b379cd",
+        "filteredRecordId": "8675bafa-e34d-455e-b958-ea0d1c34e788",
         "exportedRecords": 6,
         "caretAndCompositionPreserved": true,
         "clearRestoredFocus": true,
@@ -944,7 +976,7 @@
           "severity": "all",
           "trade": "all"
         },
-        "savedRecordId": "d5df135c-ba84-4d27-8582-f0b5a3f0ef61",
+        "savedRecordId": "177b98e0-287b-45ce-938b-34ec2db0b5b2",
         "rowAndPinVisible": true,
         "displayRefreshFailed": true
       },
@@ -959,7 +991,7 @@
           "severity": "all",
           "trade": "all"
         },
-        "savedRecordId": "f5c263ff-b5e3-452b-ae0f-3966a0b379cd",
+        "savedRecordId": "8675bafa-e34d-455e-b958-ea0d1c34e788",
         "rowAndPinVisible": true,
         "displayRefreshFailed": true
       }
@@ -1006,12 +1038,46 @@
         "captureEnabled": true
       }
     },
+    "csvTextIdentity": {
+      "desktop": {
+        "encoding": "apostrophe-v1",
+        "raw": [
+          "-2.4 A",
+          "'-2.4 A"
+        ],
+        "encoded": [
+          "'-2.4 A",
+          "''-2.4 A"
+        ],
+        "rowKinds": [
+          "observation",
+          "report-coverage-only"
+        ],
+        "exactLedgerRestored": true
+      },
+      "mobile": {
+        "encoding": "apostrophe-v1",
+        "raw": [
+          "-2.4 A",
+          "'-2.4 A"
+        ],
+        "encoded": [
+          "'-2.4 A",
+          "''-2.4 A"
+        ],
+        "rowKinds": [
+          "observation",
+          "report-coverage-only"
+        ],
+        "exactLedgerRestored": true
+      }
+    },
     "productionOuterDeadlineSeconds": 600,
     "strictTypeScript": "passed",
     "productionBuild": "passed",
     "productionWorkflow": "passed",
-    "completeGateSeconds": 237,
-    "productionWorkflowSeconds": 170
+    "completeGateSeconds": 242,
+    "productionWorkflowSeconds": 174
   },
   "visualReview": {
     "reviewers": [
@@ -1059,6 +1125,7 @@
     "workflowAttempt": "All seven commands passed on the first release attempt."
   },
   "scope": {
+    "csvTextIdentity": "Desktop and mobile production checks used paired observations in an isolated browser fixture. Actual CSV downloads distinguished an ASCII-signed reading from a reading starting with a literal apostrophe, and JSON retained both original values. Checks verified the encoding marker for observation and report-coverage-only rows and restored the original ledger and report.",
     "route": "Labeled local demo with original-photo and historical synced-row test fixtures",
     "storageProtection": "Controlled Storage API responses exercised the app on desktop and mobile. Each viewport used two explicit calls to a fixture persistence method and made zero real permission requests. A manual check recognized the late grant after the controlled deadline and cleared the earlier unconfirmed feedback. Capture remained enabled and registered observations were unchanged. The checks establish application handling of the supplied responses. Device-specific eviction, grants, quota policy and backup remain unverified.",
     "registerSearch": "Local, transient, literal matching across the FP number, title, complete raw note and reading. Register rows, drawing pins and the overlap chooser share the query and severity/trade intersection. Export and escalation continue reading their own durable site snapshots.",
@@ -1068,6 +1135,6 @@
     "appCheck": "Scheduled Web App Check refresh is disabled. Configured escalations explicitly request a valid token. Other SDK background traffic and live attestation remain unverified.",
     "liveFirebaseVerified": false,
     "physicalDeviceInferenceVerified": false,
-    "performance": "Across 32 software zoom/layout samples per viewport, desktop median/p95 was 1.5/6.3 ms and mobile was 1/1.3 ms. Desktop p95 exceeded the 4 ms target. These shared-host SwiftShader measurements cover synchronous application work and layout. GPU and physical-device inference timing remain unverified."
+    "performance": "Across 32 software zoom/layout samples per viewport, desktop median/p95 was 1.1/10.3 ms and mobile was 1.7/2.1 ms. Desktop p95 exceeded the 4 ms target. These shared-host SwiftShader measurements cover synchronous application work and layout. GPU and physical-device inference timing remain unverified."
   }
 }
