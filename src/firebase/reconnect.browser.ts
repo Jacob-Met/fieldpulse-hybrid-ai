@@ -148,3 +148,62 @@ test('a coalesced reconnect submits the new peer revision after an older receipt
   expect([afterRetry.revision, afterRetry.attempts, afterRetry.syncState]).toEqual([2, 1, 'QUEUED_CLOUD']);
   expect(await page.evaluate(() => window.reconnectFixture.attempts.length)).toBe(2);
 }), 90_000);
+
+test('record detail preserves escalation history through human correction, acknowledgment and reload', () => scenario(async page => {
+  const note = 'Pump jacket has an uneven finish.';
+  const bytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/tm8AAAAASUVORK5CYII=', 'base64');
+  const error = 'Controlled refusal <b>fixture</b> & retry';
+  const panel = page.locator('#selected-detail');
+  const status = panel.getByTestId('sync-status');
+  const count = panel.getByTestId('escalation-failures');
+  const lastError = panel.getByTestId('escalation-error');
+
+  await page.getByTestId('new-defect').click();
+  await page.getByTestId('capture-note').fill(note);
+  await page.locator('#photos').setInputFiles({ name: 'evidence.png', mimeType: 'image/png', buffer: bytes });
+  await page.getByTestId('save-defect').click();
+  await page.locator('#capture-dialog').waitFor({state:'hidden'});
+  const original = (await snapshot(page)).records.find(record => record.rawNote === note)!;
+  expect(original.revision).toBe(1);
+  expect(await count.textContent()).toBe('0');
+  expect(await lastError.count()).toBe(0);
+
+  await page.getByTestId('escalate').click(); await attempts(page, 1);
+  await page.evaluate(message => window.reconnectFixture.settle(1, false, message), error);
+  await idle(page);
+  expect(await status.innerText()).toMatch(/queued/i);
+  expect(await count.textContent()).toBe('1');
+  expect(await lastError.innerText()).toBe(error);
+  expect(await lastError.locator('b').count()).toBe(0);
+
+  await panel.locator('[data-correct]').click();
+  const dialog = page.getByRole('dialog',{ name:'Correct triage' });
+  await dialog.getByLabel('Severity').selectOption(original.severity === 'high' ? 'medium' : 'high');
+  await dialog.getByLabel('Reason for correction').fill('Inspector verified the field classification.');
+  await dialog.getByRole('button',{name:'Save correction'}).click();
+  await dialog.waitFor({state:'hidden'}); await idle(page);
+  const corrected = (await snapshot(page)).records.find(record => record.id === original.id)!;
+  expect([corrected.revision, corrected.attempts, corrected.lastError]).toEqual([2, 1, error]);
+  expect(await page.locator('#notice').innerText()).toContain('correction saved locally');
+  expect(await panel.getByText('Last recorded escalation error', {exact:true}).count()).toBe(1);
+  expect(await lastError.innerText()).toBe(error);
+  expect(await count.textContent()).toBe('1');
+
+  await page.getByTestId('escalate').click(); await attempts(page, 2);
+  expect(await page.evaluate(id => window.reconnectFixture.submittedRevisions.map(map => map[id]), original.id)).toEqual([1, 2]);
+  await settle(page, 2, true); await idle(page);
+  expect(await status.innerText()).toMatch(/firestore/i);
+  expect(await count.textContent()).toBe('1');
+  expect(await lastError.count()).toBe(0);
+
+  await page.reload();
+  await page.locator('[data-defect-id="'+original.id+'"]').click();
+  expect(await status.innerText()).toMatch(/firestore/i);
+  expect(await count.textContent()).toBe('1');
+  expect(await lastError.count()).toBe(0);
+  const durable = (await snapshot(page)).records.find(record => record.id === original.id)!;
+  expect([durable.syncState,durable.revision,durable.attempts,durable.lastError]).toEqual(['SYNCED_FIRESTORE',2,1,undefined]);
+  expect(durable.rawNote).toBe(note);
+  expect(durable.photoIds).toEqual(original.photoIds);
+  expect(await page.evaluate(id=>window.reconnectFixture.photoBytes(id),durable.photoIds[0]!)).toEqual([...bytes]);
+}), 90_000);

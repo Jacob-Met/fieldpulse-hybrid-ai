@@ -10,7 +10,7 @@ export function getRouteStatus() { return { cloudReady: true, label: 'Controlled
 const attempts: string[][] = [];
 const submittedRevisions: Record<string, number>[] = [];
 const selections: string[][] = [];
-const pending = new Map<number, (accepted: boolean) => void>();
+const pending = new Map<number, (accepted: boolean, failure?: string) => void>();
 
 export const fixture = {
   attempts, selections, submittedRevisions,
@@ -20,11 +20,16 @@ export const fixture = {
       photoId: record.photoIds[0]!, position: { x: 0.25, y: 0.75 }, text: 'Peer fixture point' }); }
     finally { peer.close(); }
   },
-  settle(number: number, accepted: boolean) {
+  settle(number: number, accepted: boolean, failure?: string) {
     const finish = pending.get(number);
     if (!finish) throw new Error('No pending fixture request ' + number);
     pending.delete(number);
-    finish(accepted);
+    finish(accepted, failure);
+  },
+  async photoBytes(id: string) {
+    const store = await createFieldStore();
+    try { const photo = await store.getPhoto(id); return photo ? Array.from(new Uint8Array(await photo.arrayBuffer())) : null; }
+    finally { store.close(); }
   },
   async snapshot() {
     const store = await createFieldStore();
@@ -46,8 +51,8 @@ export function escalateInspection(records: DefectRecord[], plan: SitePlan): Pro
   const number = attempts.push(ids);
   submittedRevisions.push(evidenceRevisions(records));
   return new Promise((resolve, reject) => {
-    pending.set(number, accepted => {
-      if (!accepted) { reject(new Error('Controlled request failure ' + number)); return; }
+    pending.set(number, (accepted, failure) => {
+      if (!accepted) { reject(new Error(failure ?? 'Controlled request failure ' + number)); return; }
       const report = { ...demoReport(records, plan), source: 'firebase-cloud' as const, modelLabel: 'Test fixture' };
       resolve({ report, receipt: { userId: 'fixture-user', reportId: report.id, acknowledgedAt: new Date().toISOString(),
         defectIds: ids, revisions: evidenceRevisions(records) }, message: 'Controlled acknowledgment.' });
