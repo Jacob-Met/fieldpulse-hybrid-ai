@@ -1,31 +1,31 @@
 {
   "format": 1,
   "product": "FieldPulse",
-  "release": "1.16.0",
+  "release": "1.17.0",
   "buildVariant": "debug",
   "source": {
-    "commit": "34345d184c5ba37bd79b4bc9f6a8e9120c2ab30e",
-    "tree": "498a56765cbad0ca322eb1ad5c89b06c8db913d8",
+    "commit": "1d54bc27681d31420db27fad8abf5d899e36020e",
+    "tree": "ae40906bf2a5aac82f1933d72a621a73e4e74672",
     "gitInputsMatchedAtVerification": true,
     "workspaceNote": "Generated screenshots and web verification evidence in media/ changed after this commit. Source, public assets, scripts, mobile installer, native projects, package manifest, lockfile and TypeScript config match the commit.",
-    "publishedCommit": "6b36d132fccf20c260fd98f35efd4f6757859f5e"
+    "publishedCommit": "c641d77e88f02fad27232a4550d7e18d4163e549"
   },
   "built": {
-    "startedUTC": "2026-11-25T04:09:58Z",
-    "completedUTC": "2026-11-25T04:10:55Z",
+    "startedUTC": "2026-11-25T04:22:14Z",
+    "completedUTC": "2026-11-25T04:23:06Z",
     "task": ":app:assembleDebug",
     "finalBuild": "offline incremental following a successful cold compile",
-    "result": "BUILD SUCCESSFUL in 56s",
+    "result": "BUILD SUCCESSFUL in 51s",
     "taskSummary": "76 actionable tasks: 28 executed, 48 up-to-date"
   },
   "apk": {
-    "path": "/workspace/media/fieldpulse-v1.16.0-debug.apk",
+    "path": "/workspace/media/fieldpulse-v1.17.0-debug.apk",
     "generatedPath": "/workspace/fieldpulse/app/android/app/build/outputs/apk/debug/app-debug.apk",
-    "bytes": 7390752,
-    "sha256": "34f2ecc5715428570ab96f60fc0de18a0d237236e2b8d8d8702477adb57cd913",
+    "bytes": 7390952,
+    "sha256": "4a0c73803c51a0c24860535dfda3de25f32356237400dbbf85f4c96866101ca1",
     "applicationId": "app.fieldpulse.inspector",
-    "versionName": "1.16.0",
-    "versionCode": 1016000,
+    "versionName": "1.17.0",
+    "versionCode": 1017000,
     "minimumAPI": 26,
     "targetAPI": 36,
     "compileAPI": 36,
@@ -56,11 +56,11 @@
       "generate",
       "appCheckToken"
     ],
-    "webCache": "fieldpulse-a8ukyhwzkyz8",
+    "webCache": "fieldpulse-175i337infmu",
     "webPayloadFilesComparedByteForByte": [
       {
         "path": "index.html",
-        "sha256": "e33ab5baccdc4b1e6a10c5b2272de80125db0eb17dcea97efac1bdbd21fd04da"
+        "sha256": "88eed5a359e04bf5fb9d5dc9304512259901d121b5cdb11d80bba36053596837"
       },
       {
         "path": "mobile/bridge.js",
@@ -68,7 +68,7 @@
       },
       {
         "path": "sw.js",
-        "sha256": "69ae50ecb5e58e096da3a66b2c082ed94e05ba40f43380a377b35987a0884539"
+        "sha256": "6825c1fd76436b4c6474e035cbdaccaf12c0a36e1480450089f695e969a7f016"
       },
       {
         "path": "manifest.webmanifest",
@@ -80,11 +80,11 @@
       },
       {
         "path": "build.json",
-        "sha256": "0c48ffd187ff4df65e71c071fa72a895a524745e4992d4b320dae3f3a1310c46"
+        "sha256": "4d42cfbcafaad86d9b046fb074f4928dcfcfa334e1802cc19be7d07066d808fd"
       },
       {
-        "path": "main-q6v8dxjs.js",
-        "sha256": "684b1226c91ddb3e9285ed3b50cd1585b66f6edfb40443400f202381fe1d5d6d"
+        "path": "main-r9q4gdy8.js",
+        "sha256": "0f7b01c4b7d1c0339c3625f8e5f55a940e5707fbab530d1f12091ed3a41acefc"
       },
       {
         "path": "chunk-pphprvpb.js",
@@ -99,101 +99,106 @@
         "sha256": "a25ce3e62e26e5049d483ef7be238f7e74e27aa5af5b6ecb650c11e1e3aede62"
       },
       {
-        "path": "chunk-ychhqc4b.js",
-        "sha256": "b5c22184ecdaaef05fcdbe03af3154a75377037c355b0444244737dcbb302e82"
+        "path": "chunk-s5xgtyfx.js",
+        "sha256": "06cb31f351ecba05f0346085e2ac4bbfa085ef1c543d7ead5f841f6f78f19f40"
       },
       {
-        "path": "main-nb2gpcse.css",
-        "sha256": "4c4942793d10de1349ce38f84ad2c8b20ba2101d814bc3c2478ed0bb82b78226"
+        "path": "main-f7efa7qy.css",
+        "sha256": "2b5a7883c0c6ae7433571c1b21255574633f481f871cbe07361a5ae2c0d0482a"
       }
     ]
   },
   "scope": "Verified Android compilation, dex and manifest contents, debug signature, and packaged production web assets. Physical-device offline inference, Play Integrity token acquisition, Firebase Auth/AI/Firestore traffic and iOS compilation require separate verification.",
   "webVerification": {
-    "source": "34345d184c5ba37bd79b4bc9f6a8e9120c2ab30e",
-    "tree": "498a56765cbad0ca322eb1ad5c89b06c8db913d8",
-    "startedUTC": "2026-11-25T03:58:12Z",
-    "productionStartedUTC": "2026-11-25T04:03:09Z",
-    "productionCompletedUTC": "2026-11-25T04:06:53Z",
-    "completedUTC": "2026-11-25T04:08:08Z",
-    "completeWebElapsedSeconds": 596,
-    "productionWorkflowElapsedSeconds": 224,
-    "firstRunPassed": false,
+    "source": "1d54bc27681d31420db27fad8abf5d899e36020e",
+    "tree": "ae40906bf2a5aac82f1933d72a621a73e4e74672",
+    "startedUTC": "2026-11-25T04:18:09Z",
+    "productionStartedUTC": "2026-11-25T04:19:02Z",
+    "completedUTC": "2026-11-25T04:21:43Z",
+    "completeWebElapsedSeconds": 214,
+    "productionWorkflowElapsedSeconds": 161,
+    "firstRunPassed": true,
     "productionFirstRunPassed": true,
-    "fullFieldReruns": 1,
-    "focusedTeardownProbes": 1,
-    "unit": {
-      "tests": 79,
-      "assertions": 713
-    },
-    "fieldBrowser": {
-      "source": "34345d184c5ba37bd79b4bc9f6a8e9120c2ab30e",
-      "uniqueNamedTests": 18,
-      "assertions": 185,
-      "initialRun": {
-        "namedTestsPassed": 18,
-        "assertions": 185,
-        "unnamedTeardownFailures": 1,
-        "exitCode": 1,
-        "elapsedSeconds": 170.79,
-        "detail": "All named cases passed. Bun timed out the suite teardown and killed one dangling process while shell starts were also delayed."
-      },
-      "cleanupProbe": {
-        "tests": 1,
-        "assertions": 9,
-        "filter": "pinch zoom previews silently",
-        "timeoutMs": 30000,
-        "passed": true,
+    "reruns": 0,
+    "commands": [
+      {
+        "command": "bunx tsc --noEmit",
+        "startedUTC": "2026-11-25T04:18:09Z",
+        "completedUTC": "2026-11-25T04:18:14Z",
+        "elapsedSeconds": 5,
         "exitCode": 0
       },
-      "finalFullRun": {
-        "testsPassed": 10,
-        "testsFailed": 8,
-        "betweenTestErrors": 1,
-        "expectCalls": 63,
-        "elapsedSeconds": 68.23,
-        "timeoutMs": 30000,
-        "passed": false,
-        "exitCode": 1
+      {
+        "command": "bun test",
+        "startedUTC": "2026-11-25T04:18:14Z",
+        "completedUTC": "2026-11-25T04:18:15Z",
+        "elapsedSeconds": 1,
+        "exitCode": 0
       },
+      {
+        "command": "bun test ./src/field/field.browser.ts --timeout 30000",
+        "startedUTC": "2026-11-25T04:18:15Z",
+        "completedUTC": "2026-11-25T04:18:33Z",
+        "elapsedSeconds": 18,
+        "exitCode": 0
+      },
+      {
+        "command": "bun test ./src/firebase/pending.browser.ts --timeout 30000",
+        "startedUTC": "2026-11-25T04:18:33Z",
+        "completedUTC": "2026-11-25T04:18:35Z",
+        "elapsedSeconds": 2,
+        "exitCode": 0
+      },
+      {
+        "command": "bun test ./src/firebase/reconnect.browser.ts --timeout 30000",
+        "startedUTC": "2026-11-25T04:18:35Z",
+        "completedUTC": "2026-11-25T04:19:01Z",
+        "elapsedSeconds": 26,
+        "exitCode": 0
+      },
+      {
+        "command": "bun run build",
+        "startedUTC": "2026-11-25T04:19:01Z",
+        "completedUTC": "2026-11-25T04:19:02Z",
+        "elapsedSeconds": 1,
+        "exitCode": 0
+      },
+      {
+        "command": "bun run verify",
+        "startedUTC": "2026-11-25T04:19:02Z",
+        "completedUTC": "2026-11-25T04:21:43Z",
+        "elapsedSeconds": 161,
+        "exitCode": 0
+      }
+    ],
+    "unit": {
+      "tests": 82,
+      "assertions": 737
+    },
+    "fieldBrowser": {
+      "source": "1d54bc27681d31420db27fad8abf5d899e36020e",
+      "tests": 18,
+      "assertions": 185,
+      "namedCasesVerified": true,
+      "fullSuiteCleanCompletion": true,
       "attempts": [
         {
           "kind": "initial-full",
           "namedTestsPassed": 18,
           "assertionsPassed": 185,
-          "teardown": "timed out; Bun killed one dangling process",
-          "elapsedSeconds": 170.79,
-          "exitCode": 1
-        },
-        {
-          "kind": "focused-cleanup",
-          "namedTestsPassed": 1,
-          "assertionsPassed": 9,
           "teardown": "clean",
-          "elapsedSeconds": 9.89,
-          "exitCode": 0
-        },
-        {
-          "kind": "final-full",
-          "namedTestsPassed": 10,
-          "namedTestsFailed": 8,
-          "betweenTestErrors": 1,
-          "expectCalls": 63,
-          "teardown": "No clean suite completion. Context creation timed out, Bun killed the dangling process, then remaining cases could not open a browser context.",
-          "elapsedSeconds": 68.23,
-          "exitCode": 1
+          "exitCode": 0,
+          "elapsedSeconds": 17.5
         }
-      ],
-      "fullSuiteCleanCompletion": false,
-      "namedCasesVerified": true
+      ]
     },
     "pendingBrowser": {
-      "source": "34345d184c5ba37bd79b4bc9f6a8e9120c2ab30e",
+      "source": "1d54bc27681d31420db27fad8abf5d899e36020e",
       "tests": 7,
       "assertions": 30
     },
     "reconnectBrowser": {
-      "source": "34345d184c5ba37bd79b4bc9f6a8e9120c2ab30e",
+      "source": "1d54bc27681d31420db27fad8abf5d899e36020e",
       "tests": 7,
       "assertions": 47,
       "controlledFixture": true,
@@ -273,8 +278,8 @@
       "desktop": {
         "samples": 32,
         "interaction": "synchronous zoom handler and layout, per animation frame",
-        "medianMs": 1,
-        "p95Ms": 18.5,
+        "medianMs": 1.6000000014901161,
+        "p95Ms": 14.899999998509884,
         "webglDrawCalls": 0,
         "gpuMs": null,
         "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -283,51 +288,22 @@
         "samples": 32,
         "interaction": "synchronous zoom handler and layout, per animation frame",
         "medianMs": 1,
-        "p95Ms": 1.5,
+        "p95Ms": 1.1999999955296516,
         "webglDrawCalls": 0,
         "gpuMs": null,
         "gpuNote": "SVG rendering has no application GPU timer queries."
       }
     },
-    "zoomFeedback": {
-      "desktop": {
-        "minimumPercent": 100,
-        "maximumPercent": 600,
-        "focusRetainedAtLimit": true,
-        "fitEnabledAtMinimum": true,
-        "wheelPreviews": [
-          "Zoom 115%",
-          "Zoom 132%",
-          "Zoom 152%"
-        ],
-        "settledAnnouncement": "Drawing zoom 152%.",
-        "quietSiteReset": true
-      },
-      "mobile": {
-        "minimumPercent": 100,
-        "maximumPercent": 600,
-        "focusRetainedAtLimit": true,
-        "fitEnabledAtMinimum": true,
-        "wheelPreviews": [
-          "Zoom 115%",
-          "Zoom 132%",
-          "Zoom 152%"
-        ],
-        "settledAnnouncement": "Drawing zoom 152%.",
-        "quietSiteReset": true
-      }
-    },
-    "requiredProductionGatesPassed": true
-  },
-  "supersededCandidate": {
-    "source": "f39c51559cb1883c0fea0be5d3cb0cb6d4113719",
-    "tree": "5a96c67cc346ab3ed8324a2c6ef1bac0048713cc",
-    "webPassed": true,
-    "completeWebElapsedSeconds": 170,
-    "productionWorkflowElapsedSeconds": 82,
-    "screenshots": 28,
-    "nativeExitCode": 130,
-    "apkCopied": false,
-    "reason": "Cross-field and cross-line negation could suppress a measured hazard. Native packaging was interrupted during Gradle startup while the rule was corrected."
+    "mobileFooter": {
+      "readings": [
+        "Plan estimate",
+        "Sample drawing guidance",
+        "Zoom",
+        "Sheet scale and revision"
+      ],
+      "minFontCssPixels": 11,
+      "textWithinFooter": true,
+      "guidanceAboveReadings": true
+    }
   }
 }
