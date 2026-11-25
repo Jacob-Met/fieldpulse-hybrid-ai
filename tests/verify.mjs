@@ -5,6 +5,7 @@ import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { once } from 'node:events';
 import { chromium } from 'playwright';
+import { inspectZoomFeedback } from './zoom-feedback.mjs';
 import { inspectLocate } from './locate-on-drawing.mjs';
 import { inspectCoverage } from './coverage-comparison.mjs';
 import { inspectTabExports } from './evidence-zip.mjs';
@@ -288,6 +289,7 @@ async function runWorkflow(browser, url, mode, viewport) {
   }
   await switchSite('mechanical');
   await inspectControls(page,mode);
+  const zoomFeedback=await inspectZoomFeedback(page,switchSite);
   evidence.frames[mode]=await frameSample(page);
   const planMeasurement=await inspectPlanMeasurement(page,mode,{snapshot,switchSite});
   const toggle=page.getByTestId('dead-zone');
@@ -433,7 +435,7 @@ async function runWorkflow(browser, url, mode, viewport) {
   const staleFailure=await verifyOlderFailure(page,{fresh:third.record,unchanged:second.record,ready,stored,mode,snapshot,downloadText});
   const contextFixture={source:'Test-only IndexedDB fixture',historicalSyncState:'SYNCED_FIRESTORE',preservedRows:priorSync.length,reportSource:'local-demo',liveCloudVerified:false};
   const reportCommitFixture={route:savedDemo.report.source,postQueueReadFailures:savedDemo.queueReadFailures,postCommitReadFailures:savedDemo.readFailures,postCommitNotificationFailures:1,queuePreserved:pendingAfter.length,savedWarning:true,falseFailureActivity:false};
-  evidence.workflows[mode]={locatedPin,exactCoverage,planMeasurement,evidenceBundle,photoCallout,freshExports,contextFixture,reportCommitFixture,postCommitCaptureNotificationFailures:1,staleFailure,coincidentPins,triageCorrection:{revision:corrected.revision,originalPhotoVerified:true,retryUUIDPreserved:true,historyEntries:corrected.triageReview.changes.length,exportFormats:["json","csv","html","zip"]},viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:3,reportSnapshot:{offlineReload:true,added:1,changed:1,removed:0,sourcePins:sources.size},photoViewer:true,keyboardCapture:true,drawingLayers:3,postCommitRefreshFailurePreservesCapture:true,failedCommitDraftRetained:true,stableCaptureRetry:true,orphanPhotosAfterAbort:0,verifiedLocalCaptureApiCostUSD:0};
+  evidence.workflows[mode]={zoomFeedback,locatedPin,exactCoverage,planMeasurement,evidenceBundle,photoCallout,freshExports,contextFixture,reportCommitFixture,postCommitCaptureNotificationFailures:1,staleFailure,coincidentPins,triageCorrection:{revision:corrected.revision,originalPhotoVerified:true,retryUUIDPreserved:true,historyEntries:corrected.triageReview.changes.length,exportFormats:["json","csv","html","zip"]},viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:3,reportSnapshot:{offlineReload:true,added:1,changed:1,removed:0,sourcePins:sources.size},photoViewer:true,keyboardCapture:true,drawingLayers:3,postCommitRefreshFailurePreservesCapture:true,failedCommitDraftRetained:true,stableCaptureRetry:true,orphanPhotosAfterAbort:0,verifiedLocalCaptureApiCostUSD:0};
   if(!evidence.renderer) evidence.renderer=await page.evaluate(()=>{
     const gl=document.createElement('canvas').getContext('webgl2');
     if(!gl) return 'WebGL2 unavailable';

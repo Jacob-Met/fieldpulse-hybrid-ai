@@ -59,6 +59,9 @@ h1{font-size:clamp(34px,3vw,56px);line-height:1.08;letter-spacing:-.056em;font-w
 #blueprint{display:grid;place-items:stretch;position:relative;min-width:0;overflow:hidden;aspect-ratio:1000/610;width:100%;flex:1;background:#1b2429;min-height:250px}
 #blueprint>svg{display:block;width:100%;height:100%;position:absolute;inset:0}
 .sheet-foot{min-height:33px;font-size:10px;letter-spacing:.03em;gap:8px;border-top:1px solid #41494a}
+.sheet-meta{margin-left:auto;white-space:nowrap}.sheet-meta output{font-size:11px;color:#eef0e8;border-right:1px solid #59625f;padding-right:7px}
+.zoom-controls button[aria-disabled="true"]{background:transparent;color:#87928b;border-color:#454e4a;cursor:default}
+#zoom-announcement{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .register{display:flex;flex-direction:column}.register-head{padding-bottom:17px}.counter{background:#303a38;border:0}
 .filters{border-top:1px solid var(--edge);border-bottom:1px solid var(--edge);padding:13px 18px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .filters label{display:grid;gap:5px;color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:.09em;font-weight:700}
