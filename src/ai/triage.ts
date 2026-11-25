@@ -11,6 +11,10 @@ const tradeSignals: Record<Trade, RegExp> = {
   general: /$a/
 };
 
+function matchTrade(text: string): Trade {
+  return (['electrical', 'structural', 'mechanical', 'plumbing'] as const).find(trade => tradeSignals[trade].test(text)) ?? 'general';
+}
+
 const categories: Record<Trade, string> = {
   electrical: 'Electrical protection and enclosures',
   structural: 'Structural condition and load path',
@@ -79,8 +83,8 @@ export function rulesTriage(input: CaptureInput): StructuredDefect {
   const hazardNote = normalizeLines(input.note.slice(0, 8000));
   const hazardText = [hazardNote, measurement].join('\n');
   const flatNote = note.replaceAll('\n', ' ');
-  const text = [flatNote, measurement.replaceAll('\n', ' ')].join('\n');
-  const trade = (['electrical', 'structural', 'mechanical', 'plumbing'] as const).find(candidate => tradeSignals[candidate].test(text)) ?? 'general';
+  const flatReading = measurement.replaceAll('\n', ' ');
+  const text = [flatNote, flatReading].join('\n');
   let severity: Severity = 'medium';
   let reasoning = 'Routine review pending inspection. The observation does not establish the extent of work.';
   if (mentionsHazard(hazardText, criticalSignal)) {
@@ -92,6 +96,10 @@ export function rulesTriage(input: CaptureInput): StructuredDefect {
   } else if (lowSignal.test(text)) {
     severity = 'low';
     reasoning = 'The note describes a finish, labeling or housekeeping item. Verify that scope on site.';
+  }
+  let trade = matchTrade(text);
+  if (trade === 'general' && (severity === 'high' || severity === 'critical') && note !== hazardNote) {
+    trade = matchTrade([hazardNote.replaceAll('\n', ' '), flatReading].join('\n'));
   }
   const title = flatNote.split(/[.!?](?:\s|$)/)[0]?.slice(0, 90).trim() || 'Field observation';
   return { title, ...triageFields(severity, trade), reasoning,

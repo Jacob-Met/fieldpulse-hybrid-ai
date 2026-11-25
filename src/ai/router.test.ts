@@ -151,6 +151,21 @@ describe('only-on-device capture (capability doubles)', () => {
     const measurement = '−2.4 A ± 0.2 A;'.padEnd(200 - hazard.length, ' ') + hazard;
     expect(rulesTriage({ ...input, note: 'Panel label legible? No', measurement }).severity).toBe('critical');
   });
+  test('priority observations use a trade beyond the projection only when the original trade is general', () => {
+    const prefix = 'Location checked. '.repeat(180);
+    const classify = (note: string) => rulesTriage({ ...input, note });
+    const electrical = 'Arcing at the electrical panel.';
+    expect(classify(prefix + electrical)).toMatchObject({
+      severity: 'critical', trade: 'electrical', codeCategory: 'Electrical protection and enclosures'
+    });
+    expect(classify(prefix + 'Unguarded belt drive.')).toMatchObject({ severity: 'high', trade: 'mechanical' });
+    expect(classify(prefix + 'No arcing at the panel.')).toMatchObject({ severity: 'medium', trade: 'general' });
+    expect(classify('Pipe inspected. ' + prefix + electrical)).toMatchObject({ severity: 'critical', trade: 'plumbing' });
+
+    const atLimit = 'Unguarded assembly. '.padEnd(8000 - 'belt'.length, ' ') + 'belt';
+    expect(classify(atLimit)).toMatchObject({ severity: 'high', trade: 'mechanical' });
+    expect(classify(atLimit.slice(0, -4).padEnd(8000, ' ') + 'belt')).toMatchObject({ severity: 'high', trade: 'general' });
+  });
   test('explicitly negated hazards preserve independent observations and missing guards', () => {
     const severity = (note: string) => rulesTriage({ ...input, note }).severity;
     expect(severity('No arcing or sparking observed at panel.')).toBe('medium');
