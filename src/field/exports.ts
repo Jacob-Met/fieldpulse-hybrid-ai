@@ -28,6 +28,7 @@ function displayReport(report:InspectionReport|null):InspectionReport|null {
 }
 
 function csv(records: DefectRecord[], plan: SitePlan, report: InspectionReport | null, asOf:string, coverage:ReportFreshness|null) {
+  const csvTextEncoding='apostrophe-v1';
   const status=coverage?.status ?? '';
   const known=coverage && coverage.status!=='unknown' ? coverage : null;
   const changes=new Map(known?.changes.map(row=>[row.id,row]));
@@ -36,7 +37,7 @@ function csv(records: DefectRecord[], plan: SitePlan, report: InspectionReport |
     'measurement','codeCategory','safetyAction','reasoning','reviewed','source','modelLabel','latencyMs','confidence','photoCount',
     'photoIds','syncState','failedAttempts','lastError','reportId','reportSource','reportSummary','relatedCorrelations','relatedRemediations','limitations','recordRevision',
     'reportSnapshotStatus','reportedRecordRevision','recordInReport','snapshotAsOf',
-    'originalSeverity','originalTrade','originalCodeCategory','originalSafetyAction','correctionCount','correctionHistory','photoCalloutCount','photoCallouts','rowKind','reportRelation'];
+    'originalSeverity','originalTrade','originalCodeCategory','originalSafetyAction','correctionCount','correctionHistory','photoCalloutCount','photoCallouts','rowKind','reportRelation','csvTextEncoding'];
   const rows=records.map(r=>[r.id,r.number,plan.name,plan.drawingNumber,plan.revision,Boolean(r.sample),r.createdAt,r.updatedAt,
     r.position.x,r.position.y,r.title,r.severity,r.trade,r.rawNote,r.measurement,r.codeCategory,r.safetyAction,r.reasoning,
     r.reviewed,r.source,r.modelLabel,r.latencyMs,r.confidence,r.photoIds.length,r.photoIds.join(' '),r.syncState,r.attempts,r.lastError,
@@ -47,12 +48,12 @@ function csv(records: DefectRecord[], plan: SitePlan, report: InspectionReport |
     r.triageReview?.original.codeCategory ?? r.codeCategory,r.triageReview?.original.safetyAction ?? r.safetyAction,
     r.triageReview?.changes.length ?? 0,JSON.stringify(r.triageReview?.changes ?? []),
     r.photoCallouts?.length ?? 0,JSON.stringify(r.photoCallouts ?? []),'observation',
-    known ? changes.get(r.id)?.kind ?? 'matching-revision' : '']);
+    known ? changes.get(r.id)?.kind ?? 'matching-revision' : '',csvTextEncoding]);
   for (const change of known?.changes ?? []) {
     if (change.kind!=='report-only') continue;
     const fields:Record<string,string|number|boolean|null|undefined>={id:change.id,site:plan.name,drawing:plan.drawingNumber,
       revision:plan.revision,reportId:report?.id,reportSource:report?.source,reportSummary:report?.summary,reportSnapshotStatus:status,
-      reportedRecordRevision:change.reportedRevision,recordInReport:true,snapshotAsOf:asOf,rowKind:'report-coverage-only',reportRelation:change.kind};
+      reportedRecordRevision:change.reportedRevision,recordInReport:true,snapshotAsOf:asOf,rowKind:'report-coverage-only',reportRelation:change.kind,csvTextEncoding};
     rows.push(header.map(key=>fields[key] ?? ''));
   }
   return '\uFEFF'+[header,...rows].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
