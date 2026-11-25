@@ -58,6 +58,7 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
     section = id === 'drawing' ? 'workspace' : id; navState(); el('#' + id).focus({ preventScroll: true });
     el('#' + id).scrollIntoView({ block: 'start' });
   };
+  const revealDrawing = () => goSection('drawing');
   const revealSelection = () => {
     const chooser = root.querySelector<HTMLElement>('#pin-chooser');
     if (chooser) {
@@ -96,6 +97,7 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
       const record = state?.records.find(item => item.id === d.correct);
       if (record) editor.open(record);
     }
+    if (d.locate) actions.onLocateOnDrawing?.(d.locate);
     if (d.review) void actions.onMarkReviewed(d.review);
     if (d.export) actions.onExport(d.export as ExportFormat);
     if (d.close !== undefined) actions.onCloseCapture();
@@ -166,9 +168,12 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
     const nearby = filtered.filter(record => next.selectionIds.includes(record.id)).sort((a,b) => a.number-b.number || a.id.localeCompare(b.id));
     const chooser = nearby.length > 1 ? selectionChooser(nearby) : '';
     const returnToDrawing = `<button type="button" class="secondary return-drawing" data-section="drawing">${icon('plan')}Return to drawing</button>`;
-    let panel = chooser;
-    if (selected) panel += detail(selected, Boolean(actions.onCorrectTriage));
-    html('#selected-detail', panel ? panel + returnToDrawing : '<div class="panel-kicker"><i></i> Record detail</div><h2>Selected defect</h2><p>Select a numbered pin or register entry to inspect the observation and its triage.</p>');
+    const locate = selected && actions.onLocateOnDrawing
+      ? '<button type="button" class="secondary return-drawing" data-locate="'+esc(selected.id)+'"'+
+        (next.busy || !next.storageReady || next.captureOpen ? ' disabled' : '')+'>'+icon('pin')+'Locate on drawing</button>'
+      : returnToDrawing;
+    const empty = '<div class="panel-kicker"><i></i> Record detail</div><h2>Selected defect</h2><p>Select a numbered pin or register entry to inspect the observation and its triage.</p>';
+    html('#selected-detail', selected ? detail(selected, Boolean(actions.onCorrectTriage)) + locate : (chooser || empty) + returnToDrawing);
     gallery.render(root.querySelector('[data-evidence]'), selected);
     const oldComparison = root.querySelector<HTMLDetailsElement>('.coverage-comparison');
     if (coverageReportId !== next.report?.id) coverageExpanded = false;
@@ -188,5 +193,5 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
     if (next.captureOpen && !dialog.open) { previousFocus = document.activeElement as HTMLElement; dialog.showModal(); note.focus({ preventScroll: true }); }
     if (!next.captureOpen && dialog.open) { dialog.close(); (previousFocus?.isConnected ? previousFocus : newDefect)?.focus({ preventScroll: true }); }
   }
-  return { blueprint, render, revealSelection, destroy() { blueprint.removeEventListener('touchstart', drawingTouchStart); editor.destroy(); gallery.destroy(); root.removeEventListener('click', click); root.removeEventListener('change', change); note.removeEventListener('input', input); form.removeEventListener('submit', submit); dialog.removeEventListener('cancel', cancel); dialog.close(); root.replaceChildren(); } };
+  return { blueprint, render, revealSelection, revealDrawing, destroy() { blueprint.removeEventListener('touchstart', drawingTouchStart); editor.destroy(); gallery.destroy(); root.removeEventListener('click', click); root.removeEventListener('change', change); note.removeEventListener('input', input); form.removeEventListener('submit', submit); dialog.removeEventListener('cancel', cancel); dialog.close(); root.replaceChildren(); } };
 }
