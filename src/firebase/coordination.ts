@@ -1,3 +1,4 @@
+import type { CloudReceipt, EscalationResult, InspectionReport } from '../types';
 import { defectRevision, type cloudEvidence } from '../ai/report';
 import { hasFields } from '../ai/triage';
 
@@ -22,6 +23,18 @@ export async function waitForCloud<T>(stage: string, operation: Promise<T>, time
   }
 }
 
+// Create the receipt only after Firestore confirms the write. The disk cleanup has its
+// own bounded wait and can fail independently of the confirmed transaction.
+export async function confirmReport(commit: Promise<void>, report: InspectionReport, receipt: Omit<CloudReceipt, 'acknowledgedAt'>,
+  clearPending: () => Promise<void>): Promise<EscalationResult> {
+  await commit;
+  const acknowledgedAt = new Date().toISOString();
+  void Promise.resolve().then(clearPending).catch(() => { /* Firestore retains the authoritative report. */ });
+  const count = receipt.defectIds.length;
+  return { report, receipt: { ...receipt, acknowledgedAt },
+    message: 'Firebase acknowledged the report and ' + count + ' defect record' + (count === 1 ? '.' : 's.') };
+}
+
 export function matchesReportRevisions(stored: unknown, expected: Record<string, number>): boolean {
   if (typeof stored !== 'object' || !stored || Array.isArray(stored)) return false;
   const entries = Object.entries(stored);
@@ -34,7 +47,11 @@ export class RevisionConflict extends Error {}
 export function equalEvidenceValue(actual: unknown, expected: unknown): boolean {
   if (actual === expected) return true;
   if (Array.isArray(expected)) {
-    return Array.isArray(actual) && actual.length === expected.length && expected.every((value, index) => equalEvidenceValue(actual[index], value));
+    if (!Array.isArray(actual) || actual.length !== expected.length) return false;
+    for (const [index, value] of expected.entries()) {
+      if (Object.hasOwn(actual, index) !== Object.hasOwn(expected, index) || !equalEvidenceValue(actual[index], value)) return false;
+    }
+    return true;
   }
   if (!hasFields(expected) || !hasFields(actual)) return false;
   const keys = Object.keys(expected);

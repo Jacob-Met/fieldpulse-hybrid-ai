@@ -6,7 +6,7 @@ import { config } from '../config';
 import { clearAcknowledged, pendingOrGenerate } from './pending';
 import { cloudSetup } from './setup';
 import { nativeAttestation, prepareNativeAppCheck } from './native';
-import { CloudWaitExpired, matchesReportRevisions, shouldWriteEvidence, ReportInProgress, waitForCloud, withReportLock } from './coordination';
+import { CloudWaitExpired, confirmReport, matchesReportRevisions, shouldWriteEvidence, ReportInProgress, waitForCloud, withReportLock } from './coordination';
 import type { DefectRecord, EscalationResult, InspectionReport, SitePlan } from '../types';
 import { cloudEvidence, evidenceRevisions, fingerprint, maxCloudBatch, readReport, reportLimits, snapshotId } from '../ai/report';
 import { severities, trades } from '../ai/triage';
@@ -149,7 +149,7 @@ async function submit(records: DefectRecord[], plan: SitePlan, reportId: string,
     const entries = records.map(record => ({ ref: doc(db, 'users', uid, 'defects', record.id), data: cloudEvidence(record) }));
     // A different snapshot or browser can commit a later review during inference. The Lite
     // transaction compares remote revisions and commits the report atomically with defect writes.
-    await runTransaction(db, async tx => {
+    const commit = runTransaction(db, async tx => {
       if (leased) {
         const lease = await tx.get(leaseRef);
         if (!lease.exists() || lease.data().owner !== leaseOwner) throw new ReportInProgress();
@@ -161,9 +161,7 @@ async function submit(records: DefectRecord[], plan: SitePlan, reportId: string,
       tx.set(reportRef, { ...report, revisions });
       if (leased) tx.delete(leaseRef);
     });
-    await clearAcknowledged(snapshot);
-    return { report, receipt: { userId: uid, reportId, acknowledgedAt: new Date().toISOString(), defectIds: ids, revisions },
-      message: 'Firebase acknowledged the report and ' + ids.length + ' defect record' + (ids.length === 1 ? '.' : 's.') };
+    return await confirmReport(commit, report, { userId: uid, reportId, defectIds: ids, revisions }, () => clearAcknowledged(snapshot));
   } catch (error) {
     if (leased) {
       // A crashed tab's lease expires; a resumed tab must never clear its successor's lease.
