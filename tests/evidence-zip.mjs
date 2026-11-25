@@ -83,6 +83,25 @@ async function inspectEvidenceBundle(page, photos, expectedReport) {
   assert.equal(manifest.schemaVersion,1);
   assert.equal(manifest.siteId,expectedReport.siteId);
   assert.equal(manifest.photoCount,photos.length);
+  const documentTypes={
+    'ledger.json':'application/json',
+    'report.html':'text/html',
+    'drawing.svg':'image/svg+xml',
+    'photo-review.html':'text/html'
+  };
+  assert.ok(Array.isArray(manifest.documents),'The downloaded ZIP includes its document digest list');
+  assert.deepEqual(manifest.documents.map(doc=>doc.path).sort(),Object.keys(documentTypes).sort());
+  const verifiedDocuments=manifest.documents.map(doc=>{
+    const bytes=files.get(doc.path);
+    assert.ok(bytes?.length,'Expected archived content for '+doc.path);
+    const sha256=createHash('sha256').update(bytes).digest('hex');
+    assert.equal(doc.mediaType,documentTypes[doc.path],doc.path+' media type');
+    assert.equal(doc.bytes,bytes.byteLength,doc.path+' byte length');
+    assert.equal(doc.sha256,sha256,doc.path+' SHA-256');
+    return {path:doc.path,mediaType:doc.mediaType,bytes:bytes.byteLength,sha256};
+  });
+  const declaredPaths=['manifest.json',...Object.keys(documentTypes),...manifest.attachments.map(item=>item.path)];
+  assert.deepEqual([...files.keys()].sort(),declaredPaths.sort(),'Every ZIP entry is accounted for exactly once');
   const ledger=JSON.parse(files.get('ledger.json').toString('utf8'));
   assert.deepEqual(ledger.report,expectedReport);
   assert.equal(ledger.snapshotAsOf,manifest.snapshotAsOf);
@@ -119,7 +138,7 @@ async function inspectEvidenceBundle(page, photos, expectedReport) {
   const svg=files.get(manifest.drawing).toString('utf8');
   const drawingPins=await inspectDrawing(page,svg,ledger);
   assert.ok(report.includes(svg),'Print report embeds the archived annotated sheet');
-  return {entries:files.size,photoCount:manifest.photoCount,verifiedPhotoSha256:photos[0].hash,verifiedPhotoHashes:photos.map(photo=>photo.hash),drawingPins,snapshotAsOf:manifest.snapshotAsOf};
+  return {entries:files.size,verifiedDocuments,photoCount:manifest.photoCount,verifiedPhotoSha256:photos[0].hash,verifiedPhotoHashes:photos.map(photo=>photo.hash),drawingPins,snapshotAsOf:manifest.snapshotAsOf};
 }
 
 export function csvObjects(text) {
