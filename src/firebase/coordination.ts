@@ -42,6 +42,41 @@ function equalEvidenceValue(actual: unknown, expected: unknown): boolean {
     keys.every(key => Object.hasOwn(actual, key) && equalEvidenceValue(actual[key], expected[key]));
 }
 
+type Evidence = ReturnType<typeof cloudEvidence>;
+
+function sameEvidence(stored: Record<string, unknown>, expected: Evidence): boolean {
+  return Object.hasOwn(stored, 'triageReview') === Object.hasOwn(expected, 'triageReview') &&
+    Object.entries(expected).every(([key, value]) =>
+      key === 'revision' || (Object.hasOwn(stored, key) && equalEvidenceValue(stored[key], value)));
+}
+
+// The incoming audit already passed cloudEvidence validation. Reconstruct its evidence at
+// the stored revision to verify both the committed history and the original observation.
+function preservesEarlierEvidence(stored: Record<string, unknown>, prior: number, submitted: Evidence): boolean {
+  if (!Object.hasOwn(stored, 'triageReview')) {
+    // Rebuild the uncorrected capture before the first correction or a plain review.
+    // A correction based on an older revision took a different path from this document.
+    const { triageReview, ...evidence } = submitted;
+    const first = triageReview?.changes[0];
+    if ((first && first.expectedRevision < prior) || (stored.reviewed === true && !submitted.reviewed)) return false;
+    return sameEvidence(stored, { ...evidence, ...triageReview?.original, reviewed: stored.reviewed === true });
+  }
+  const incoming = submitted.triageReview;
+  const remote = stored.triageReview;
+  if (!incoming || !hasFields(remote) || !Array.isArray(remote.changes)) return false;
+  const count = remote.changes.length;
+  if (!count || count > incoming.changes.length) return false;
+  const last = incoming.changes[count - 1]!;
+  const next = incoming.changes[count];
+  if (!next && !sameEvidence(stored, submitted)) return false;
+  if (last.expectedRevision >= prior || (next && next.expectedRevision < prior)) return false;
+  const { severity, trade, codeCategory, safetyAction } = last;
+  return sameEvidence(stored, {
+    ...submitted, severity, trade, codeCategory, safetyAction,
+    triageReview: { original: incoming.original, changes: incoming.changes.slice(0, count) }
+  });
+}
+
 // Run against the document read by this same Firestore transaction. The projection ignores
 // adapter metadata such as reportId; every canonical evidence field, including an optional
 // review's presence and its ordered changes, must match before acknowledging an equal revision.
@@ -51,11 +86,13 @@ export function shouldWriteEvidence(stored: unknown, submitted: ReturnType<typeo
   if (!hasFields(stored)) throw new RevisionConflict('The stored defect evidence could not be verified.');
   const prior = defectRevision(stored.revision);
   if (prior > revision) throw new RevisionConflict('A newer defect revision is already in Firestore. This snapshot was not acknowledged.');
-  if (prior < revision) return true;
-  const same = Object.hasOwn(stored, 'triageReview') === Object.hasOwn(submitted, 'triageReview') &&
-    Object.entries(submitted).every(([key, value]) =>
-      key === 'revision' || (Object.hasOwn(stored, key) && equalEvidenceValue(stored[key], value)));
-  if (!same) throw new RevisionConflict('Firestore has different evidence at the same defect revision. This snapshot was not acknowledged.');
+  if (prior < revision) {
+    if (!preservesEarlierEvidence(stored, prior, submitted)) {
+      throw new RevisionConflict('Firestore has different evidence at an earlier defect revision. The saved evidence was preserved and this snapshot was not acknowledged.');
+    }
+    return true;
+  }
+  if (!sameEvidence(stored, submitted)) throw new RevisionConflict('Firestore has different evidence at the same defect revision. This snapshot was not acknowledged.');
   return stored.revision === undefined; // Upgrade a verified legacy revision-one document.
 }
 

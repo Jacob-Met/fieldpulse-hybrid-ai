@@ -106,3 +106,55 @@ test('missing remote legacy revision upgrades only when the ordinary evidence ac
   expect(() => shouldWriteEvidence({ ...legacy, revision: null }, submitted)).toThrow('Invalid defect revision');
   expect(shouldWriteEvidence(legacy, cloudEvidence(reviewed()))).toBe(true);
 });
+
+test('a newer revision preserves the committed correction prefix and its original evidence', () => {
+  const remote = cloudEvidence({
+    ...captured, ...triageFields(first.severity, first.trade), reviewed: true, revision: 2,
+    triageReview: { original, changes: [first] }
+  });
+  const local = cloudEvidence(reviewed());
+  expect(shouldWriteEvidence({ ...remote, reportId: 'earlier-report' }, local)).toBe(true);
+  expect(shouldWriteEvidence(remote, { ...remote, revision: 3 })).toBe(true);
+  expect(() => shouldWriteEvidence(remote, { ...remote, revision: 3, trade: 'general' })).toThrow('different evidence at an earlier defect revision');
+  const alternate = reviewed();
+  alternate.triageReview!.changes[0]!.reason = 'Another inspector supplied a different reason.';
+  const changedOriginal = reviewed();
+  changedOriginal.triageReview!.original.codeCategory = 'Different original category';
+  for (const candidate of [cloudEvidence(alternate), cloudEvidence(changedOriginal),
+    { ...cloudEvidence(captured), revision: 5 }, { ...local, note: 'Changed original observation' }]) {
+    expect(() => shouldWriteEvidence(remote, candidate)).toThrow('different evidence at an earlier defect revision');
+  }
+});
+
+test('a malformed or divergent Firestore audit cannot be overwritten by a later revision', () => {
+  const local = cloudEvidence(reviewed());
+  const effective = triageFields(first.severity, first.trade);
+  const prefix = { original, changes: [first] };
+  const remote = { ...local, ...effective, revision: 2, triageReview: prefix };
+  for (const candidate of [
+    { ...remote, triageReview: null }, { ...remote, triageReview: { ...prefix, changes: [] } },
+    { ...remote, triageReview: { ...prefix, changes: [{ ...first, reason: '' }] } },
+    { ...remote, triageReview: { ...prefix, changes: [{ ...first, externalAuditField: 'retained' }] } },
+    { ...remote, revision: 1 }, { ...remote, reviewed: false },
+    { ...remote, safetyAction: 'Conflicts with latest stored correction' },
+    { ...local, trade: 'general' }
+  ]) {
+    expect(() => shouldWriteEvidence(candidate, { ...local, revision: 5 })).toThrow('different evidence at an earlier defect revision');
+  }
+  // The second correction was based on revision 3. A committed revision 4 with only the
+  // first correction has already advanced along a different history.
+  expect(() => shouldWriteEvidence({ ...remote, revision: 4 }, { ...local, revision: 5 })).toThrow('different evidence at an earlier defect revision');
+});
+
+test('newer review revisions preserve immutable capture evidence and the first correction base', () => {
+  const originalEvidence = cloudEvidence(captured);
+  const corrected = cloudEvidence(reviewed());
+  expect(shouldWriteEvidence(originalEvidence, corrected)).toBe(true);
+  expect(shouldWriteEvidence(originalEvidence, { ...originalEvidence, reviewed: true, revision: 2 })).toBe(true);
+  for (const candidate of [
+    { ...originalEvidence, note: 'Different captured observation' },
+    { ...originalEvidence, position: { x: 0.8, y: 0.1 } },
+    { ...originalEvidence, modelLabel: 'Different capture model' },
+    { ...originalEvidence, trade: 'mechanical' }, { ...originalEvidence, revision: 2, reviewed: true }
+  ]) expect(() => shouldWriteEvidence(candidate, corrected)).toThrow('different evidence at an earlier defect revision');
+});
