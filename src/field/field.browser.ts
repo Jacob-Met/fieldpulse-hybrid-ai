@@ -10,6 +10,7 @@ declare global {
     pinSelection?: string;
     pinGroups?: string[][];
     measurements: (PlanMeasurement|null)[];
+    zoomEvents: (field.ZoomStatus & {announce:boolean})[];
     board: field.Pinboard;
   }
 }
@@ -980,4 +981,106 @@ test('keyboard placement starts at the located pin and commits the visible curso
   },initial.id);
   expect(durable).toEqual({position:initial.position,revision:initial.revision});
   await page.close();
+});
+
+test('zoom feedback reports exact limits, preserves fit navigation and coalesces wheel announcements',async()=>{
+  const page=await freshPage();
+  const result=await page.evaluate(async()=>{
+    const host=document.querySelector<HTMLElement>('#drawing')!,plan=window.field.sitePlans[0]!;
+    const store=await window.field.createFieldStore(),sample=(await store.getRecords())[0]!;store.close();
+    const corner={...sample,id:'corner',siteId:plan.id,position:{x:0,y:0}};
+    const events:(field.ZoomStatus & {announce:boolean})[]=[];
+    const board=window.field.createPinboard(host,{onPin(){},onSelect(){},onZoomStatus(view,announce){
+      events.push({...view,announce});
+      view.percent=-1; // A UI-owned callback copy cannot corrupt deduplication.
+    }});
+    const beforeRender=events.length;
+    board.render(plan,[corner],corner.id,null);
+    const take=()=>events.splice(0);
+    const initial=take();
+    board.render(plan,[corner],corner.id,null);board.setLayer('grid',false);board.locate(corner.id);
+    const svg=host.querySelector('svg')!;
+    const locatedView=svg.getAttribute('viewBox');
+    board.zoom('out');
+    const clampedView=svg.getAttribute('viewBox');
+    board.zoom('fit');const restoredView=svg.getAttribute('viewBox');
+    const silent=take();
+    board.zoom('in');board.zoom('fit');const button=take();
+    for (let i=0;i<9;i++) board.zoom('in');
+    const toMax=take();board.zoom('in');const noMax=take();board.zoom('fit');take();
+    const wheel=()=>{
+      const target=host.querySelector('svg')!,box=target.getBoundingClientRect();
+      target.dispatchEvent(new WheelEvent('wheel',{deltaY:-1,clientX:box.left+box.width/2,clientY:box.top+box.height/2,bubbles:true,cancelable:true}));
+    };
+    const afterWheel=()=>new Promise(resolve=>setTimeout(resolve,225));
+    wheel();wheel();wheel();
+    const preview=take();await afterWheel();const settled=take();
+    wheel();board.zoom('fit');await afterWheel();const interrupted=take();
+    wheel();board.render(window.field.sitePlans[1]!,[],null,null);await afterWheel();const switched=take();
+    wheel();take();board.destroy();await afterWheel();const destroyed=take();
+    return {beforeRender,initial,locatedView,clampedView,restoredView,silent,button,toMax,noMax,preview,settled,interrupted,switched,destroyed};
+  });
+  const status=(percent:number,announce:boolean)=>({percent,atMin:percent===100,atMax:percent===600,announce});
+  expect(result.beforeRender).toBe(0);
+  expect(result.initial).toEqual([status(100,false)]);
+  expect(result.locatedView).not.toBe(result.restoredView);
+  expect(result.clampedView).toBe(result.locatedView);
+  expect(result.restoredView).toBe('0 0 1000 610');
+  expect(result.silent).toEqual([]);
+  expect(result.button).toEqual([status(140,true),status(100,true)]);
+  expect(result.toMax).toEqual([140,196,274,384,538,600].map(value=>status(value,true)));
+  expect(result.noMax).toEqual([]);
+  expect(result.preview).toEqual([115,132,152].map(value=>status(value,false)));
+  expect(result.settled).toEqual([status(152,true)]);
+  expect(result.interrupted).toEqual([status(175,false),status(100,true)]);
+  expect(result.switched).toEqual([status(115,false),status(100,false)]);
+  expect(result.destroyed).toEqual([]);
+  await page.close();
+});
+
+test('pinch zoom previews silently and announces once when the second contact lifts',async()=>{
+  const page=await freshPage();
+  await page.evaluate(()=>{
+    const host=document.querySelector<HTMLElement>('#drawing')!;
+    window.zoomEvents=[];
+    window.board=window.field.createPinboard(host,{onPin(){},onSelect(){},onZoomStatus(view,announce){window.zoomEvents.push({...view,announce});}});
+    window.board.render(window.field.sitePlans[0]!,[],null,null);
+    window.zoomEvents=[];
+  });
+  const devtools=await page.context().newCDPSession(page);
+  const events=()=>page.evaluate(()=>window.zoomEvents);
+  const set=(span:number)=>[{x:290-span,y:180,id:1},{x:290+span,y:180,id:2}];
+  try {
+    await devtools.send('Emulation.setTouchEmulationEnabled',{enabled:true});
+    await devtools.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:set(45)});
+    await devtools.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:set(60)});
+    await devtools.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:set(75)});
+    await page.waitForFunction(()=>window.zoomEvents.some(event=>event.percent>100));
+    const preview=await events();
+    expect(preview.length).toBeGreaterThan(0);
+    expect(preview.every(event=>!event.announce)).toBe(true);
+    expect(preview.at(-1)!.percent).toBeGreaterThan(100);
+    await devtools.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    const completed=await events();
+    // Chromium may deliver the last coalesced pointermove immediately before pointerup.
+    const finalPreview=completed.filter(event=>!event.announce).at(-1)!;
+    expect(finalPreview.percent).toBe(167);
+    expect(completed.filter(event=>event.announce)).toEqual([{...finalPreview,announce:true}]);
+    await devtools.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:285,y:180,id:1}]});
+    await devtools.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:245,y:175,id:1}]});
+    await devtools.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    expect(await events()).toEqual(completed);
+    await devtools.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:set(50)});
+    await devtools.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:set(65)});
+    await devtools.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+    expect((await events()).filter(event=>event.announce)).toHaveLength(1);
+    await page.evaluate(()=>{window.board.zoom('fit');window.zoomEvents=[];});
+    // 301 / 300 rounds to 100%, but the exact scale is greater than the minimum.
+    await devtools.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:set(150)});
+    await devtools.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:set(180)});
+    await devtools.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:139,y:180,id:1},{x:440,y:180,id:2}]});
+    await devtools.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    expect((await events()).at(-1)).toEqual({percent:100,atMin:false,atMax:false,announce:false});
+    expect((await events()).filter(event=>event.announce)).toHaveLength(0);
+  } finally {await devtools.detach();await page.close();}
 });

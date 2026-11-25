@@ -23,6 +23,7 @@ type Handlers = {
 };
 // Both the painted SVG target and hit testing use this radius in CSS pixels.
 const hitRadius=22;
+const minimumZoom=1, maximumZoom=6;
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 const ns = 'http://www.w3.org/2000/svg';
 function element<K extends keyof SVGElementTagNameMap>(name: K, attrs: Record<string, string | number>) {
@@ -38,6 +39,33 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
   let visibleRecords: DefectRecord[]=[];
   let scale = 1, cx = 0, cy = 0;
   let located:DefectRecord|null=null;
+  let lastZoom:ZoomStatus|undefined;
+  let gesture:{kind:'wheel'|'pinch';startPercent:number}|null=null;
+  let wheelTimer:number|undefined;
+  const zoomPercent=()=>Math.round(scale*100);
+  function publishZoom(announce:boolean,force=false) {
+    if (!handlers.onZoomStatus) return;
+    const view={percent:zoomPercent(),atMin:scale===minimumZoom,atMax:scale===maximumZoom};
+    if (!force && !announce && lastZoom?.percent===view.percent && lastZoom.atMin===view.atMin && lastZoom.atMax===view.atMax) return;
+    lastZoom=view;
+    handlers.onZoomStatus({...view},announce);
+  }
+  function cancelZoomGesture() {
+    if (wheelTimer!==undefined) window.clearTimeout(wheelTimer);
+    wheelTimer=undefined;
+    gesture=null;
+  }
+  function previewZoom(kind:'wheel'|'pinch',startPercent:number) {
+    if (!handlers.onZoomStatus) return;
+    if (gesture?.kind!==kind) {cancelZoomGesture();gesture={kind,startPercent};}
+    publishZoom(false);
+  }
+  function settleZoom(kind:'wheel'|'pinch',cancelled=false) {
+    if (gesture?.kind!==kind) return;
+    const announce=!cancelled && gesture.startPercent!==zoomPercent();
+    cancelZoomGesture();
+    if (announce) publishZoom(true);
+  }
   // The sheet fills this padding-free viewport. Seed once before writing any viewBox.
   let viewport:DOMRectReadOnly=container.getBoundingClientRect();
   let markerUnits=1;
@@ -85,6 +113,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
   }
   function setMeasuring(enabled:boolean) {
     if (enabled===Boolean(measurement)) return;
+    cancelZoomGesture();
     pointers.clear();tracking=null;
     measurement=enabled ? {start:null,end:null,meters:null} : null;
     keyboardCursor=null;
@@ -112,7 +141,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
       cy=clamp(cy,h/2-marginY,plan.height-h/2+marginY);
     }
     svg.setAttribute('viewBox',[cx-w/2,cy-h/2,w,h].join(' '));
-    container.dataset.zoom = String(Math.round(scale*100));
+    container.dataset.zoom = String(zoomPercent());
     if (units===null || units===markerUnits) return;
     markerUnits=units;
     if (measurement?.start) paintRuler();
@@ -121,14 +150,16 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
     }
   }
   function zoomAt(factor: number, origin?: Position) {
+    const next = clamp(scale * factor,minimumZoom,maximumZoom);
+    if (next===scale) return false;
     located=null;
-    const next = clamp(scale * factor,1,6);
     if (origin) {
       cx = origin.x + (cx - origin.x) * scale / next;
       cy = origin.y + (cy - origin.y) * scale / next;
     }
     scale = next;
     updateView();
+    return true;
   }
   function fit() { if (plan) { located=null; scale = 1; cx = plan.width/2; cy = plan.height/2; updateView(); } }
   function addMarker(pos: Position, record?: DefectRecord, selected = false) {
@@ -186,6 +217,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
   }
   container.addEventListener('pointerdown',e=>{
     if (!svg || e.button!==0 || pointers.size>=2) return;
+    cancelZoomGesture();
     clearKeyboardCursor();
     const pos=xy(e);
     const marker = e.target instanceof Element ? e.target.closest('[data-pin-id]') : null;
@@ -208,8 +240,11 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
     if (!from || !to) return;
     located=null;
     cx+=from.x-to.x; cy+=from.y-to.y;
-    if (oldPinch && nextPinch && oldPinch.span>0) zoomAt(nextPinch.span/oldPinch.span,from);
-    else updateView();
+    if (oldPinch && nextPinch && oldPinch.span>0) {
+      const before=zoomPercent();
+      if (zoomAt(nextPinch.span/oldPinch.span,from)) {previewZoom('pinch',before);return;}
+    }
+    updateView(); // Panning still moves the camera when a pinch reaches the zoom limit.
   },options);
   function selectAt(point:Position, target:string|null):boolean {
     const matrix=svg?.getScreenCTM();
@@ -232,6 +267,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
   }
   function finish(e: PointerEvent, cancelled: boolean) {
     if (!pointers.delete(e.pointerId)) return;
+    if (pointers.size===1) settleZoom('pinch',cancelled);
     const gesture=tracking;
     if (!pointers.size) tracking=null;
     if (cancelled || !gesture || gesture.moved || distance(xy(e),gesture.start)>5) return;
@@ -246,7 +282,13 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
     if (!svg || e.deltaY===0) return;
     const origin=toSheet({x:e.clientX,y:e.clientY});
     if (!origin || !isInside(origin)) return;
-    e.preventDefault(); zoomAt(e.deltaY<0 ? 1.15 : 1/1.15,origin);
+    e.preventDefault();
+    const before=zoomPercent();
+    if (zoomAt(e.deltaY<0 ? 1.15 : 1/1.15,origin)) previewZoom('wheel',before);
+    if (gesture?.kind==='wheel') {
+      window.clearTimeout(wheelTimer);
+      wheelTimer=window.setTimeout(()=>settleZoom('wheel'),150);
+    }
   },{...options,passive:false});
   container.addEventListener('keydown',e=>{
     if (!plan || !(e.target instanceof Element)) return;
@@ -289,6 +331,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
       // Read real dimensions here: ResizeObserver can still hold the last visible size for a newly hidden sheet.
       const bounds=svg.getBoundingClientRect();
       if (!marker || bounds.width<=0 || bounds.height<=0) return false;
+      cancelZoomGesture();
       viewport=bounds;
       located=record;
       keyboardCursor=null;
@@ -302,6 +345,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
     render(next,records,selectedId,position) {
       const changedSite=Boolean(plan && plan.id!==next.id && measurement);
       if (plan?.id!==next.id) {
+        cancelZoomGesture();
         plan=next;
         if (changedSite) measurement=null;
         pointers.clear();tracking=null;
@@ -316,7 +360,7 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
         svg.append(overlay);
         applyLayers();
         container.replaceChildren(svg);
-        fit();paintRuler();
+        fit();paintRuler();publishZoom(false,true);
       }
       draft=position;
       const focused=document.activeElement?.getAttribute('data-pin-id');
@@ -337,7 +381,13 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
       if (changedSite) handlers.onMeasure?.(null);
     },
     setLayer(layer,visible) { visibility[layer]=visible; applyLayers(); },
-    zoom(direction) { if (direction==='fit') fit(); else zoomAt(direction==='in'?1.4:1/1.4); },
-    destroy() { lifetime.abort(); resize.disconnect(); container.replaceChildren(); container.style.touchAction=originalTouchAction; }
+    zoom(direction) {
+      if (!plan) return;
+      cancelZoomGesture();
+      const before=zoomPercent();
+      if (direction==='fit') fit(); else zoomAt(direction==='in'?1.4:1/1.4);
+      publishZoom(before!==zoomPercent());
+    },
+    destroy() { cancelZoomGesture(); lifetime.abort(); resize.disconnect(); container.replaceChildren(); container.style.touchAction=originalTouchAction; }
   };
 }
