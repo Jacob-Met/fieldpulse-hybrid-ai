@@ -164,7 +164,7 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
     navState();
     txt('#metric-total', pad(all.length)); txt('#metric-critical', pad(all.filter(item => item.severity === 'critical').length));
     txt('#metric-pending', pad(all.filter(item => item.syncState !== 'SYNCED_FIRESTORE').length)); txt('#metric-review', pad(all.filter(item => item.reviewed).length));
-    txt('#sheet-name', plan.name); txt('#sheet-num', plan.drawingNumber); txt('#sheet-subtitle', plan.subtitle); txt('#sheet-scale', `${plan.scaleLabel}  /  ${plan.revision}`);
+    txt('#sheet-name', plan.name); txt('#sheet-num', plan.drawingNumber); txt('#sheet-subtitle', plan.subtitle); txt('#sheet-scale', `Sheet scale ${plan.scaleLabel} · Rev ${plan.revision}`);
     const ruler = next.planMeasurement;
     measure.disabled = next.busy || next.captureOpen || !next.storageReady;
     measure.setAttribute('aria-pressed', String(Boolean(ruler)));

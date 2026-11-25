@@ -107,7 +107,9 @@ main{padding:19px 12px 24px;scroll-margin-top:55px}.workspace-top{gap:10px}.crum
 .mobile-site{margin:0 0 10px;justify-content:space-between}.mobile-site select{max-width:74%;font-size:12px;min-height:33px}.mobile-site label{font-size:9px}
 .work-grid,.lower-grid{grid-template-columns:minmax(0,1fr);gap:13px}.panel{scroll-margin-top:62px}.sheet-head,.register-head,.lower-head,.selected-detail{padding:13px 14px}.panel-kicker{font-size:9px}.sheet-heading{margin-top:5px}.sheet-heading h2,.lower-head h2,.selected-detail h2{font-size:22px}
 .sheet-num,.counter{font-size:9px}.sheet-subhead{font-size:11px;line-height:1.35;margin-top:4px}.sample-label{font-size:8px}
-.drawing-tools{padding:0 10px}#blueprint{min-height:0;aspect-ratio:1000/660}.sheet-foot{font-size:8px;min-height:29px;padding:0 8px;gap:3px}
+.drawing-tools{padding:0 10px}#blueprint{min-height:0;aspect-ratio:1000/660}.sheet-foot{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding:7px 10px;font-size:11px;line-height:1.35}
+.sheet-foot .sheet-meta{margin:0;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;border-top:1px solid #41494a;padding-top:5px}
+.sheet-foot .sheet-meta output{border:0;padding:0}
 .filters{padding:9px 12px;gap:8px}.filters label{font-size:8px;gap:3px}.filters select{min-height:33px;font-size:12px}
 .record-list{min-height:0;flex:auto;max-height:350px}.record-row>strong{font-size:15px}.register-footer{padding:8px 14px}
 .lower-grid{margin-top:13px}.export-controls{padding:10px 13px}#report-body{padding:0 14px 14px}
@@ -209,8 +211,7 @@ dialog.photo-view{width:min(720px,calc(100% - 28px));max-height:calc(100dvh - 28
   .drawing-tools .tool-caption{display:none}
   .drawing-actions{width:100%}
   .measure-plan{margin-right:auto}
-  #measure-status{display:grid;gap:2px}
-  #measure-guidance{font-size:10px}
+  #measure-status{display:grid;gap:2px;padding:0}
 }
 @media(max-width:350px){.measure-plan span{display:none}}
 

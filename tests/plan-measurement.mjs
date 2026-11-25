@@ -49,6 +49,26 @@ export async function inspectPlanMeasurement(page,mode,{snapshot,switchSite}) {
   assert.equal(estimate,'Plan estimate · '+meters.toFixed(2)+' m');
   assert.match(await status.innerText(),/Sample drawing/);
   await page.locator('#drawing').evaluate(el=>el.scrollIntoView({block:'start'}));
+  if(mode==='mobile') {
+    const readings=await page.locator('.sheet-foot').evaluate(footer=>{
+      const bounds=footer.getBoundingClientRect();
+      return ['measure-value','measure-guidance','zoom-reading','sheet-scale'].map(id=>{
+        const node=footer.querySelector('#'+id);
+        const range=document.createRange();
+        range.selectNodeContents(node);
+        const lines=[...range.getClientRects()].filter(rect=>rect.width>0 && rect.height>0);
+        return {text:node.textContent,size:parseFloat(getComputedStyle(node).fontSize),
+          inside:lines.length>0 && lines.every(rect=>rect.left>=bounds.left && rect.right<=bounds.right &&
+            rect.top>=bounds.top && rect.bottom<=bounds.bottom),
+          top:Math.min(...lines.map(rect=>rect.top)),bottom:Math.max(...lines.map(rect=>rect.bottom))};
+      });
+    });
+    assert.deepEqual(readings.map(row=>row.text),[estimate,'Sample drawing · Choose a new start point.',
+      'Zoom 100%','Sheet scale 1:100 · Rev C']);
+    assert.ok(readings.every(row=>row.inside && row.size>=11),'All four footer readings fit at a legible size');
+    assert.ok(readings[1].bottom<=Math.min(readings[2].top,readings[3].top),
+      'Measurement guidance has its own row above zoom and sheet scale');
+  }
   await snapshot(page,mode+'-plan-measurement',{browserView:true});
   await page.locator('[data-zoom="in"]').click();
   assert.equal(await page.locator('#blueprint').getAttribute('data-zoom'),'140');
