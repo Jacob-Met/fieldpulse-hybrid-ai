@@ -1,7 +1,7 @@
 import { inspectionDrawing } from './drawing';
 import type { DefectRecord, InspectionReport, PhotoCallout, SitePlan } from '../types';
 import { downloadBlob, escapeHTML, photoNotes, serializeRecords } from './exports';
-import { storedZip } from './zip';
+import { checkZipEntryCount, storedZip, Zip32Layout } from './zip';
 
 type GetPhoto = (id:string)=>Promise<Blob|null>;
 const imageExtensions=new Map(Object.entries({
@@ -44,7 +44,10 @@ async function sha256Hex(blob:Blob):Promise<string> {
 }
 export async function buildEvidenceBundle(records:DefectRecord[],plan:SitePlan,report:InspectionReport|null,getPhoto:GetPhoto,
   at=new Date().toISOString()):Promise<Blob> {
-  const ledger=records.filter(record=>record.siteId===plan.id)
+  const siteRecords=records.filter(record=>record.siteId===plan.id);
+  // Four generated documents and their manifest accompany the original photos.
+  checkZipEntryCount(siteRecords.reduce((count,record)=>count+record.photoIds.length,5));
+  const ledger=siteRecords
     .map(record=>({...record,photoIds:[...record.photoIds],
       photoCallouts:record.photoCallouts?.map(point=>({...point,position:{...point.position}}))}))
     .sort((a,b)=>a.number-b.number || a.id.localeCompare(b.id));
@@ -54,6 +57,11 @@ export async function buildEvidenceBundle(records:DefectRecord[],plan:SitePlan,r
     {path:'drawing.svg',blob:new Blob([inspectionDrawing(ledger,plan)],{type:'image/svg+xml'})},
   ];
   const entries=[...documentEntries];
+  const layout=new Zip32Layout();
+  for (const {path,blob} of documentEntries) layout.add(path,blob.size);
+  // Their paths are known now. The writer checks their final payload sizes before any CRC scan.
+  layout.add('photo-review.html',0);
+  layout.add('manifest.json',0);
   const attachments:Attachment[]=[];
   for (const [index,record] of ledger.entries()) {
     if (record.photoCallouts?.some(point=>!record.photoIds.includes(point.photoId))) throw new Error('A photo callout references an attachment outside its observation.');
@@ -61,10 +69,11 @@ export async function buildEvidenceBundle(records:DefectRecord[],plan:SitePlan,r
       const photo=await getPhoto(id);
       if (!photo) throw new Error('Missing photo '+(photoIndex+1)+' for defect #'+record.number+'. Evidence ZIP could not be completed.');
       if (photo.size>10*1024*1024) throw new Error('An evidence photo exceeds the 10 MiB per-file limit.');
-      const sha256=await sha256Hex(photo);
       const ext=imageExtensions.get(photo.type.toLowerCase()) ?? 'bin';
       const folder='photos/record-'+String(index+1).padStart(4,'0');
       const path=folder+'/photo-'+String(photoIndex+1).padStart(2,'0')+'.'+ext;
+      layout.add(path,photo.size);
+      const sha256=await sha256Hex(photo);
       entries.push({path,blob:photo});
       const name='name' in photo && typeof photo.name==='string' ? photo.name : null;
       attachments.push({recordId:record.id,recordNumber:record.number,photoId:id,path,originalName:name,mediaType:photo.type,bytes:photo.size,sha256,

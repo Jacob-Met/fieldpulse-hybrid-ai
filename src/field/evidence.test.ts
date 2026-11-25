@@ -55,6 +55,39 @@ test('missing evidence rejects the bundle and the ZIP writer rejects unsafe or d
   await expect(storedZip([entry,entry],new Date(at))).rejects.toThrow('invalid or repeated path');
 });
 
+test('a final entry that reaches the ZIP32 sentinel rejects before scanning any payload for its CRC',async()=>{
+  let scans=0;
+  class ObservedBlob extends Blob {
+    override stream() { scans++; return super.stream(); }
+  }
+  const first=new ObservedBlob(['a']);
+  const second=new ObservedBlob();
+  // Each five-byte filename occurs in both headers. Include both entries and the end record.
+  const overhead=2*(30+5+46+5)+22;
+  Object.defineProperty(second,'size',{value:0xffffffff-overhead-first.size});
+  const entries=[{path:'a.bin',blob:first},{path:'b.bin',blob:second}];
+  await expect(storedZip(entries,new Date(at))).rejects.toThrow('4 GiB ZIP limit');
+  expect(scans).toBe(0);
+});
+
+test('oversized site evidence stops before hashing the crossing photo or looking up another original',async()=>{
+  const base=sampleRecords()[0]!;
+  let lookups=0,hashReads=0;
+  const photo=new Blob(['x'],{type:'image/png'});
+  Object.defineProperty(photo,'size',{value:10*1024*1024});
+  photo.arrayBuffer=async()=>{hashReads++;return new ArrayBuffer(1);};
+  const load=async()=>{lookups++;return photo;};
+  const tooMany={...base,photoIds:new Array<string>(0xffff-5)};
+  await expect(buildEvidenceBundle([tooMany],plan,null,load,at)).rejects.toThrow('too many files');
+  expect(lookups).toBe(0);
+
+  // Two reported 10 MiB photos per capture; each digest reads only one fixture byte.
+  const records=Array.from({length:206},(_,i)=>({...base,id:'capture-'+i,number:i+1,photoIds:[i+'/1',i+'/2']}));
+  await expect(buildEvidenceBundle(records,plan,null,load,at)).rejects.toThrow('4 GiB ZIP limit');
+  expect(lookups).toBe(410);
+  expect(hashReads).toBe(409);
+});
+
 test.skipIf(!unzip)('Info-ZIP restores original photos and verifies all document digests against extracted bytes',async () => {
   const {records,a,b,other,bytes,photo,files}=evidence();
   a.syncState='QUEUED_CLOUD';a.attempts=3;a.lastError='Adapter <x> & unconfirmed response';
