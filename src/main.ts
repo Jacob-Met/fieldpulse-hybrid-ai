@@ -139,6 +139,27 @@ const actions:UIActions={
     try{await store.markReviewed(id);await refresh();state.notice='Human review recorded locally.';changed();render();}
     catch(e){state.notice=errorText(e);render();}
   },
+  async onCorrectTriage(id,correction){
+    if(!store||!state.storageReady||state.busy)return false;
+    state.busy=true;state.notice='Saving the human triage correction on this device…';render();
+    try{
+      const record=await store.correctTriage(id,correction);
+      ++refreshSequence;
+      allRecords=[record,...allRecords.filter(item=>item.id!==record.id)];
+      state.records=allRecords.filter(item=>item.siteId===state.siteId);
+      state.selectedId=record.id;state.selectionIds=[];state.position={...record.position};
+      if(state.filter!=='all'&&state.filter!==record.severity)state.filter='all';
+      if(state.tradeFilter!=='all'&&state.tradeFilter!==record.trade)state.tradeFilter='all';
+      state.notice=`FP-${String(record.number).padStart(3,'0')} correction saved locally. ${record.severity} · ${record.trade} · revision ${record.revision}. Original evidence is preserved.`;
+      event(`FP-${String(record.number).padStart(3,'0')} human triage · ${record.severity} / ${record.trade}`);changed();
+      try{await refresh();}catch{refreshPending=true;state.notice+=' Other register updates could not be refreshed. This correction is saved.';}
+      return true;
+    }catch(e){
+      state.notice=`Correction not saved. ${errorText(e)} Your review draft remains open.`;
+      try{await refresh();}catch{/* Preserve the correction failure and draft. */}
+      return false;
+    }finally{finishOperation();}
+  },
   onZoom(direction){board.zoom(direction);},
   async onGetPhoto(id){return store?.getPhoto(id) ?? null;},
   async onEvidenceBundle(){
@@ -188,6 +209,7 @@ channel?.addEventListener('message',()=>{
 window.addEventListener('online',()=>{state.online=true;state.notice='Device reconnected. Local records are intact.';render();if(!state.deadZone&&state.cloudReady)void actions.onEscalate();});
 window.addEventListener('offline',()=>{state.online=false;state.notice='Device offline. Captures stay in the local register.';render();});
 window.addEventListener('keydown',e=>{
+  if(document.querySelector('dialog[open]'))return;
   if(e.target instanceof HTMLElement&&(e.target.matches('input,textarea,select')||e.target.isContentEditable))return;
   if(e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.key.toLowerCase()==='o')actions.onToggleDeadZone();
