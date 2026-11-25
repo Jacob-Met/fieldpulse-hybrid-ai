@@ -1,5 +1,17 @@
 # FieldPulse release notes
 
+## 1.13.0 — Preserve escalation history in field detail and printed evidence
+
+Selected observation details now distinguish current sync status, recorded escalation failures and the last recorded escalation error. The count is the existing cumulative observation-level history, including earlier revisions; it is not a count of Firebase calls. An error can survive a human correction and is shown as historical text without an inferred timestamp or originating revision. A matching accepted cloud receipt clears the last error while retaining the count. Error text is escaped and wraps across the detail panel.
+
+Standalone Print / HTML and the evidence ZIP report now contain the same failure count and optional error. JSON, CSV and ZIP ledger data retain their existing schema, and report-only CSV rows keep current-ledger failure fields blank. This release changes presentation and export parity without changing the queue state machine, AI routing, revision rules or stored evidence.
+
+All gates passed on the same frozen source on their first runs: strict TypeScript; 73 unit tests with 659 assertions; fifteen field-browser cases with 143 assertions; seven pending-report browser cases with 30 assertions; seven controlled reconnect cases with 47 assertions; production build and both full viewport workflows. The new real-controller regression captures original photo bytes, records a held escalation failure, corrects triage, accepts the matching revised fixture receipt, reloads and verifies that the count survives, the error clears, and the note and photo stay intact. Production workflows compare the visible fields against the exact stored records and both printed report formats after a test-only local-demo generation failure. Literal markup-like error text renders as text. Fixture acknowledgments do not establish live Firebase operation.
+
+Lead and p3 each inspected all twenty-eight final images at 1920×1080 and 390×844. Production browser errors and horizontal overflow remained zero. The production workflow took 145 seconds; the complete web gate took 249 seconds, without a retry or timeout change. Direct browser-view screenshots retain PNG-signature, viewport-dimension, font/frame and overflow checks.
+
+Android 1.13.0 (code 1013000) built offline: BUILD SUCCESSFUL in 6m 7s. Its v2 debug signature, three compiled native bridge methods and all twelve packaged web payload hashes passed verification. The exact source and APK digest are recorded in media/. Physical-device inference, live Firebase/attestation and iOS compilation remain unverified. Software zoom/layout p95 was 3.1 ms desktop and 2.6 ms mobile, below 4 ms in this run; medians were 0.6 ms and 1.2 ms. These shared-host software values do not establish hardware or native-model performance.
+
 ## 1.12.0 — Recover a reconnect that arrives during field work
 
 A configured reconnect now records one pending request when another foreground operation or capture draft is active. Once that work settles, the controller rechecks connectivity, Dead zone mode, storage readiness and cloud availability before consuming the request. It reads a fresh durable snapshot and submits only the still-pending revisions. Repeated online notifications coalesce; going offline or enabling Dead zone clears the pending intent. There is no timer or automatic failure loop.

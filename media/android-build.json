@@ -1,31 +1,31 @@
 {
   "format": 1,
   "product": "FieldPulse",
-  "release": "1.12.0",
+  "release": "1.13.0",
   "buildVariant": "debug",
   "source": {
-    "commit": "6b628618fc98ca75dbe6c7e5b7e96e8a26255ace",
-    "tree": "2ca15a1909d1a22e317b51ee612d7f9512839cf4",
+    "commit": "5c18fbec1dde9a052a62da2d228c9cdbf7b5ad97",
+    "tree": "6bedb84adbede5d99da991e980050d6e6d70b904",
     "gitInputsMatchedAtVerification": true,
     "workspaceNote": "Generated screenshots and web verification evidence in media/ changed after this commit. Source, public assets, scripts, mobile installer, native projects, package manifest, lockfile and TypeScript config match the commit.",
-    "publishedCommit": "7a8a6d05afeb77f242037e8c108335822ef30d22"
+    "publishedCommit": "3eb1a47464ea9a9e1cdfcfc78b2ab672c7d38117"
   },
   "built": {
-    "startedUTC": "2026-11-25T02:42:35Z",
-    "completedUTC": "2026-11-25T02:43:50Z",
+    "startedUTC": "2026-11-25T03:01:10Z",
+    "completedUTC": "2026-11-25T03:07:19Z",
     "task": ":app:assembleDebug",
     "finalBuild": "offline incremental following a successful cold compile",
-    "result": "BUILD SUCCESSFUL in 1m 14s",
+    "result": "BUILD SUCCESSFUL in 6m 7s",
     "taskSummary": "76 actionable tasks: 28 executed, 48 up-to-date"
   },
   "apk": {
-    "path": "/workspace/media/fieldpulse-v1.12.0-debug.apk",
+    "path": "/workspace/media/fieldpulse-v1.13.0-debug.apk",
     "generatedPath": "/workspace/fieldpulse/app/android/app/build/outputs/apk/debug/app-debug.apk",
-    "bytes": 7389696,
-    "sha256": "84fb004583629860f361e945f560cc2569cb487260008fda03d7a4ca028d1ef3",
+    "bytes": 7389864,
+    "sha256": "765e557c535f172c6a344e1bd4eede4d51b4b2d871ea3cb22abfbf83e37b49c2",
     "applicationId": "app.fieldpulse.inspector",
-    "versionName": "1.12.0",
-    "versionCode": 1012000,
+    "versionName": "1.13.0",
+    "versionCode": 1013000,
     "minimumAPI": 26,
     "targetAPI": 36,
     "compileAPI": 36,
@@ -56,11 +56,11 @@
       "generate",
       "appCheckToken"
     ],
-    "webCache": "fieldpulse-i9g4coutsk4k",
+    "webCache": "fieldpulse-3d1g92m1n7wpk",
     "webPayloadFilesComparedByteForByte": [
       {
         "path": "index.html",
-        "sha256": "9ceac0927056473b65bb51a49844eeb9758e3d700a2edb4e78859cdb2ce85be9"
+        "sha256": "7fedd59620452886a47fe52a7f2733ba9736ff149a290a9278e496789743817c"
       },
       {
         "path": "mobile/bridge.js",
@@ -68,7 +68,7 @@
       },
       {
         "path": "sw.js",
-        "sha256": "f6d1d516ead1a0aa6d6deba13e2723c903be9c5a5c7817fc6e70a68d1907ab0b"
+        "sha256": "2fa10940e57e79e07e21b21cf91613298ac43de1d36edb4116102f0d8d3f9162"
       },
       {
         "path": "manifest.webmanifest",
@@ -80,11 +80,11 @@
       },
       {
         "path": "build.json",
-        "sha256": "7526fb53e6318718ab1aa039f2865d60a6fb5823e59189ae3033a4f9682bfda6"
+        "sha256": "0a1cb78637e219f2517b1dd2516979ab9f9a3fcd5f108566f8653172221fbfda"
       },
       {
-        "path": "main-tfv8362s.js",
-        "sha256": "39b1c59e556a6fb06d5eee38a00dde29554da535f7ccdd0655cd79870a388c56"
+        "path": "main-z9m51rtk.js",
+        "sha256": "4cd5f26a94d127a11f28e65ffb53ad0620579b5212d7a299456df0d2b04862c5"
       },
       {
         "path": "chunk-srdhfjfp.js",
@@ -99,63 +99,43 @@
         "sha256": "5fff565bf73f1782fd4c06998dfd299ab5a509adec78f1224df87ff0ee4c6210"
       },
       {
-        "path": "chunk-rtj7rhhk.js",
-        "sha256": "26258736dcf4694f5f5856d59b808060a44832b77a5deafafced484c2156025c"
+        "path": "chunk-tvjty5fz.js",
+        "sha256": "2ea264a36070c3e80ccb6d059c158994e753db48b632947868db8b98aa748ebe"
       },
       {
-        "path": "main-nwrs6z45.css",
-        "sha256": "0e3a434d3faf955a136dd85dedec4357e5d46bbc7515092a88cec55b9af48e46"
+        "path": "main-anxe9x00.css",
+        "sha256": "9c97bf0e9b379c30b244e1fdf0cea7b96fb7488786cdca26a1bf44d211ff3f2d"
       }
     ]
   },
   "scope": "Verified Android compilation, dex and manifest contents, debug signature, and packaged production web assets. Physical-device offline inference, Play Integrity token acquisition, Firebase Auth/AI/Firestore traffic and iOS compilation require separate verification.",
   "webVerification": {
-    "source": "6b628618fc98ca75dbe6c7e5b7e96e8a26255ace",
-    "tree": "2ca15a1909d1a22e317b51ee612d7f9512839cf4",
-    "startedUTC": "2026-11-25T02:27:59Z",
-    "completedUTC": "2026-11-25T02:41:35Z",
+    "source": "5c18fbec1dde9a052a62da2d228c9cdbf7b5ad97",
+    "tree": "6bedb84adbede5d99da991e980050d6e6d70b904",
+    "startedUTC": "2026-11-25T02:56:17Z",
+    "completedUTC": "2026-11-25T03:00:26Z",
     "unit": {
-      "tests": 72,
-      "assertions": 644
+      "tests": 73,
+      "assertions": 659
     },
     "fieldBrowser": {
-      "source": "6b628618fc98ca75dbe6c7e5b7e96e8a26255ace",
-      "uniquePassingCases": 15,
-      "firstRun": {
-        "passed": 13,
-        "failed": 2,
-        "assertions": 108,
-        "reason": "Ruler case exceeded its 30s limit during severe host stalls. Bun killed Chromium; the following locate case could not create a page."
-      },
-      "focusedRun": {
-        "passed": 2,
-        "assertions": 41,
-        "reason": "Fresh browser, same source and 30-second limit. Ruler and locate both passed."
-      }
+      "source": "5c18fbec1dde9a052a62da2d228c9cdbf7b5ad97",
+      "tests": 15,
+      "assertions": 143
     },
     "pendingBrowser": {
-      "source": "6b628618fc98ca75dbe6c7e5b7e96e8a26255ace",
+      "source": "5c18fbec1dde9a052a62da2d228c9cdbf7b5ad97",
       "tests": 7,
       "assertions": 30
     },
     "reconnectBrowser": {
-      "source": "6b628618fc98ca75dbe6c7e5b7e96e8a26255ace",
+      "source": "5c18fbec1dde9a052a62da2d228c9cdbf7b5ad97",
+      "tests": 7,
+      "assertions": 47,
       "controlledFixture": true,
-      "liveCloudVerified": false,
-      "uniquePassingCases": 6,
-      "firstRun": {
-        "passed": 2,
-        "failed": 4,
-        "assertions": 9,
-        "reason": "Offline-before-settlement case exceeded its declared 90s limit during host stalls; remaining three cases could not create contexts in the closed browser."
-      },
-      "focusedRun": {
-        "passed": 4,
-        "assertions": 16,
-        "reason": "All four remaining cases passed unchanged with their original 90s limit."
-      }
+      "liveCloudVerified": false
     },
-    "screenshots": 26,
+    "screenshots": 28,
     "screenshotMethods": {
       "desktop-mechanical.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
       "desktop-solar.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
@@ -170,6 +150,7 @@
       "desktop-report-comparison.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
       "desktop-located-pin.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
       "desktop-pin-chooser.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "desktop-escalation-history.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
       "mobile-mechanical.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
       "mobile-solar.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
       "mobile-parking.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
@@ -182,7 +163,8 @@
       "mobile-report-stale.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
       "mobile-report-comparison.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
       "mobile-located-pin.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
-      "mobile-pin-chooser.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true"
+      "mobile-pin-chooser.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+      "mobile-escalation-history.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true"
     },
     "errors": [],
     "visualReview": {
@@ -199,7 +181,8 @@
         "desktop-report-stale.png",
         "desktop-report-comparison.png",
         "desktop-located-pin.png",
-        "desktop-pin-chooser.png"
+        "desktop-pin-chooser.png",
+        "desktop-escalation-history.png"
       ],
       "mobile": [
         "mobile-mechanical.png",
@@ -214,7 +197,8 @@
         "mobile-report-stale.png",
         "mobile-report-comparison.png",
         "mobile-located-pin.png",
-        "mobile-pin-chooser.png"
+        "mobile-pin-chooser.png",
+        "mobile-escalation-history.png"
       ],
       "reviewers": [
         "lead",
@@ -225,8 +209,8 @@
       "desktop": {
         "samples": 32,
         "interaction": "synchronous zoom handler and layout, per animation frame",
-        "medianMs": 0.8000000007450581,
-        "p95Ms": 5.800000000745058,
+        "medianMs": 0.6000000014901161,
+        "p95Ms": 3.100000001490116,
         "webglDrawCalls": 0,
         "gpuMs": null,
         "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -234,11 +218,39 @@
       "mobile": {
         "samples": 32,
         "interaction": "synchronous zoom handler and layout, per animation frame",
-        "medianMs": 0.8000000007450581,
-        "p95Ms": 17.5,
+        "medianMs": 1.199999999254942,
+        "p95Ms": 2.599999997764826,
         "webglDrawCalls": 0,
         "gpuMs": null,
         "gpuNote": "SVG rendering has no application GPU timer queries."
+      }
+    },
+    "escalationHistory": {
+      "desktop": {
+        "fixture": "Test-only local-demo report generation failure",
+        "liveCloudVerified": false,
+        "recordId": "c0e7ea88-782c-44c4-a204-db0a991aadba",
+        "recordedFailures": 1,
+        "lastRecordedError": "Test local report generation failed for <sample> & retry.",
+        "unchangedRecordRevision": 1,
+        "comparisonFormats": [
+          "screen",
+          "html",
+          "zip"
+        ]
+      },
+      "mobile": {
+        "fixture": "Test-only local-demo report generation failure",
+        "liveCloudVerified": false,
+        "recordId": "b67bb9d2-5431-4498-b566-eb83351639ee",
+        "recordedFailures": 1,
+        "lastRecordedError": "Test local report generation failed for <sample> & retry.",
+        "unchangedRecordRevision": 1,
+        "comparisonFormats": [
+          "screen",
+          "html",
+          "zip"
+        ]
       }
     }
   }
