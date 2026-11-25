@@ -1,3 +1,4 @@
+import { inspectRegisterSearch } from './register-search.mjs';
 import assert from 'node:assert/strict';
 
 async function keyboardPlacement(page,drawing,marker,record,records,sheetSize) {
@@ -60,10 +61,12 @@ async function keyboardPlacement(page,drawing,marker,record,records,sheetSize) {
   return {step,adjacent,canceledDrafts:2,abandonedCursorCleared:true,directSelection:chosenId};
 }
 
-export async function inspectLocate(page,mode,record,{downloadText,stored,snapshot}) {
+export async function inspectLocate(page,mode,record,{downloadText,stored,snapshot,switchSite}) {
   const ledger=()=>downloadText(page,'json').then(JSON.parse);
   const before=await ledger();
   const evidence=await stored(page,record.rawNote);
+  const registerSearch=await inspectRegisterSearch(page,mode,record,before.records,{downloadText,switchSite});
+  const query=page.getByRole('searchbox',{name:'Search register'});
   const board=page.locator('#blueprint');
   const drawing=board.locator('svg').first();
   const marker=board.locator('[data-pin-id="'+record.id+'"]');
@@ -93,6 +96,7 @@ export async function inspectLocate(page,mode,record,{downloadText,stored,snapsh
   const cameraBefore=await viewBox();
   const zoom=await board.getAttribute('data-zoom');
   await layers.locator('summary').click();await grid.uncheck();await layers.locator('summary').click();
+  await query.fill('not-in-this-observation');
   await severity.selectOption(record.severity);
   await trade.selectOption(record.trade==='general'?'plumbing':'general');
   assert.equal(await marker.count(),0);
@@ -111,6 +115,7 @@ export async function inspectLocate(page,mode,record,{downloadText,stored,snapsh
   assert.ok(hit.width>=44 && hit.height>=44);
   if(mode==='mobile') await locate.tap();
   else {await locate.focus();await locate.press('Enter');}
+  assert.equal(await query.inputValue(),'','Locate clears a search that hides the selected observation');
   assert.equal(await severity.inputValue(),record.severity);
   assert.equal(await trade.inputValue(),'all');
   assert.equal(await board.getAttribute('data-zoom'),zoom);
@@ -134,14 +139,18 @@ export async function inspectLocate(page,mode,record,{downloadText,stored,snapsh
 
   // Reverse the mismatching filter. A second locate must retain the matching
   // trade and must leave an already visible target's camera unchanged.
+  await query.fill('arcing 230');
   await trade.selectOption(record.trade);
   await severity.selectOption(record.severity==='low'?'high':'low');
   await locate.click();
+  assert.equal(await query.inputValue(),'arcing 230','Locate preserves a matching search');
   assert.equal(await severity.inputValue(),'all');
   assert.equal(await trade.inputValue(),record.trade);
   assert.equal(await viewBox(),cameraAfter);
   assert.equal(await marker.evaluate(node=>node===document.activeElement),true);
 
+  await page.getByRole('button',{name:'Clear register search'}).click();
+  await locate.click();
   const keyboardFollowThrough=await keyboardPlacement(page,drawing,marker,record,before.records,sheetSize);
   const after=await ledger();
   assert.deepEqual(after.records,before.records);
@@ -150,7 +159,7 @@ export async function inspectLocate(page,mode,record,{downloadText,stored,snapsh
   await trade.selectOption('all');
   await layers.locator('summary').click();await grid.check();await layers.locator('summary').click();
   await page.getByRole('button',{name:'Fit drawing'}).click();
-  return {id:record.id,position:record.position,keyboardFollowThrough,zoomPercent:Number(zoom),hiddenFiltersClearedIndividually:true,
+  return {id:record.id,position:record.position,registerSearch,keyboardFollowThrough,zoomPercent:Number(zoom),hiddenFiltersClearedIndividually:true,
     completeTargetVisible:true,selectedPinFocused:true,unchangedLedgerRecords:after.records.length,
     unchangedPhotoSha256:evidence.digest,unchangedReportId:after.report.id};
 }

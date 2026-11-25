@@ -298,12 +298,22 @@ async function runWorkflow(browser, url, mode, viewport) {
   await context.setOffline(true);
   await page.waitForFunction(()=>!navigator.onLine);
   const rawNote='Exposed live conductor at the pump enclosure. A technician observed arcing under load.';
+  const originalFilters={query:'FP-001',severity:'medium',trade:'mechanical'};
+  const readFilters=()=>page.evaluate(()=>({
+    query:document.querySelector('#register-query').value,
+    severity:document.querySelector('#severity').value,trade:document.querySelector('#trade').value
+  }));
+  await page.getByRole('searchbox',{name:'Search register'}).fill(originalFilters.query);
+  await page.locator('#severity').selectOption(originalFilters.severity);
+  await page.locator('#trade').selectOption(originalFilters.trade);
+  assert.deepEqual(await readFilters(),originalFilters);
   await place(page,.364,.428);
   await page.getByTestId('capture-note').fill(rawNote);
   await page.locator('#reading').fill('230 V');
   await page.locator('#photos').setInputFiles({name:'field-observation.png',mimeType:'image/png',buffer:png});
   await snapshot(page,mode+'-capture');
   const rollback=await abortCaptureOnce(page,rawNote,hash);
+  assert.deepEqual(await readFilters(),originalFilters,'An aborted capture leaves its register filters intact');
   await page.evaluate(() => {
     const original=IDBIndex.prototype.getAll;
     window.__fpPostCommitReadFailures=0;
@@ -322,7 +332,14 @@ async function runWorkflow(browser, url, mode, viewport) {
   assert.ok(first?.record && first.record.syncState==='LOCAL_ONLY');
   await confirmCaptureRetry(page,rollback,first.record);
   assert.equal(await page.evaluate(()=>window.__fpPostCommitReadFailures),1);
+  assert.equal(first.record.severity,'critical');
+  assert.equal(first.record.trade,'electrical');
+  const revealedFilters=await readFilters();
+  assert.deepEqual(revealedFilters,{query:'',severity:'all',trade:'all'});
   await page.locator('[data-defect-id="'+first.record.id+'"]').waitFor();
+  await page.locator('#blueprint [data-pin-id="'+first.record.id+'"]').waitFor();
+  const captureFilterReveal={retainedAfterAbort:originalFilters,afterCommit:revealedFilters,
+    savedRecordId:first.record.id,rowAndPinVisible:true,displayRefreshFailed:true};
   assert.match(await page.locator('#app').innerText(),/This observation is saved\./);
   assert.doesNotMatch(await page.locator('#app').innerText(),/Not saved\./);
   assert.ok(Math.abs(first.record.position.x-.364)<.01 && Math.abs(first.record.position.y-.428)<.01);
@@ -430,12 +447,12 @@ async function runWorkflow(browser, url, mode, viewport) {
   await page.locator('#report').evaluate(el=>el.scrollIntoView({block:'start'}));
   await snapshot(page,mode+'-report-stale');
   const exactCoverage=await inspectCoverage(page,mode,{report:json.report,ledgerOnly:peerRecord,revised:corrected,absentId:second.record.id,ready,snapshot,downloadText});
-  const locatedPin=await inspectLocate(page,mode,corrected,{downloadText,stored,snapshot});
+  const locatedPin=await inspectLocate(page,mode,corrected,{downloadText,stored,snapshot,switchSite});
   const coincidentPins=await inspectCoincidentPins(page,mode,[second.record,third.record]);
   const staleFailure=await verifyOlderFailure(page,{fresh:third.record,unchanged:second.record,ready,stored,mode,snapshot,downloadText});
   const contextFixture={source:'Test-only IndexedDB fixture',historicalSyncState:'SYNCED_FIRESTORE',preservedRows:priorSync.length,reportSource:'local-demo',liveCloudVerified:false};
   const reportCommitFixture={route:savedDemo.report.source,postQueueReadFailures:savedDemo.queueReadFailures,postCommitReadFailures:savedDemo.readFailures,postCommitNotificationFailures:1,queuePreserved:pendingAfter.length,savedWarning:true,falseFailureActivity:false};
-  evidence.workflows[mode]={zoomFeedback,locatedPin,exactCoverage,planMeasurement,evidenceBundle,photoCallout,freshExports,contextFixture,reportCommitFixture,postCommitCaptureNotificationFailures:1,staleFailure,coincidentPins,triageCorrection:{revision:corrected.revision,originalPhotoVerified:true,retryUUIDPreserved:true,historyEntries:corrected.triageReview.changes.length,exportFormats:["json","csv","html","zip"]},viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:3,reportSnapshot:{offlineReload:true,added:1,changed:1,removed:0,sourcePins:sources.size},photoViewer:true,keyboardCapture:true,drawingLayers:3,postCommitRefreshFailurePreservesCapture:true,failedCommitDraftRetained:true,stableCaptureRetry:true,orphanPhotosAfterAbort:0,verifiedLocalCaptureApiCostUSD:0};
+  evidence.workflows[mode]={zoomFeedback,captureFilterReveal,locatedPin,exactCoverage,planMeasurement,evidenceBundle,photoCallout,freshExports,contextFixture,reportCommitFixture,postCommitCaptureNotificationFailures:1,staleFailure,coincidentPins,triageCorrection:{revision:corrected.revision,originalPhotoVerified:true,retryUUIDPreserved:true,historyEntries:corrected.triageReview.changes.length,exportFormats:["json","csv","html","zip"]},viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:3,reportSnapshot:{offlineReload:true,added:1,changed:1,removed:0,sourcePins:sources.size},photoViewer:true,keyboardCapture:true,drawingLayers:3,postCommitRefreshFailurePreservesCapture:true,failedCommitDraftRetained:true,stableCaptureRetry:true,orphanPhotosAfterAbort:0,verifiedLocalCaptureApiCostUSD:0};
   if(!evidence.renderer) evidence.renderer=await page.evaluate(()=>{
     const gl=document.createElement('canvas').getContext('webgl2');
     if(!gl) return 'WebGL2 unavailable';
