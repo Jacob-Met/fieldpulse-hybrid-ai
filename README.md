@@ -45,9 +45,9 @@ The app never labels rules as Gemini Nano or guesses a model generation. A model
 
 `LOCAL_ONLY → QUEUED_CLOUD → SYNCED_FIRESTORE`
 
-Only an acknowledged Firestore transaction can issue a receipt. Demo output, a model response alone, failed writes and stale revisions cannot mark current evidence synced. Human review increments the revision; a late receipt leaves newer review data queued. Repeated acknowledgments are idempotent.
+Only an acknowledged Firestore transaction can issue a receipt. Demo output, a model response alone, failed writes and stale revisions cannot mark current evidence synced. Human review increments the revision; a late receipt cannot change a newer revision or its synchronization state. Repeated acknowledgments are idempotent.
 
-The report and its matching local acknowledgment commit in one IndexedDB transaction. An interrupted local write leaves the previous report and queue intact; a retry can recover an acknowledged cloud snapshot. An existing report ID cannot be reused for different findings or costs. Newer local evidence stays queued when an older report is accepted. Failure bookkeeping also checks the submitted revisions, so a late generation error cannot attach itself to a newer review.
+The report and its matching local acknowledgment commit in one IndexedDB transaction. An interrupted local write leaves the previous report and queue intact; a retry can recover an acknowledged cloud snapshot. An existing report ID cannot be reused for different findings or costs. An older report cannot change the synchronization state of newer local evidence. Failure bookkeeping also checks the submitted revisions, so a late generation error cannot attach itself to a newer review.
 
 Save confirmations follow the durable transaction. A failed peer notification or display refresh cannot turn a committed capture, review or report into an apparent failed save. If Firebase acknowledges a report but the local acceptance fails, the interface states that distinction and retains the local queue. Generation errors and local acceptance errors have separate messages.
 
