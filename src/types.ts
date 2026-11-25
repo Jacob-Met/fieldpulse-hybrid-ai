@@ -17,6 +17,11 @@ export interface TriageCorrectionInput {
 }
 export interface TriageCorrection extends TriageCorrectionInput { codeCategory: string; safetyAction: string; appliedAt: string }
 export interface TriageReview { original: TriageFields; changes: TriageCorrection[] }
+export const photoCalloutLimits = { perPhoto: 8, perRecord: 32, text: 120 } as const;
+export interface PhotoCalloutInput {
+  calloutId: string; expectedRevision: number; photoId: string; position: Position; text: string;
+}
+export interface PhotoCallout extends PhotoCalloutInput { appliedAt: string }
 export interface InferenceResult { data: StructuredDefect; source: InferenceSource; latencyMs: number; modelLabel: string }
 export interface NoteDraft { note: string; measurement: string; photos: File[] }
 export interface CaptureInput extends NoteDraft { siteId: SiteId; position: Position; sample?: boolean }
@@ -25,6 +30,7 @@ export interface DefectRecord extends StructuredDefect {
   photoIds: string[]; createdAt: string; updatedAt: string; syncState: SyncState;
   source: InferenceSource; latencyMs: number; modelLabel: string; reviewed: boolean;
   sample?: boolean; lastError?: string; attempts: number; revision: number; triageReview?: TriageReview;
+  photoCallouts?: PhotoCallout[];
 }
 export interface Correlation { title: string; detail: string; defectIds: string[] }
 export interface Remediation { defectIds: string[]; priority: Severity; action: string; trade: Trade; costLow: number; costHigh: number }
@@ -50,6 +56,7 @@ export interface UIActions {
   onEscalate(): Promise<void>; onExport(format: ExportFormat): Promise<void>; onNewCapture(): void;
   onCloseCapture(): void; onMarkReviewed(id: string): Promise<void>; onZoom(direction: 'in' | 'out' | 'fit'): void;
   onCorrectTriage?(id: string, correction: TriageCorrectionInput): Promise<boolean>;
+  onAddPhotoCallout?(id: string, callout: PhotoCalloutInput): Promise<boolean>;
   onGetPhoto?(id: string): Promise<Blob | null>;
   onEvidenceBundle?(): Promise<void>;
   onLayer?(layer: 'equipment' | 'services' | 'grid', visible: boolean): void;
