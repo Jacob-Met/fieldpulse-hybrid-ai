@@ -1,19 +1,19 @@
 {
   "source": {
-    "commit": "a96154ccb848a26f980b4bca32db851bbdea5746",
-    "tree": "d39a0639bc6ceb02c174a056dde75c9ae7007ea1",
+    "commit": "1b37a7cd3211377cb749efd28ca43fd4ea6b3d58",
+    "tree": "6bbf551e6017d6b9b3e9d48ff316e27b78155d3c",
     "trackedChanges": "",
-    "publishedCommit": "87d27451696ca61ce019dc3c80070664ab95b133"
+    "publishedCommit": "2d5c796225cfe78fb0b584930916ddbcf1b7c453"
   },
-  "testedAt": "2026-11-25T01:22:25.968Z",
+  "testedAt": "2026-11-25T01:55:25.936Z",
   "browser": "158.0.8127.0",
   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
   "frames": {
     "desktop": {
       "samples": 32,
       "interaction": "synchronous zoom handler and layout, per animation frame",
-      "medianMs": 0.6000000014901161,
-      "p95Ms": 1.300000000745058,
+      "medianMs": 0.8999999985098839,
+      "p95Ms": 9.400000002235174,
       "webglDrawCalls": 0,
       "gpuMs": null,
       "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -21,8 +21,8 @@
     "mobile": {
       "samples": 32,
       "interaction": "synchronous zoom handler and layout, per animation frame",
-      "medianMs": 1.4000000022351742,
-      "p95Ms": 2.199999999254942,
+      "medianMs": 1.0999999977648258,
+      "p95Ms": 33.29999999701977,
       "webglDrawCalls": 0,
       "gpuMs": null,
       "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -30,6 +30,39 @@
   },
   "workflows": {
     "desktop": {
+      "exactCoverage": {
+        "fixture": "Temporarily absent queued observation in isolated test storage",
+        "restoredId": "36952394-ea34-43f8-afd4-0bf5739469e7",
+        "offlineReload": true,
+        "differences": [
+          {
+            "id": "36952394-ea34-43f8-afd4-0bf5739469e7",
+            "kind": "report-only",
+            "reportedRevision": 1,
+            "currentRevision": null
+          },
+          {
+            "id": "bb48ebcb-44c7-40f2-8398-d679d8ff1309",
+            "kind": "revised",
+            "reportedRevision": 3,
+            "currentRevision": 4
+          },
+          {
+            "id": "cbaed417-6532-40e2-a7ae-ffe0a1828b16",
+            "kind": "ledger-only",
+            "reportedRevision": null,
+            "currentRevision": 1
+          }
+        ],
+        "comparisonFormats": [
+          "screen",
+          "json",
+          "csv",
+          "html",
+          "zip"
+        ],
+        "reportPreserved": true
+      },
       "planMeasurement": {
         "site": "mechanical",
         "knownSpanMeters": 9.6,
@@ -49,7 +82,7 @@
           "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933"
         ],
         "drawingPins": 6,
-        "snapshotAsOf": "2026-11-25T01:22:56.512Z"
+        "snapshotAsOf": "2026-11-25T01:58:06.038Z"
       },
       "photoCallout": {
         "callouts": 1,
@@ -74,10 +107,10 @@
         "recordCount": 6,
         "peerPhotoSha256": "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933",
         "snapshotAsOf": {
-          "json": "2026-11-25T01:22:56.330Z",
-          "csv": "2026-11-25T01:22:56.395Z",
-          "html": "2026-11-25T01:22:56.446Z",
-          "zip": "2026-11-25T01:22:56.512Z"
+          "json": "2026-11-25T01:58:05.682Z",
+          "csv": "2026-11-25T01:58:05.787Z",
+          "html": "2026-11-25T01:58:05.908Z",
+          "zip": "2026-11-25T01:58:06.038Z"
         }
       },
       "contextFixture": {
@@ -130,7 +163,7 @@
       },
       "source": "rules",
       "modelLabel": "Local rules",
-      "latencyMs": 7.9,
+      "latencyMs": 7.5,
       "position": {
         "x": 0.36399996253533096,
         "y": 0.427999977173844
@@ -161,6 +194,39 @@
       "verifiedLocalCaptureApiCostUSD": 0
     },
     "mobile": {
+      "exactCoverage": {
+        "fixture": "Temporarily absent queued observation in isolated test storage",
+        "restoredId": "e60406de-ab06-4c0c-87ad-0b32914c508e",
+        "offlineReload": true,
+        "differences": [
+          {
+            "id": "50ee6801-dac7-4988-a2f3-21128d94291a",
+            "kind": "ledger-only",
+            "reportedRevision": null,
+            "currentRevision": 1
+          },
+          {
+            "id": "83dd0063-6b43-4ead-b0af-14d254a86d74",
+            "kind": "revised",
+            "reportedRevision": 3,
+            "currentRevision": 4
+          },
+          {
+            "id": "e60406de-ab06-4c0c-87ad-0b32914c508e",
+            "kind": "report-only",
+            "reportedRevision": 1,
+            "currentRevision": null
+          }
+        ],
+        "comparisonFormats": [
+          "screen",
+          "json",
+          "csv",
+          "html",
+          "zip"
+        ],
+        "reportPreserved": true
+      },
       "planMeasurement": {
         "site": "mechanical",
         "knownSpanMeters": 9.6,
@@ -180,7 +246,7 @@
           "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933"
         ],
         "drawingPins": 6,
-        "snapshotAsOf": "2026-11-25T01:23:42.411Z"
+        "snapshotAsOf": "2026-11-25T01:59:35.175Z"
       },
       "photoCallout": {
         "callouts": 1,
@@ -205,10 +271,10 @@
         "recordCount": 6,
         "peerPhotoSha256": "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933",
         "snapshotAsOf": {
-          "json": "2026-11-25T01:23:42.015Z",
-          "csv": "2026-11-25T01:23:42.238Z",
-          "html": "2026-11-25T01:23:42.344Z",
-          "zip": "2026-11-25T01:23:42.411Z"
+          "json": "2026-11-25T01:59:34.544Z",
+          "csv": "2026-11-25T01:59:34.698Z",
+          "html": "2026-11-25T01:59:35.053Z",
+          "zip": "2026-11-25T01:59:35.175Z"
         }
       },
       "contextFixture": {
@@ -261,7 +327,7 @@
       },
       "source": "rules",
       "modelLabel": "Local rules",
-      "latencyMs": 13,
+      "latencyMs": 9.2,
       "position": {
         "x": 0.364000006036444,
         "y": 0.42800001152312106
@@ -303,6 +369,7 @@
     "desktop-cost-schedule.png",
     "desktop-triage-correction.png",
     "desktop-report-stale.png",
+    "desktop-report-comparison.png",
     "desktop-pin-chooser.png",
     "mobile-mechanical.png",
     "mobile-solar.png",
@@ -314,24 +381,51 @@
     "mobile-cost-schedule.png",
     "mobile-triage-correction.png",
     "mobile-report-stale.png",
+    "mobile-report-comparison.png",
     "mobile-pin-chooser.png"
   ],
+  "screenshotMethods": {
+    "desktop-mechanical.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+    "desktop-solar.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+    "desktop-parking.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+    "desktop-plan-measurement.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+    "desktop-capture.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+    "desktop-photo-callout.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+    "desktop-report.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+    "desktop-cost-schedule.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+    "desktop-triage-correction.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+    "desktop-report-stale.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+    "desktop-report-comparison.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+    "desktop-pin-chooser.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+    "mobile-mechanical.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+    "mobile-solar.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+    "mobile-parking.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+    "mobile-plan-measurement.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+    "mobile-capture.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+    "mobile-photo-callout.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+    "mobile-report.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+    "mobile-cost-schedule.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+    "mobile-triage-correction.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+    "mobile-report-stale.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+    "mobile-report-comparison.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true",
+    "mobile-pin-chooser.png": "Chromium Page.captureScreenshot, fromSurface=false, optimizeForSpeed=true"
+  },
   "errors": [],
   "testGates": {
     "strictTypeScript": "passed",
     "unit": {
-      "tests": 67,
-      "assertions": 560
+      "tests": 72,
+      "assertions": 644
     },
     "fieldBrowser": {
-      "source": "63c9fea54e652df7fea90a0ada83549c7ea67682",
+      "source": "ccc1639c87db6e757bfd41b2b84b91a0eb1e8f0e",
       "tests": 14,
       "assertions": 120,
       "applicationModulesUnchanged": true,
       "perTestTimeoutMs": 30000
     },
     "pendingBrowser": {
-      "source": "63c9fea54e652df7fea90a0ada83549c7ea67682",
+      "source": "ccc1639c87db6e757bfd41b2b84b91a0eb1e8f0e",
       "tests": 7,
       "assertions": 30,
       "applicationModulesUnchanged": true,
@@ -339,15 +433,17 @@
     },
     "productionBuild": "passed",
     "productionWorkflow": "passed",
-    "startedUTC": "2026-11-25T01:22:21Z",
-    "completedUTC": "2026-11-25T01:23:49Z"
+    "startedUTC": "2026-11-25T01:55:16Z",
+    "completedUTC": "2026-11-25T01:59:45Z",
+    "completeGateSeconds": 269,
+    "productionWorkflowSeconds": 261
   },
   "visualReview": {
     "reviewers": [
       "lead",
       "p3"
     ],
-    "screenshots": 22,
+    "screenshots": 24,
     "viewports": [
       {
         "width": 1920,
@@ -358,7 +454,7 @@
         "height": 844
       }
     ],
-    "result": "All twenty-two final images independently inspected; readable field controls, complete ruler spans and no horizontal clipping."
+    "result": "All twenty-four final images independently inspected. IDs, both revisions and all three coverage categories remain readable. Report-only rows are visibly inert. Field controls, report tables and capture sheets show no horizontal clipping."
   },
   "runtime": {
     "playwright": "1.65.0",
@@ -368,21 +464,19 @@
     "patchMismatch": true
   },
   "capture": {
-    "default": "Playwright page.screenshot with animations disabled",
-    "postZoomRuler": "Chromium Page.captureScreenshot fromSurface=false, optimizeForSpeed=true",
-    "rulerImages": [
-      "desktop-plan-measurement.png",
-      "mobile-plan-measurement.png"
-    ],
+    "packagedChromium": "Chromium Page.captureScreenshot fromSurface=false, optimizeForSpeed=true for every image",
+    "standardChromium": "Playwright page.screenshot except explicit post-zoom ruler images",
     "deadlineMs": 60000,
+    "applicationActionDeadlineMs": 30000,
+    "fontsAndTwoAnimationFramesAwaited": true,
     "pngSignatureAndViewportDimensionsVerified": true,
-    "priorAttempts": "Two production attempts timed out in post-zoom screenshot capture. Independent fresh browser-view controls produced decoded desktop and mobile PNGs; the normal pre-ruler pinboard also showed slow capture. Browser flags and workflow assertions were retained."
+    "priorAttempts": "An earlier packaged-browser run stalled in the ordinary mobile capture screenshot. An unchanged retry passed that image but timed out awaiting a demo report. Fresh populated-modal controls produced decoded desktop and mobile browser-view PNGs. The final packaged-browser run uses bounded direct browser-view capture throughout. Browser flags, deadlines, overflow checks and workflow assertions remain unchanged; earlier diagnostics are retained outside release evidence."
   },
   "scope": {
-    "route": "Labeled local demo; original photo and historical synced-row test fixtures",
+    "route": "Labeled local demo with original-photo and historical synced-row test fixtures",
+    "exactCoverage": "Each viewport withheld one actual isolated-test record, exercised all three categories and offline reload, compared screen/JSON/CSV/HTML/ZIP, then restored and verified the exact record without overwriting a competing row.",
     "liveFirebaseVerified": false,
     "physicalDeviceInferenceVerified": false,
-    "planDistance": "Calibrated schematic sample estimate, never a captured field reading",
-    "performance": "32 software zoom/layout samples per viewport; not device, GPU or native-model timing."
+    "performance": "32 software zoom/layout samples per viewport; desktop p95 9.4 ms and mobile p95 33.3 ms exceed the below-4 ms target. Medians 0.9 ms and 1.1 ms. These shared-host software values are not device, GPU or native-model timing."
   }
 }
