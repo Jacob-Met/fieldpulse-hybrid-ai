@@ -1,19 +1,19 @@
 {
   "source": {
-    "commit": "3be3f55986d83266b638f8f7dd9959252d7e6838",
-    "tree": "d8c605d6ec1bb51599848ac8be6f4400eb1ed905",
+    "commit": "efc8f7d40591aeace8a1008ca46482f1b6672bae",
+    "tree": "14934ee5239942c918bf54b06714ee829cab9b85",
     "trackedChanges": "",
-    "publishedCommit": "67b5cfcba9f0736bfa936608858bf5df6104719a"
+    "publishedCommit": "6c63d4456f019cdecd3b773ffb7917df681581dc"
   },
-  "testedAt": "2026-11-25T04:33:20.029Z",
+  "testedAt": "2026-11-25T05:33:41.073Z",
   "browser": "158.0.8127.0",
   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
   "frames": {
     "desktop": {
       "samples": 32,
       "interaction": "synchronous zoom handler and layout, per animation frame",
-      "medianMs": 1.1000000014901161,
-      "p95Ms": 7.299999997019768,
+      "medianMs": 1.1999999955296516,
+      "p95Ms": 6.100000001490116,
       "webglDrawCalls": 0,
       "gpuMs": null,
       "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -21,8 +21,8 @@
     "mobile": {
       "samples": 32,
       "interaction": "synchronous zoom handler and layout, per animation frame",
-      "medianMs": 1.2000000029802322,
-      "p95Ms": 2.9000000059604645,
+      "medianMs": 1.8999999985098839,
+      "p95Ms": 6.899999998509884,
       "webglDrawCalls": 0,
       "gpuMs": null,
       "gpuNote": "SVG rendering has no application GPU timer queries."
@@ -43,11 +43,34 @@
         "settledAnnouncement": "Drawing zoom 152%.",
         "quietSiteReset": true
       },
+      "captureFilterReveal": {
+        "retainedAfterAbort": {
+          "query": "FP-001",
+          "severity": "medium",
+          "trade": "mechanical"
+        },
+        "afterCommit": {
+          "query": "",
+          "severity": "all",
+          "trade": "all"
+        },
+        "savedRecordId": "b6441bd7-b0e4-419c-955e-c5181a22f9aa",
+        "rowAndPinVisible": true,
+        "displayRefreshFailed": true
+      },
       "locatedPin": {
-        "id": "e7fc86cc-e1c5-4a37-9ce0-6282bd97d889",
+        "id": "b6441bd7-b0e4-419c-955e-c5181a22f9aa",
         "position": {
           "x": 0.36399996253533096,
           "y": 0.427999977173844
+        },
+        "registerSearch": {
+          "offline": true,
+          "filteredRecordId": "b6441bd7-b0e4-419c-955e-c5181a22f9aa",
+          "exportedRecords": 6,
+          "caretAndCompositionPreserved": true,
+          "clearRestoredFocus": true,
+          "siteReset": true
         },
         "keyboardFollowThrough": {
           "step": 0.003644314880371094,
@@ -57,7 +80,7 @@
           },
           "canceledDrafts": 2,
           "abandonedCursorCleared": true,
-          "directSelection": "682df08b-d9bf-49b1-a5e0-81e4708a0f01"
+          "directSelection": "0b579682-039f-4666-b8f9-415277c338e3"
         },
         "zoomPercent": 274,
         "hiddenFiltersClearedIndividually": true,
@@ -65,27 +88,27 @@
         "selectedPinFocused": true,
         "unchangedLedgerRecords": 6,
         "unchangedPhotoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890",
-        "unchangedReportId": "7c48b550-1567-4346-8c9d-d3e6bcbb5ff3"
+        "unchangedReportId": "c9122cfa-11cf-4f28-a0ad-4e1db293c148"
       },
       "exactCoverage": {
         "fixture": "Temporarily absent queued observation in isolated test storage",
-        "restoredId": "682df08b-d9bf-49b1-a5e0-81e4708a0f01",
+        "restoredId": "0b579682-039f-4666-b8f9-415277c338e3",
         "offlineReload": true,
         "differences": [
           {
-            "id": "414ef3d2-6954-4ca2-a3c3-a7be24a94298",
-            "kind": "ledger-only",
-            "reportedRevision": null,
-            "currentRevision": 1
-          },
-          {
-            "id": "682df08b-d9bf-49b1-a5e0-81e4708a0f01",
+            "id": "0b579682-039f-4666-b8f9-415277c338e3",
             "kind": "report-only",
             "reportedRevision": 1,
             "currentRevision": null
           },
           {
-            "id": "e7fc86cc-e1c5-4a37-9ce0-6282bd97d889",
+            "id": "ab22a7a5-2476-4fa9-8bd6-c18bd5eae3c4",
+            "kind": "ledger-only",
+            "reportedRevision": null,
+            "currentRevision": 1
+          },
+          {
+            "id": "b6441bd7-b0e4-419c-955e-c5181a22f9aa",
             "kind": "revised",
             "reportedRevision": 3,
             "currentRevision": 4
@@ -116,26 +139,26 @@
           {
             "path": "ledger.json",
             "mediaType": "application/json",
-            "bytes": 12234,
-            "sha256": "1f7eb62275fe5d4fe729830b0d9fc8a80e4070925c6411e9054ef38ba64e7772"
+            "bytes": 12235,
+            "sha256": "02a3d0e4b4b671e0b823007321fa45af46fe10e0864d36110c47a02374374745"
           },
           {
             "path": "report.html",
             "mediaType": "text/html",
             "bytes": 28859,
-            "sha256": "3af9a3d1261c33c7eb6a7acdbeecc062d31dbcd8fddd645d35207d093ba83b26"
+            "sha256": "d120669691e65b96386d40393349a51260452a770c8665f1f86d8a0382e1fe70"
           },
           {
             "path": "drawing.svg",
             "mediaType": "image/svg+xml",
             "bytes": 16264,
-            "sha256": "7c60772e468541cddade2890b895d3113ffb3f9038d99b90ccf3c1dfe74da2fc"
+            "sha256": "fb381e75c0120d14bafec0d4dfc54d6ef86e1cb94153b34c32be549ea2b5ce5a"
           },
           {
             "path": "photo-review.html",
             "mediaType": "text/html",
             "bytes": 2321,
-            "sha256": "43fbf1494c7471ab489102be99fa4f31219396b40448dd3a1f0b1cd9504750c6"
+            "sha256": "65d201c2e8cae05a01bdd1d85feb39d087c67b441810b17e48af91b584052407"
           }
         ],
         "photoCount": 2,
@@ -145,7 +168,7 @@
           "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933"
         ],
         "drawingPins": 6,
-        "snapshotAsOf": "2026-11-25T04:35:17.182Z"
+        "snapshotAsOf": "2026-11-25T05:34:51.509Z"
       },
       "photoCallout": {
         "callouts": 1,
@@ -170,10 +193,10 @@
         "recordCount": 6,
         "peerPhotoSha256": "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933",
         "snapshotAsOf": {
-          "json": "2026-11-25T04:35:16.671Z",
-          "csv": "2026-11-25T04:35:16.734Z",
-          "html": "2026-11-25T04:35:16.933Z",
-          "zip": "2026-11-25T04:35:17.182Z"
+          "json": "2026-11-25T05:34:51.309Z",
+          "csv": "2026-11-25T05:34:51.375Z",
+          "html": "2026-11-25T05:34:51.442Z",
+          "zip": "2026-11-25T05:34:51.509Z"
         }
       },
       "contextFixture": {
@@ -197,7 +220,7 @@
         "escalationHistory": {
           "fixture": "Test-only local-demo report generation failure",
           "liveCloudVerified": false,
-          "recordId": "682df08b-d9bf-49b1-a5e0-81e4708a0f01",
+          "recordId": "0b579682-039f-4666-b8f9-415277c338e3",
           "recordedFailures": 1,
           "lastRecordedError": "Test local report generation failed for <sample> & retry.",
           "unchangedRecordRevision": 1,
@@ -239,7 +262,7 @@
       },
       "source": "rules",
       "modelLabel": "Local rules",
-      "latencyMs": 9.4,
+      "latencyMs": 10.7,
       "position": {
         "x": 0.36399996253533096,
         "y": 0.427999977173844
@@ -283,21 +306,44 @@
         "settledAnnouncement": "Drawing zoom 152%.",
         "quietSiteReset": true
       },
+      "captureFilterReveal": {
+        "retainedAfterAbort": {
+          "query": "FP-001",
+          "severity": "medium",
+          "trade": "mechanical"
+        },
+        "afterCommit": {
+          "query": "",
+          "severity": "all",
+          "trade": "all"
+        },
+        "savedRecordId": "31fea626-85ac-4ce9-a87d-e6c9d3aa9337",
+        "rowAndPinVisible": true,
+        "displayRefreshFailed": true
+      },
       "locatedPin": {
-        "id": "3c1cae1a-e4b7-47ae-b77a-894bc435982c",
+        "id": "31fea626-85ac-4ce9-a87d-e6c9d3aa9337",
         "position": {
           "x": 0.364000006036444,
-          "y": 0.42800001152312106
+          "y": 0.42800001152312067
+        },
+        "registerSearch": {
+          "offline": true,
+          "filteredRecordId": "31fea626-85ac-4ce9-a87d-e6c9d3aa9337",
+          "exportedRecords": 6,
+          "caretAndCompositionPreserved": true,
+          "clearRestoredFocus": true,
+          "siteReset": true
         },
         "keyboardFollowThrough": {
           "step": 0.003644314880371094,
           "adjacent": {
             "x": 0.3676443209168151,
-            "y": 0.42800001152312106
+            "y": 0.42800001152312067
           },
           "canceledDrafts": 2,
           "abandonedCursorCleared": true,
-          "directSelection": "cbed270a-39a4-4b06-95cf-cf1ca7c3e113"
+          "directSelection": "a96fb028-ba4f-4ac5-ac1c-fe99344257c5"
         },
         "zoomPercent": 274,
         "hiddenFiltersClearedIndividually": true,
@@ -305,27 +351,27 @@
         "selectedPinFocused": true,
         "unchangedLedgerRecords": 6,
         "unchangedPhotoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890",
-        "unchangedReportId": "7cc0bb21-2ca1-44b6-8388-dbe331f41c30"
+        "unchangedReportId": "a7a9b1e6-e49b-458f-b18f-751d6697a287"
       },
       "exactCoverage": {
         "fixture": "Temporarily absent queued observation in isolated test storage",
-        "restoredId": "cbed270a-39a4-4b06-95cf-cf1ca7c3e113",
+        "restoredId": "a96fb028-ba4f-4ac5-ac1c-fe99344257c5",
         "offlineReload": true,
         "differences": [
           {
-            "id": "3c1cae1a-e4b7-47ae-b77a-894bc435982c",
+            "id": "31fea626-85ac-4ce9-a87d-e6c9d3aa9337",
             "kind": "revised",
             "reportedRevision": 3,
             "currentRevision": 4
           },
           {
-            "id": "560d5846-9e6c-4060-ab68-b3517dd35903",
+            "id": "a2e64ce1-7e0c-42de-80c0-579c275c2549",
             "kind": "ledger-only",
             "reportedRevision": null,
             "currentRevision": 1
           },
           {
-            "id": "cbed270a-39a4-4b06-95cf-cf1ca7c3e113",
+            "id": "a96fb028-ba4f-4ac5-ac1c-fe99344257c5",
             "kind": "report-only",
             "reportedRevision": 1,
             "currentRevision": null
@@ -357,25 +403,25 @@
             "path": "ledger.json",
             "mediaType": "application/json",
             "bytes": 12236,
-            "sha256": "e7dd33fdf8113419923e8c0e49d0c3feaca1cb0bd8cbedfc12ec626dcd025584"
+            "sha256": "e24b7ea2efda190d8a6eb5aae72ecaaee33cbc9aa4cbef588021edfde1bd3d48"
           },
           {
             "path": "report.html",
             "mediaType": "text/html",
-            "bytes": 28857,
-            "sha256": "4ee602bba46f3e45f94b2e89e66234718814b0c7c354e8635149f28302e06382"
+            "bytes": 28856,
+            "sha256": "30ca0de2110072a756d1f18b081be0b1c9c1ac68e5cce25604cc3d4368d05b3f"
           },
           {
             "path": "drawing.svg",
             "mediaType": "image/svg+xml",
-            "bytes": 16262,
-            "sha256": "deffc656110a35b8246a42897a2d15da27673aa3957f355d234e5a8a06169ac8"
+            "bytes": 16261,
+            "sha256": "1847e4cac81c7bbd1cf585dcd9865a6e891db5eb6844d49d61400694a3098604"
           },
           {
             "path": "photo-review.html",
             "mediaType": "text/html",
             "bytes": 2310,
-            "sha256": "31ad0d703c790688b600b2f6340e1821804960c899839aa9c18edcce515da440"
+            "sha256": "08a6f47ba13a9dbd89da672f7b76c0b0d37790fda89f4fe13b04e8f6a4b82b27"
           }
         ],
         "photoCount": 2,
@@ -385,7 +431,7 @@
           "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933"
         ],
         "drawingPins": 6,
-        "snapshotAsOf": "2026-11-25T04:36:55.964Z"
+        "snapshotAsOf": "2026-11-25T05:35:47.541Z"
       },
       "photoCallout": {
         "callouts": 1,
@@ -410,10 +456,10 @@
         "recordCount": 6,
         "peerPhotoSha256": "4e3562ae5019b3a650edc0abc6abe8cce216193c5c931adc956e5c55d2e3a933",
         "snapshotAsOf": {
-          "json": "2026-11-25T04:36:55.749Z",
-          "csv": "2026-11-25T04:36:55.818Z",
-          "html": "2026-11-25T04:36:55.898Z",
-          "zip": "2026-11-25T04:36:55.964Z"
+          "json": "2026-11-25T05:35:47.346Z",
+          "csv": "2026-11-25T05:35:47.407Z",
+          "html": "2026-11-25T05:35:47.473Z",
+          "zip": "2026-11-25T05:35:47.541Z"
         }
       },
       "contextFixture": {
@@ -437,7 +483,7 @@
         "escalationHistory": {
           "fixture": "Test-only local-demo report generation failure",
           "liveCloudVerified": false,
-          "recordId": "cbed270a-39a4-4b06-95cf-cf1ca7c3e113",
+          "recordId": "a96fb028-ba4f-4ac5-ac1c-fe99344257c5",
           "recordedFailures": 1,
           "lastRecordedError": "Test local report generation failed for <sample> & retry.",
           "unchangedRecordRevision": 1,
@@ -479,10 +525,10 @@
       },
       "source": "rules",
       "modelLabel": "Local rules",
-      "latencyMs": 16.3,
+      "latencyMs": 23.9,
       "position": {
         "x": 0.364000006036444,
-        "y": 0.42800001152312106
+        "y": 0.42800001152312067
       },
       "photoSha256": "d6cb4eec5757230ea8fb7181d0d9924f44d049ed0dfaf6894a3a3d5c9e290890",
       "reportSource": "local-demo",
@@ -574,11 +620,11 @@
   "testGates": {
     "strictTypeScript": "passed",
     "unit": {
-      "tests": 83,
-      "assertions": 748
+      "tests": 85,
+      "assertions": 761
     },
     "fieldBrowser": {
-      "source": "3be3f55986d83266b638f8f7dd9959252d7e6838",
+      "source": "efc8f7d40591aeace8a1008ca46482f1b6672bae",
       "tests": 18,
       "assertions": 185,
       "namedCasesVerified": true,
@@ -590,17 +636,17 @@
           "assertionsPassed": 185,
           "teardown": "clean",
           "exitCode": 0,
-          "elapsedSeconds": 43.8
+          "elapsedSeconds": 34.89
         }
       ]
     },
     "pendingBrowser": {
-      "source": "3be3f55986d83266b638f8f7dd9959252d7e6838",
+      "source": "efc8f7d40591aeace8a1008ca46482f1b6672bae",
       "tests": 7,
       "assertions": 30
     },
     "reconnectBrowser": {
-      "source": "3be3f55986d83266b638f8f7dd9959252d7e6838",
+      "source": "efc8f7d40591aeace8a1008ca46482f1b6672bae",
       "tests": 7,
       "assertions": 47,
       "controlledFixture": true,
@@ -611,60 +657,296 @@
     "commands": [
       {
         "command": "bunx tsc --noEmit",
-        "startedUTC": "2026-11-25T04:30:35Z",
-        "completedUTC": "2026-11-25T04:31:00Z",
-        "elapsedSeconds": 25,
+        "startedUTC": "2026-11-25T05:31:58Z",
+        "completedUTC": "2026-11-25T05:32:04Z",
+        "elapsedSeconds": 6,
         "exitCode": 0
       },
       {
         "command": "bun test",
-        "startedUTC": "2026-11-25T04:31:00Z",
-        "completedUTC": "2026-11-25T04:31:01Z",
+        "startedUTC": "2026-11-25T05:32:04Z",
+        "completedUTC": "2026-11-25T05:32:05Z",
         "elapsedSeconds": 1,
         "exitCode": 0
       },
       {
         "command": "bun test ./src/field/field.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T04:31:01Z",
-        "completedUTC": "2026-11-25T04:31:45Z",
-        "elapsedSeconds": 44,
+        "startedUTC": "2026-11-25T05:32:05Z",
+        "completedUTC": "2026-11-25T05:32:40Z",
+        "elapsedSeconds": 35,
         "exitCode": 0
       },
       {
         "command": "bun test ./src/firebase/pending.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T04:31:45Z",
-        "completedUTC": "2026-11-25T04:32:03Z",
-        "elapsedSeconds": 18,
+        "startedUTC": "2026-11-25T05:32:40Z",
+        "completedUTC": "2026-11-25T05:32:46Z",
+        "elapsedSeconds": 6,
         "exitCode": 0
       },
       {
         "command": "bun test ./src/firebase/reconnect.browser.ts --timeout 30000",
-        "startedUTC": "2026-11-25T04:32:03Z",
-        "completedUTC": "2026-11-25T04:33:18Z",
-        "elapsedSeconds": 75,
+        "startedUTC": "2026-11-25T05:32:46Z",
+        "completedUTC": "2026-11-25T05:33:40Z",
+        "elapsedSeconds": 54,
         "exitCode": 0
       },
       {
         "command": "bun run build",
-        "startedUTC": "2026-11-25T04:33:18Z",
-        "completedUTC": "2026-11-25T04:33:19Z",
-        "elapsedSeconds": 1,
+        "startedUTC": "2026-11-25T05:33:40Z",
+        "completedUTC": "2026-11-25T05:33:40Z",
+        "elapsedSeconds": 0,
         "exitCode": 0
       },
       {
-        "command": "bun run verify",
-        "startedUTC": "2026-11-25T04:33:19Z",
-        "completedUTC": "2026-11-25T04:37:07Z",
-        "elapsedSeconds": 228,
+        "command": "timeout --kill-after=15s 600s bun run verify",
+        "startedUTC": "2026-11-25T05:33:40Z",
+        "completedUTC": "2026-11-25T05:36:03Z",
+        "elapsedSeconds": 143,
         "exitCode": 0
       }
     ],
-    "startedUTC": "2026-11-25T04:30:35Z",
-    "completedUTC": "2026-11-25T04:37:07Z",
-    "completeGateSeconds": 392,
-    "productionWorkflowSeconds": 228,
-    "firstRunPassed": true,
-    "reruns": 0
+    "startedUTC": "2026-11-25T05:31:58Z",
+    "completedUTC": "2026-11-25T05:36:03Z",
+    "completeGateSeconds": 245,
+    "productionWorkflowSeconds": 143,
+    "firstRunPassed": false,
+    "reruns": 3,
+    "supersededSourceProductionFailures": 2,
+    "correctedSourceFirstRunPassed": true,
+    "productionFirstRunPassed": true,
+    "rerunsOnCorrectedSource": 0,
+    "productionOuterDeadlineSeconds": 600,
+    "supersededCandidate": {
+      "source": "9cf45c7ae24cf179ee23925f9ccf7d92a7a30354",
+      "tree": "b113dd5cd6859e5d9096a03097a0d6e70d98f496",
+      "commands": [
+        {
+          "command": "bunx tsc --noEmit",
+          "startedUTC": "2026-11-25T05:02:21Z",
+          "completedUTC": "2026-11-25T05:02:26Z",
+          "elapsedSeconds": 5,
+          "exitCode": 0
+        },
+        {
+          "command": "bun test",
+          "startedUTC": "2026-11-25T05:02:26Z",
+          "completedUTC": "2026-11-25T05:02:27Z",
+          "elapsedSeconds": 1,
+          "exitCode": 0
+        },
+        {
+          "command": "bun test ./src/field/field.browser.ts --timeout 30000",
+          "startedUTC": "2026-11-25T05:02:27Z",
+          "completedUTC": "2026-11-25T05:03:04Z",
+          "elapsedSeconds": 37,
+          "exitCode": 0
+        },
+        {
+          "command": "bun test ./src/firebase/pending.browser.ts --timeout 30000",
+          "startedUTC": "2026-11-25T05:03:04Z",
+          "completedUTC": "2026-11-25T05:03:08Z",
+          "elapsedSeconds": 4,
+          "exitCode": 0
+        },
+        {
+          "command": "bun test ./src/firebase/reconnect.browser.ts --timeout 30000",
+          "startedUTC": "2026-11-25T05:03:08Z",
+          "completedUTC": "2026-11-25T05:04:05Z",
+          "elapsedSeconds": 57,
+          "exitCode": 0
+        },
+        {
+          "command": "bun run build",
+          "startedUTC": "2026-11-25T05:04:05Z",
+          "completedUTC": "2026-11-25T05:04:05Z",
+          "elapsedSeconds": 0,
+          "exitCode": 0
+        },
+        {
+          "command": "bun run verify",
+          "startedUTC": "2026-11-25T05:04:05Z",
+          "completedUTC": "2026-11-25T05:04:54Z",
+          "elapsedSeconds": 49,
+          "exitCode": 1
+        }
+      ],
+      "unit": {
+        "tests": 85,
+        "assertions": 761
+      },
+      "fieldBrowser": {
+        "tests": 18,
+        "assertions": 185,
+        "cleanTeardown": true
+      },
+      "pendingBrowser": {
+        "tests": 7,
+        "assertions": 30
+      },
+      "reconnectBrowser": {
+        "tests": 7,
+        "assertions": 47,
+        "controlledFixture": true
+      },
+      "browserErrors": [],
+      "productionFirstAttemptPassed": false,
+      "failure": "Browser navigator.onLine was true before the offline-search assertion after preceding reload/download work. No search interaction had begun.",
+      "nativeAttempted": false
+    },
+    "interruptedCandidate": {
+      "source": "25501458a1768920081aa76bf9f9166eb6d9a857",
+      "tree": "26eb2a02ef9a29f85df045094d659e0df79b9ca6",
+      "completedCommands": [
+        {
+          "command": "bunx tsc --noEmit",
+          "startedUTC": "2026-11-25T05:07:32Z",
+          "completedUTC": "2026-11-25T05:07:36Z",
+          "elapsedSeconds": 4,
+          "exitCode": 0
+        },
+        {
+          "command": "bun test",
+          "startedUTC": "2026-11-25T05:07:36Z",
+          "completedUTC": "2026-11-25T05:07:37Z",
+          "elapsedSeconds": 1,
+          "exitCode": 0
+        },
+        {
+          "command": "bun test ./src/field/field.browser.ts --timeout 30000",
+          "startedUTC": "2026-11-25T05:07:37Z",
+          "completedUTC": "2026-11-25T05:07:56Z",
+          "elapsedSeconds": 19,
+          "exitCode": 0
+        },
+        {
+          "command": "bun test ./src/firebase/pending.browser.ts --timeout 30000",
+          "startedUTC": "2026-11-25T05:07:56Z",
+          "completedUTC": "2026-11-25T05:07:59Z",
+          "elapsedSeconds": 3,
+          "exitCode": 0
+        },
+        {
+          "command": "bun test ./src/firebase/reconnect.browser.ts --timeout 30000",
+          "startedUTC": "2026-11-25T05:07:59Z",
+          "completedUTC": "2026-11-25T05:08:24Z",
+          "elapsedSeconds": 25,
+          "exitCode": 0
+        },
+        {
+          "command": "bun run build",
+          "startedUTC": "2026-11-25T05:08:24Z",
+          "completedUTC": "2026-11-25T05:08:24Z",
+          "elapsedSeconds": 0,
+          "exitCode": 0
+        }
+      ],
+      "unit": {
+        "tests": 85,
+        "assertions": 761
+      },
+      "fieldBrowser": {
+        "tests": 18,
+        "assertions": 185,
+        "cleanTeardown": true
+      },
+      "pendingBrowser": {
+        "tests": 7,
+        "assertions": 30
+      },
+      "reconnectBrowser": {
+        "tests": 7,
+        "assertions": 47,
+        "controlledFixture": true
+      },
+      "production": {
+        "command": "bun run verify",
+        "startedUTC": "2026-11-25T05:08:24Z",
+        "lastImage": "desktop-plan-measurement.png",
+        "lastImageUTC": "2026-11-25T05:08:44Z",
+        "completedImages": 4,
+        "exitCode": null,
+        "elapsedSeconds": null,
+        "reason": "Tool poll interrupted, process missing on resumption; final command status and stalled operation unobserved."
+      },
+      "nativeAttempted": false
+    },
+    "hiddenSourceCandidate": {
+      "source": "1781cd4b6b7ee1e6d3f26aebc81169e741126608",
+      "tree": "91a0048cc3356cf71aa90d0ca53e2409689123b1",
+      "commands": [
+        {
+          "command": "bunx tsc --noEmit",
+          "startedUTC": "2026-11-25T05:25:29Z",
+          "completedUTC": "2026-11-25T05:25:37Z",
+          "elapsedSeconds": 8,
+          "exitCode": 0
+        },
+        {
+          "command": "bun test",
+          "startedUTC": "2026-11-25T05:25:37Z",
+          "completedUTC": "2026-11-25T05:25:37Z",
+          "elapsedSeconds": 0,
+          "exitCode": 0
+        },
+        {
+          "command": "bun test ./src/field/field.browser.ts --timeout 30000",
+          "startedUTC": "2026-11-25T05:25:38Z",
+          "completedUTC": "2026-11-25T05:26:21Z",
+          "elapsedSeconds": 43,
+          "exitCode": 0
+        },
+        {
+          "command": "bun test ./src/firebase/pending.browser.ts --timeout 30000",
+          "startedUTC": "2026-11-25T05:26:21Z",
+          "completedUTC": "2026-11-25T05:26:25Z",
+          "elapsedSeconds": 4,
+          "exitCode": 0
+        },
+        {
+          "command": "bun test ./src/firebase/reconnect.browser.ts --timeout 30000",
+          "startedUTC": "2026-11-25T05:26:25Z",
+          "completedUTC": "2026-11-25T05:26:56Z",
+          "elapsedSeconds": 31,
+          "exitCode": 0
+        },
+        {
+          "command": "bun run build",
+          "startedUTC": "2026-11-25T05:26:56Z",
+          "completedUTC": "2026-11-25T05:26:56Z",
+          "elapsedSeconds": 0,
+          "exitCode": 0
+        },
+        {
+          "command": "timeout --kill-after=15s 600s bun run verify",
+          "startedUTC": "2026-11-25T05:26:56Z",
+          "completedUTC": "2026-11-25T05:29:20Z",
+          "elapsedSeconds": 144,
+          "exitCode": 1
+        }
+      ],
+      "unit": {
+        "tests": 85,
+        "assertions": 761
+      },
+      "fieldBrowser": {
+        "tests": 18,
+        "assertions": 185,
+        "cleanTeardown": true
+      },
+      "pendingBrowser": {
+        "tests": 7,
+        "assertions": 30
+      },
+      "reconnectBrowser": {
+        "tests": 7,
+        "assertions": 47,
+        "controlledFixture": true
+      },
+      "productionFirstAttemptPassed": false,
+      "browserErrors": [],
+      "failure": "The offline register search and site reset completed. The Locate verifier then waited 30 seconds for an observation inside a collapsed comparison; the separately rendered report source buttons were available. Exit 1 after 144 seconds.",
+      "nativeAttempted": false
+    }
   },
   "visualReview": {
     "reviewers": [
@@ -709,16 +991,17 @@
     "applicationActionDeadlineMs": 30000,
     "fontsAndTwoAnimationFramesAwaited": true,
     "pngSignatureAndViewportDimensionsVerified": true,
-    "workflowAttempt": "All seven commands passed on their first attempt. The field suite completed cleanly in 43.8 seconds. Earlier v1.16 failures remain recorded in that release evidence."
+    "workflowAttempt": "On source 9cf45c7 the production check failed after 49 seconds: navigator.onLine was true at the offline-search assertion before any search interaction. On 25501458 the tool session was interrupted after four desktop images. The process was absent on resumption. Its final exit status, elapsed time and last pending operation are unknown. The revised verifier records named stages and bounds browser lifecycle, connectivity and diagnostic waits. On 1781cd4 six commands passed and the desktop offline search completed. Following the site reset, the Locate test selected a matching element inside a collapsed comparison. The click timed out, and the production workflow exited with code 1 after 144 seconds. The browser recorded no JavaScript or console errors. The test change b6d766 selects the visible report button by its exact accessible name (Inspect FP-008 in this fixture), verifies its source ID, then clicks it normally. None of the three earlier sources proceeded to native verification."
   },
   "scope": {
     "route": "Labeled local demo with original-photo and historical synced-row test fixtures",
+    "registerSearch": "Local, transient, literal matching across the FP number, title, complete raw note and reading. Register rows, drawing pins and the overlap chooser share the query and severity/trade intersection. Export and escalation continue reading their own durable site snapshots.",
     "documentIntegrity": "The unsigned manifest records paths, base MIME types, byte lengths and SHA-256 digests for the four archived documents alongside the original photo hashes. Matching values establish consistency with the included manifest. Authorship and chain of custody require independent evidence.",
     "photoIdentity": "Original photo identifiers remain in capture order. Existing photo hashes are checked against the archived attachment bytes.",
     "localTriage": "When a local high or critical finding has a general trade in the bounded projection, the rules retry the existing trade patterns against the complete controller-accepted note (up to 8,000 UTF-16 units) and reading. Existing specific assignments retain precedence. Title and model projections, negation and line/field boundaries are preserved. The rules interpret field text and do not establish engineering thresholds.",
     "appCheck": "Scheduled Web App Check refresh is disabled. Configured escalations explicitly request a valid token. Other SDK background traffic and live attestation remain unverified.",
     "liveFirebaseVerified": false,
     "physicalDeviceInferenceVerified": false,
-    "performance": "Across 32 software zoom/layout samples per viewport, desktop median/p95 was 1.1/7.3 ms and mobile was 1.2/2.9 ms. Desktop p95 exceeded the 4 ms target. These shared-host SwiftShader measurements cover synchronous application work and layout. GPU and physical-device inference timing remain unverified."
+    "performance": "Across 32 software zoom/layout samples per viewport, desktop median/p95 was 1.2/6.1 ms and mobile was 1.9/6.9 ms. Desktop p95 exceeded the 4 ms target. These shared-host SwiftShader measurements cover synchronous application work and layout. GPU and physical-device inference timing remain unverified."
   }
 }
