@@ -45,6 +45,8 @@ To log a nearby observation with a keyboard, focus a pin and use an arrow key. T
 
 The app never labels rules as Gemini Nano or guesses a model generation. A model must already be available; offline capture does not download one. Photo pixels are retained as evidence and are not analyzed by the current text model. Code categories identify review topics, and cost ranges are preliminary USD planning allowances.
 
+If a provider's availability check stalls, later captures skip that unresolved check and can try another local provider or use the labeled rules fallback immediately. A late result cannot start generation for a capture that has already expired. Once the check settles, a fresh capture can probe that provider again; replacing the provider also permits a new check. This bounds repeated capability work without caching model readiness.
+
 ## Durable queue
 
 `LOCAL_ONLY → QUEUED_CLOUD → SYNCED_FIRESTORE`
