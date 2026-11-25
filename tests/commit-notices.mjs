@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict';
+
+// Drop the actual peer notification by throwing at the browser API boundary.
+export async function failChangeNoticeOnce(page) {
+  await page.evaluate(()=>{
+    const post=BroadcastChannel.prototype.postMessage;
+    window.__fpNotifyFaults=0;
+    BroadcastChannel.prototype.postMessage=function(message) {
+      if(this.name==='fieldpulse-records' && message?.kind==='changed') {
+        BroadcastChannel.prototype.postMessage=post;
+        window.__fpNotifyFaults++;
+        throw new DOMException('Test peer channel closed after commit.','InvalidStateError');
+      }
+      return Reflect.apply(post,this,[message]);
+    };
+  });
+}
+
+// Arm read faults at real transaction completion. The earlier snapshot read
+// remains untouched, and the test can distinguish each fault by transaction.
+export async function faultReportDisplayReads(page,freshRecordId) {
+  await page.evaluate(id=>{
+    const fixture=window.__fpSavedDemoReport={report:null,queueReadFailures:0,readFailures:0};
+    function faultNextRegisterRead(counter) {
+      const read=IDBIndex.prototype.getAll;
+      IDBIndex.prototype.getAll=function(...args) {
+        if(this.name==='number' && this.objectStore.name==='records') {
+          IDBIndex.prototype.getAll=read;
+          fixture[counter]++;
+          throw new DOMException('Test register display read unavailable.','UnknownError');
+        }
+        return Reflect.apply(read,this,args);
+      };
+    }
+    const put=IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put=function(value,...args) {
+      const request=Reflect.apply(put,this,[value,...args]);
+      const queued=this.name==='records' && value.id===id && value.syncState==='QUEUED_CLOUD';
+      const report=this.name==='reports' && value.source==='local-demo';
+      if(queued || report) {
+        const transaction=this.transaction;
+        const complete=transaction.oncomplete;
+        transaction.oncomplete=function(event) {
+          if(report) fixture.report=structuredClone(value);
+          faultNextRegisterRead(report?'readFailures':'queueReadFailures');
+          return complete.call(this,event);
+        };
+        if(report) IDBObjectStore.prototype.put=put;
+      }
+      return request;
+    };
+  },freshRecordId);
+}
+
+// Hold delivery of one real queue-transaction completion to its caller while
+// the other tab reviews that same revision through the normal production UI.
+export async function verifyOlderFailure(page,{fresh,unchanged,ready,stored}) {
+  const context=page.context();
+  await context.setOffline(false);
+  await page.waitForFunction(()=>navigator.onLine);
+  await page.evaluate(id=>{
+    const put=IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put=function(value,...args) {
+      const request=Reflect.apply(put,this,[value,...args]);
+      if(this.name==='records' && value.id===id && value.syncState==='QUEUED_CLOUD') {
+        IDBObjectStore.prototype.put=put;
+        const tx=this.transaction;
+        const complete=tx.oncomplete;
+        tx.oncomplete=function(event) {
+          window.__fpResumeQueue=()=>complete.call(this,event);
+        };
+      }
+      return request;
+    };
+  },fresh.id);
+  await page.getByTestId('escalate').click();
+  await page.waitForFunction(()=>typeof window.__fpResumeQueue==='function');
+  const peer=await context.newPage();
+  let reviewed;
+  try {
+    await peer.goto(page.url());await ready(peer);
+    await peer.locator('[data-defect-id="'+fresh.id+'"]').click();
+    await failChangeNoticeOnce(peer);
+    await peer.getByRole('button',{name:'Mark reviewed'}).click();
+    await peer.getByRole('button',{name:'Reviewed',exact:true}).waitFor();
+    assert.equal(await peer.evaluate(()=>window.__fpNotifyFaults),1);
+    assert.match(await peer.locator('#notice').innerText(),/review recorded locally/i);
+    reviewed=(await stored(peer,fresh.rawNote)).record;
+    assert.equal(reviewed.revision,fresh.revision+1);
+    assert.equal(reviewed.reviewed,true);
+    assert.equal(reviewed.syncState,'QUEUED_CLOUD');
+    assert.equal(reviewed.attempts,fresh.attempts);
+  } finally {await peer.close();}
+
+  // A demo report needs a new UUID. Fail exactly that attempt after the
+  // evidence snapshot was selected and the other tab committed its review.
+  const reason='Test local report generation UUID unavailable.';
+  await page.evaluate(reason=>{
+    const uuid=crypto.randomUUID;
+    crypto.randomUUID=function() {
+      crypto.randomUUID=uuid;
+      throw new Error(reason);
+    };
+    window.__fpResumeQueue();
+    delete window.__fpResumeQueue;
+  },reason);
+  await page.locator('#notice').filter({hasText:reason}).waitFor();
+  const current=(await stored(page,fresh.rawNote)).record;
+  assert.deepEqual(current,reviewed,'A previous generation failure cannot change the newly reviewed evidence');
+  const same=(await stored(page,unchanged.rawNote)).record;
+  assert.equal(same.revision,unchanged.revision);
+  assert.equal(same.attempts,unchanged.attempts+1);
+  assert.equal(same.lastError,reason);
+  return {revisionSubmitted:fresh.revision,revisionPreserved:current.revision,unchangedRevisionFailureRecorded:true,reviewNotificationFailures:1};
+}

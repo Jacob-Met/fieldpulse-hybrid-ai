@@ -8,6 +8,7 @@ import { chromium } from 'playwright';
 import { inspectTabExports } from './evidence-zip.mjs';
 import { abortCaptureOnce, confirmCaptureRetry } from './capture-retry.mjs';
 import { inspectPhotoCallout } from './photo-callout.mjs';
+import { failChangeNoticeOnce, faultReportDisplayReads, verifyOlderFailure } from './commit-notices.mjs';
 import { correctOffline } from './triage-correction.mjs';
 
 const root = resolve(import.meta.dirname, '..');
@@ -206,57 +207,21 @@ async function captureInOtherTab(page, note) {
   try {
     await peer.goto(page.url());
     await ready(peer);
-    await peer.evaluate(()=>{
-      const original=BroadcastChannel.prototype.postMessage;
-      window.__fpSkippedChange=0;
-      BroadcastChannel.prototype.postMessage=function(message) {
-        if(this.name==='fieldpulse-records' && message?.kind==='changed') {
-          BroadcastChannel.prototype.postMessage=original;
-          window.__fpSkippedChange++;
-          return;
-        }
-        return original.call(this,message);
-      };
-    });
+    await failChangeNoticeOnce(peer);
     await peer.getByTestId('new-defect').click();
     await peer.getByTestId('capture-note').fill(note);
     await peer.locator('#photos').setInputFiles({name:'peer-camera.png',mimeType:'image/png',buffer:secondPhoto});
     await peer.getByTestId('save-defect').click();
     await peer.locator('#capture-dialog').waitFor({state:'hidden'});
-    assert.equal(await peer.evaluate(()=>window.__fpSkippedChange),1);
+    assert.equal(await peer.evaluate(()=>window.__fpNotifyFaults),1);
+    assert.match(await peer.locator('#notice').innerText(),/saved locally/i);
+    assert.doesNotMatch(await peer.locator('#notice').innerText(),/not saved|draft remains open/i);
     const storedPeer=await stored(peer,note);
     assert.equal(storedPeer?.digest,secondHash);
+    assert.equal(storedPeer.record.revision,1);
+    assert.equal(await peer.locator('[data-defect-id="'+storedPeer.record.id+'"]').count(),1);
     return storedPeer.record;
   } finally {await peer.close();}
-}
-async function failRefreshAfterDemoReportCommit(page) {
-  await page.evaluate(()=>{
-    const put=IDBObjectStore.prototype.put;
-    IDBObjectStore.prototype.put=function(report,...args) {
-      const request=Reflect.apply(put,this,[report,...args]);
-      if(this.name==='reports' && report?.source==='local-demo') {
-        IDBObjectStore.prototype.put=put;
-        // Arm the read fault inside the genuine completion handler, before the store
-        // resolves saveReport. A later complete listener can run after its continuation.
-        const transaction=this.transaction;
-        const complete=transaction.oncomplete;
-        transaction.oncomplete=function(event) {
-          window.__fpSavedDemoReport={report:structuredClone(report),readFailures:0};
-          const read=IDBIndex.prototype.getAll;
-          IDBIndex.prototype.getAll=function(...args) {
-            if(this.name==='number' && this.objectStore.name==='records') {
-              IDBIndex.prototype.getAll=read;
-              window.__fpSavedDemoReport.readFailures++;
-              throw new DOMException('Test display read failed after demo report commit.','UnknownError');
-            }
-            return Reflect.apply(read,this,args);
-          };
-          return complete.call(this,event);
-        };
-      }
-      return request;
-    };
-  });
 }
 async function runWorkflow(browser, url, mode, viewport) {
   const context = await browser.newContext({viewport,deviceScaleFactor:1,serviceWorkers:'allow',acceptDownloads:true,isMobile:mode==='mobile',hasTouch:mode==='mobile'});
@@ -331,7 +296,8 @@ async function runWorkflow(browser, url, mode, viewport) {
   assert.deepEqual((await stored(page,rawNote)).record,first.record);
   assert.equal((await stored(page,rawNote)).digest,hash);
   const photoCallout=await inspectPhotoCallout(page,mode,first,{ready,stored,snapshot});
-  assert.equal((await stored(page,rawNote)).record.reviewed,true);
+  const annotated=(await stored(page,rawNote)).record;
+  assert.equal(annotated.reviewed,true);
   const priorSync=await seedPriorSyncFixture(page);
   assert.equal(priorSync.length,3);
   await page.reload();await ready(page);
@@ -345,12 +311,17 @@ async function runWorkflow(browser, url, mode, viewport) {
   await context.setOffline(false);
   await page.waitForFunction(()=>navigator.onLine);
   await toggle.click();
-  await failRefreshAfterDemoReportCommit(page);
+  await faultReportDisplayReads(page,second.record.id);
+  await failChangeNoticeOnce(page);
   await page.getByTestId('escalate').click();
   await page.locator('.report-source').filter({hasText:'Local demo report'}).waitFor();
   await page.locator('[data-freshness="current"]').filter({hasText:'Matches current register'}).waitFor();
   const savedDemo=await page.evaluate(()=>window.__fpSavedDemoReport);
+  assert.equal(savedDemo.queueReadFailures,1);
   assert.equal(savedDemo.readFailures,1);
+  assert.equal(await page.evaluate(()=>window.__fpNotifyFaults),1);
+  const submitted=Object.fromEntries([...priorSync,annotated,second.record].map(record=>[record.id,record.revision]));
+  assert.deepEqual(savedDemo.report.evidenceRevisions,submitted,'The failed queue display read must preserve the selected snapshot for generation');
   assert.equal(await page.locator('#report-body h3').innerText(),savedDemo.report.title);
   const warning=await page.locator('#notice').innerText();
   assert.match(warning,/displayed register could not be refreshed\. The report is saved\./i);
@@ -423,9 +394,10 @@ async function runWorkflow(browser, url, mode, viewport) {
   await page.locator('#report').evaluate(el=>el.scrollIntoView({block:'start'}));
   await snapshot(page,mode+'-report-stale');
   const coincidentPins=await inspectCoincidentPins(page,mode,[second.record,third.record]);
+  const staleFailure=await verifyOlderFailure(page,{fresh:third.record,unchanged:second.record,ready,stored});
   const contextFixture={source:'Test-only IndexedDB fixture',historicalSyncState:'SYNCED_FIRESTORE',preservedRows:priorSync.length,reportSource:'local-demo',liveCloudVerified:false};
-  const reportCommitFixture={route:savedDemo.report.source,postCommitReadFailures:savedDemo.readFailures,queuePreserved:pendingAfter.length,savedWarning:true,falseFailureActivity:false};
-  evidence.workflows[mode]={evidenceBundle,photoCallout,freshExports,contextFixture,reportCommitFixture,coincidentPins,triageCorrection:{revision:corrected.revision,originalPhotoVerified:true,retryUUIDPreserved:true,historyEntries:corrected.triageReview.changes.length,exportFormats:["json","csv","html","zip"]},viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:3,reportSnapshot:{offlineReload:true,added:1,changed:1,removed:0,sourcePins:sources.size},photoViewer:true,keyboardCapture:true,drawingLayers:3,postCommitRefreshFailurePreservesCapture:true,failedCommitDraftRetained:true,stableCaptureRetry:true,orphanPhotosAfterAbort:0,verifiedLocalCaptureApiCostUSD:0};
+  const reportCommitFixture={route:savedDemo.report.source,postQueueReadFailures:savedDemo.queueReadFailures,postCommitReadFailures:savedDemo.readFailures,postCommitNotificationFailures:1,queuePreserved:pendingAfter.length,savedWarning:true,falseFailureActivity:false};
+  evidence.workflows[mode]={evidenceBundle,photoCallout,freshExports,contextFixture,reportCommitFixture,postCommitCaptureNotificationFailures:1,staleFailure,coincidentPins,triageCorrection:{revision:corrected.revision,originalPhotoVerified:true,retryUUIDPreserved:true,historyEntries:corrected.triageReview.changes.length,exportFormats:["json","csv","html","zip"]},viewport,source:queued.record.source,modelLabel:queued.record.modelLabel,latencyMs:queued.record.latencyMs,position:queued.record.position,photoSha256:queued.digest,reportSource:json.report.source,syncState:queued.record.syncState,verifiedExports:['json','csv','html'],testObservations:3,reportSnapshot:{offlineReload:true,added:1,changed:1,removed:0,sourcePins:sources.size},photoViewer:true,keyboardCapture:true,drawingLayers:3,postCommitRefreshFailurePreservesCapture:true,failedCommitDraftRetained:true,stableCaptureRetry:true,orphanPhotosAfterAbort:0,verifiedLocalCaptureApiCostUSD:0};
   if(!evidence.renderer) evidence.renderer=await page.evaluate(()=>{
     const gl=document.createElement('canvas').getContext('webgl2');
     if(!gl) return 'WebGL2 unavailable';
