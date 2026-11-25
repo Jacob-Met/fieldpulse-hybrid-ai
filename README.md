@@ -45,9 +45,9 @@ The app never labels rules as Gemini Nano or guesses a model generation. A model
 
 `LOCAL_ONLY → QUEUED_CLOUD → SYNCED_FIRESTORE`
 
-Only an acknowledged Firestore transaction can issue a receipt. Demo output, a model response alone, failed writes and stale revisions cannot mark current evidence synced. Human review increments the revision; a late receipt leaves newer review data queued. Repeated acknowledgments are idempotent.
+Only an acknowledged Firestore transaction can issue a receipt. Demo output, a model response alone, failed writes and stale revisions cannot mark current evidence synced. Human review increments the revision; a late receipt cannot change a newer revision or its synchronization state. Repeated acknowledgments are idempotent.
 
-The report and its matching local acknowledgment commit in one IndexedDB transaction. An interrupted local write leaves the previous report and queue intact; a retry can recover an acknowledged cloud snapshot. An existing report ID cannot be reused for different findings or costs. Newer local evidence stays queued when an older report is accepted. Failure bookkeeping also checks the submitted revisions, so a late generation error cannot attach itself to a newer review.
+The report and its matching local acknowledgment commit in one IndexedDB transaction. An interrupted local write leaves the previous report and queue intact; a retry can recover an acknowledged cloud snapshot. An existing report ID cannot be reused for different findings or costs. An older report cannot change the synchronization state of newer local evidence. Failure bookkeeping also checks the submitted revisions, so a late generation error cannot attach itself to a newer review.
 
 Save confirmations follow the durable transaction. A failed peer notification or display refresh cannot turn a committed capture, review or report into an apparent failed save. If Firebase acknowledges a report but the local acceptance fails, the interface states that distinction and retains the local queue. Generation errors and local acceptance errors have separate messages.
 
@@ -57,7 +57,9 @@ Photo callouts commit a normalized image coordinate and a note of 1–120 charac
 
 Cloud transactions compare the submitted evidence as well as its revision. Equal revisions with different content are rejected. Newer revisions must preserve the earlier submitted capture and every prior correction and photo callout in order, including when those operations are interleaved. A conflicting history remains queued for review instead of silently overwriting the server record.
 
-Each new report records the submitted observation revisions. The interface and exports compare that snapshot with the current drawing's register. Additional observations, changed review revisions or missing records are shown as coverage differences. A bounded cloud batch can cover only part of the register; records outside that batch are not described as reviewed by it. Older reports without snapshot metadata show unknown coverage.
+Each new report records the submitted observation revisions. The interface and exports compare that snapshot with the current drawing's register. Expand the coverage comparison to see each ID that appears only in the current ledger, has a different revision, or appears only in the saved report. Current observations link back to their evidence; the comparison shows both revision numbers when available. A bounded cloud batch can cover only part of the register, so a ledger-only observation may have existed before the report. Older reports without verifiable snapshot metadata show unknown coverage. The comparison does not infer earlier field values or why a revision changed.
+
+JSON includes the same comparison as `reportCoverage`, and printable HTML lists every differing ID. CSV preserves the current observation rows and appends explicit `report-coverage-only` rows for IDs missing from the ledger, with current evidence fields blank. The appended `rowKind` and `reportRelation` columns distinguish those rows from observations. The evidence ZIP includes both the ledger JSON and printable comparison.
 
 Each capture draft keeps one UUID through failed save attempts. The store serializes identical retries, returns the original record and refuses conflicting evidence for an existing UUID. Confirmations use the persisted record's model label and timing.
 
