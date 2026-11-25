@@ -1,5 +1,65 @@
 import assert from 'node:assert/strict';
 
+async function keyboardPlacement(page,drawing,marker,record,records,sheetSize) {
+  const cursor=drawing.locator('[data-placement-cursor]');
+  const dialog=page.locator('#capture-dialog');
+  const position=()=>cursor.evaluate((node,size)=>{
+    const {e,f}=node.transform.baseVal.getItem(0).matrix;
+    return {x:e/size.width,y:f/size.height};
+  },sheetSize);
+  const camera=()=>drawing.evaluate((node,size)=>{
+    const v=node.viewBox.baseVal;
+    return {x:(v.x+v.width/2)/size.width,y:(v.y+v.height/2)/size.height,step:.01*v.width/size.width};
+  },sheetSize);
+  function near(point,expected) {
+    assert.ok(Math.abs(point.x-expected.x)<1e-6 && Math.abs(point.y-expected.y)<1e-6,
+      'Placement '+JSON.stringify(point)+' must equal '+JSON.stringify(expected));
+  }
+  async function cancelAt(expected,key) {
+    await page.keyboard.press(key);
+    await dialog.waitFor();
+    assert.ok(await page.getByTestId('capture-note').evaluate(node=>document.activeElement===node));
+    near(await position(),expected);
+    assert.equal(await dialog.locator('#capture-position').innerText(),'X '+expected.x.toFixed(3)+' / Y '+expected.y.toFixed(3));
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({state:'hidden'});
+  }
+
+  const {step}=await camera();
+  assert.ok(step<.01 && Math.abs(record.position.x-.5)>.05);
+  const adjacent={x:record.position.x+step,y:record.position.y};
+  await page.keyboard.press('ArrowRight');
+  assert.ok(await drawing.evaluate(node=>node===document.activeElement));
+  near(await position(),adjacent);
+  await cancelAt(adjacent,'Enter');
+
+  await page.locator('[data-defect-id="'+record.id+'"]').click();
+  await page.getByRole('button',{name:'Locate on drawing'}).click();
+  assert.ok(await marker.evaluate(node=>node===document.activeElement));
+  await page.keyboard.press('ArrowLeft');
+  const abandoned=await position();
+  near(abandoned,{x:record.position.x-step,y:record.position.y});
+  await page.keyboard.press('Tab');
+  const chosenId=await page.evaluate(()=>document.activeElement?.getAttribute('data-pin-id'));
+  const chosen=records.find(row=>row.id===chosenId);
+  assert.ok(chosen,'Tab must move from the drawing to an observation pin');
+  await page.keyboard.press('Enter');
+  assert.equal(await dialog.isVisible(),false);
+  assert.equal(await page.locator('#selected-detail h3').innerText(),chosen.title);
+  assert.equal(await cursor.count(),0);
+
+  // Selection paints the chosen pin last. Reverse-Tab through the remaining
+  // visible pins until the sheet itself has focus, just as a keyboard user can.
+  const visiblePins=await drawing.locator('[data-pin-id]').count();
+  const sheetFocused=()=>drawing.evaluate(node=>node===document.activeElement);
+  for(let i=0;i<visiblePins && !await sheetFocused();i++) await page.keyboard.press('Shift+Tab');
+  assert.ok(await sheetFocused());
+  const center=await camera();
+  assert.ok(Math.abs(center.x-abandoned.x)>1e-5 || Math.abs(center.y-abandoned.y)>1e-5);
+  await cancelAt(center,'Space');
+  return {step,adjacent,canceledDrafts:2,abandonedCursorCleared:true,directSelection:chosenId};
+}
+
 export async function inspectLocate(page,mode,record,{downloadText,stored,snapshot}) {
   const ledger=()=>downloadText(page,'json').then(JSON.parse);
   const before=await ledger();
@@ -16,6 +76,7 @@ export async function inspectLocate(page,mode,record,{downloadText,stored,snapsh
 
   // Pan away from the observation before hiding it behind one filter.
   await page.getByRole('button',{name:'Fit drawing'}).click();
+  const sheetSize=await drawing.evaluate(node=>({width:node.viewBox.baseVal.width,height:node.viewBox.baseVal.height}));
   for(let i=0;i<3;i++) await page.getByRole('button',{name:'Zoom in'}).click();
   await board.scrollIntoViewIfNeeded();
   const bounds=await board.boundingBox();
@@ -81,6 +142,7 @@ export async function inspectLocate(page,mode,record,{downloadText,stored,snapsh
   assert.equal(await viewBox(),cameraAfter);
   assert.equal(await marker.evaluate(node=>node===document.activeElement),true);
 
+  const keyboardFollowThrough=await keyboardPlacement(page,drawing,marker,record,before.records,sheetSize);
   const after=await ledger();
   assert.deepEqual(after.records,before.records);
   assert.deepEqual(after.report,before.report);
@@ -88,7 +150,7 @@ export async function inspectLocate(page,mode,record,{downloadText,stored,snapsh
   await trade.selectOption('all');
   await layers.locator('summary').click();await grid.check();await layers.locator('summary').click();
   await page.getByRole('button',{name:'Fit drawing'}).click();
-  return {id:record.id,position:record.position,zoomPercent:Number(zoom),hiddenFiltersClearedIndividually:true,
+  return {id:record.id,position:record.position,keyboardFollowThrough,zoomPercent:Number(zoom),hiddenFiltersClearedIndividually:true,
     completeTargetVisible:true,selectedPinFocused:true,unchangedLedgerRecords:after.records.length,
     unchangedPhotoSha256:evidence.digest,unchangedReportId:after.report.id};
 }
