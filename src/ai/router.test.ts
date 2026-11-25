@@ -127,6 +127,30 @@ describe('only-on-device capture (capability doubles)', () => {
       }
     }
   });
+  test('hazard checks reach the end of accepted notes without enlarging model evidence', () => {
+    const prefix = 'Panel label legible. '.repeat(150);
+    const severity = (note: string) => rulesTriage({ ...input, note }).severity;
+    const tail = 'Arcing observed';
+    const note = prefix + tail;
+    expect(severity(note)).toBe('critical');
+    expect(severity(prefix + 'No arcing or sparking observed')).toBe('low');
+    expect(fieldEvidence({ ...input, note }).note).toBe(prefix.slice(0, 3000));
+    expect(rulesTriage({ ...input, note }).title).toBe('Panel label legible');
+
+    // UTF-16 input length is also used by the capture controller. Long whitespace
+    // used to hide this final independent observation even after normalization.
+    const finalLine = '\r\nSparking';
+    const opening = '🔎 Panel label legible.';
+    const negation = 'No arcing';
+    const limitNote = opening.padEnd(8000 - negation.length - finalLine.length, ' ') + negation + finalLine;
+    expect(limitNote.length).toBe(8000);
+    expect(severity(limitNote)).toBe('critical');
+    expect(fieldEvidence({ ...input, note: limitNote }).note).toBe(opening);
+
+    const hazard = 'Arcing';
+    const measurement = '−2.4 A ± 0.2 A;'.padEnd(200 - hazard.length, ' ') + hazard;
+    expect(rulesTriage({ ...input, note: 'Panel label legible? No', measurement }).severity).toBe('critical');
+  });
   test('explicitly negated hazards preserve independent observations and missing guards', () => {
     const severity = (note: string) => rulesTriage({ ...input, note }).severity;
     expect(severity('No arcing or sparking observed at panel.')).toBe('medium');

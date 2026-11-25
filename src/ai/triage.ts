@@ -55,10 +55,12 @@ function mentionsHazard(text: string, signal: RegExp): boolean {
   return false;
 }
 
+function normalizeLines(value: string): string {
+  return value.replace(/[\s\u0000-\u001F\u007F]+/g, run => /[\r\n]/.test(run) ? '\n' : ' ').trim();
+}
+
 function boundedLines(value: string, max: number): string {
-  return value.slice(0, max * 2)
-    .replace(/[\s\u0000-\u001F\u007F]+/g, run => /[\r\n]/.test(run) ? '\n' : ' ')
-    .trim().slice(0, max);
+  return normalizeLines(value.slice(0, max * 2)).slice(0, max);
 }
 
 function observationLines(input: CaptureInput) {
@@ -72,8 +74,10 @@ export function fieldEvidence(input: CaptureInput) {
 
 export function rulesTriage(input: CaptureInput): StructuredDefect {
   const { note, measurement } = observationLines(input);
-  // Negation ends at a line break or a change of evidence field.
-  const hazardText = [note, measurement].join('\n');
+  // The capture controller accepts 8,000 raw note units and 200 reading units.
+  // Keep the smaller model projection out of the hazard check.
+  const hazardNote = normalizeLines(input.note.slice(0, 8000));
+  const hazardText = [hazardNote, measurement].join('\n');
   const flatNote = note.replaceAll('\n', ' ');
   const text = [flatNote, measurement.replaceAll('\n', ' ')].join('\n');
   const trade = (['electrical', 'structural', 'mechanical', 'plumbing'] as const).find(candidate => tradeSignals[candidate].test(text)) ?? 'general';
