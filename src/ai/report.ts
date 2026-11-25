@@ -1,6 +1,6 @@
 import type { Correlation, DefectRecord, InspectionReport, Remediation, SitePlan, Trade } from '../types';
 import { hasFields, readText, severities, trades } from './triage';
-import { validatedTriageReview } from './review';
+import { validatedPhotoCallouts, validatedTriageReview } from './review';
 
 export type EvidenceReport = InspectionReport & { evidenceRevisions: Record<string, number> };
 export type ReportFreshness = { status: 'unknown' } | { status: 'current' | 'stale'; added: number; changed: number; removed: number };
@@ -127,13 +127,14 @@ export function defectRevision(value: unknown): number {
 
 export function cloudEvidence(record: DefectRecord) {
   const review = validatedTriageReview(record);
+  const callouts = validatedPhotoCallouts(record, review);
   return { id: record.id, revision: defectRevision(record.revision), number: record.number, siteId: record.siteId, position: record.position,
     note: record.rawNote, measurement: record.measurement, photoCount: record.photoIds.length,
     severity: record.severity, trade: record.trade, codeCategory: record.codeCategory.slice(0, 160), title: record.title.slice(0, 120),
     reasoning: record.reasoning.slice(0, 650), safetyAction: record.safetyAction.slice(0, 600), confidence: record.confidence,
     modelLabel: record.modelLabel.slice(0, 150), latencyMs: record.latencyMs,
     source: record.source, reviewed: record.reviewed, sample: Boolean(record.sample), createdAt: record.createdAt,
-    ...(review ? { triageReview: review } : {}) };
+    ...(review ? { triageReview: review } : {}), ...(callouts ? { photoCallouts: callouts } : {}) };
 }
 
 export async function fingerprint(value: unknown): Promise<string> {

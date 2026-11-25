@@ -1,7 +1,9 @@
-import { triageReviewLimits, type DefectRecord, type TriageCorrection, type TriageFields, type TriageReview } from '../types';
+import { photoCalloutLimits, triageReviewLimits, type DefectRecord, type PhotoCallout, type TriageCorrection, type TriageFields, type TriageReview } from '../types';
 import { hasFields, severities, trades, triageFields } from './triage';
 
-export class TriageReviewError extends Error {
+export class EvidenceHistoryError extends Error {}
+
+export class TriageReviewError extends EvidenceHistoryError {
   constructor(detail: string) {
     super('Correction history could not be verified. ' + detail + ' Local evidence remains available to export.');
   }
@@ -72,4 +74,56 @@ export function validatedTriageReview(record: DefectRecord): TriageReview | unde
     throw new TriageReviewError('The current triage differs from the last correction.');
   }
   return { original, changes };
+}
+
+class PhotoCalloutError extends EvidenceHistoryError {
+  constructor(detail: string) {
+    super('Photo callouts could not be verified. ' + detail + ' Local evidence remains available to export.');
+  }
+}
+
+function imageCoordinate(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1;
+}
+
+export function validatedPhotoCallouts(record: DefectRecord, review: TriageReview | undefined): PhotoCallout[] | undefined {
+  const raw: unknown = record.photoCallouts;
+  if (raw === undefined) return;
+  if (!Array.isArray(raw) || !raw.length || raw.length > photoCalloutLimits.perRecord || !Number.isSafeInteger(record.revision)) {
+    throw new PhotoCalloutError('The complete callout history must contain 1–' + photoCalloutLimits.perRecord + ' entries at a valid revision.');
+  }
+  const changes = review?.changes ?? [];
+  const operationIds = new Set(changes.map(change => change.correctionId.toLowerCase()));
+  const correctionRevisions = new Set(changes.map(change => change.expectedRevision));
+  const counts = new Map<string, number>();
+  const callouts: PhotoCallout[] = [];
+  let priorRevision = 0;
+  for (const item of raw as unknown[]) {
+    if (!hasFields(item)) throw new PhotoCalloutError('A callout is missing its fields.');
+    const { calloutId, expectedRevision, photoId, position, text, appliedAt } = item;
+    if (typeof calloutId !== 'string' || !uuid.test(calloutId) || operationIds.has(calloutId.toLowerCase())) {
+      throw new PhotoCalloutError('Every operation must have a unique UUID across corrections and callouts.');
+    }
+    if (typeof expectedRevision !== 'number' || !Number.isSafeInteger(expectedRevision) || expectedRevision <= priorRevision ||
+        expectedRevision >= record.revision || correctionRevisions.has(expectedRevision)) {
+      throw new PhotoCalloutError('Callout revisions must increase and cannot overlap corrections.');
+    }
+    if (typeof photoId !== 'string' || !photoId || !record.photoIds.includes(photoId) || !hasFields(position) ||
+        !imageCoordinate(position.x) || !imageCoordinate(position.y)) {
+      throw new PhotoCalloutError('The point must lie on an original photo belonging to the observation.');
+    }
+    if (!boundedText(text, photoCalloutLimits.text) || text !== text.trim() || !validTimestamp(appliedAt)) {
+      throw new PhotoCalloutError('A callout label or application time is invalid.');
+    }
+    const count = (counts.get(photoId) ?? 0) + 1;
+    if (count > photoCalloutLimits.perPhoto) throw new PhotoCalloutError('A photo exceeds its limit of ' + photoCalloutLimits.perPhoto + ' callouts.');
+    counts.set(photoId, count);
+    operationIds.add(calloutId.toLowerCase());
+    priorRevision = expectedRevision;
+    callouts.push({ calloutId, expectedRevision, photoId, position: { x: position.x, y: position.y }, text, appliedAt });
+  }
+  if (!review && record.reviewed && callouts.length === record.revision - 1) {
+    throw new PhotoCalloutError('A photo callout cannot mark the observation reviewed.');
+  }
+  return callouts;
 }

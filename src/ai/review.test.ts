@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { triageReviewLimits, type DefectRecord, type SitePlan, type TriageCorrection } from '../types';
+import { photoCalloutLimits, triageReviewLimits, type DefectRecord, type PhotoCallout, type SitePlan, type TriageCorrection } from '../types';
 import { cloudEvidence, snapshotId } from './report';
 import { triageFields } from './triage';
 import { shouldWriteEvidence } from '../firebase/coordination';
@@ -157,4 +157,91 @@ test('newer review revisions preserve immutable capture evidence and the first c
     { ...originalEvidence, modelLabel: 'Different capture model' },
     { ...originalEvidence, trade: 'mechanical' }, { ...originalEvidence, revision: 2, reviewed: true }
   ]) expect(() => shouldWriteEvidence(candidate, corrected)).toThrow('different evidence at an earlier defect revision');
+});
+
+function callout(expectedRevision: number, photoId = 'photo'): PhotoCallout {
+  return {
+    calloutId: 'aa77cc55-0000-4000-b000-' + String(expectedRevision).padStart(12, '0'),
+    expectedRevision, photoId, position: { x: 0, y: 1 }, text: 'Inspector marked the edge.',
+    appliedAt: '2026-01-03T01:00:00.000Z'
+  };
+}
+
+test('capture → photo point → triage correction → second point advances each exact Firestore ancestor', async () => {
+  const a = callout(1);
+  const change = correction(2, true);
+  const b = callout(3);
+  const atTwo = { ...captured, revision: 2, photoCallouts: [a] };
+  const atThree = { ...atTwo, revision: 3, ...triageFields(change.severity, change.trade), reviewed: true,
+    triageReview: { original, changes: [change] } };
+  const atFour = { ...atThree, revision: 4, photoCallouts: [a, b] };
+  const submitted = cloudEvidence(atFour);
+  expect(submitted.photoCallouts).toEqual([a, b]);
+  expect(submitted.photoCount).toBe(1);
+  expect(Object.hasOwn(cloudEvidence(captured), 'photoCallouts')).toBe(false);
+  for (const ancestor of [captured, atTwo, atThree]) expect(shouldWriteEvidence(cloudEvidence(ancestor), submitted)).toBe(true);
+  expect(shouldWriteEvidence(submitted, submitted)).toBe(false);
+  const moved = { ...a, position: { x: 0.1, y: 1 } };
+  const relabeled = { ...a, text: 'Inspector marked another feature.' };
+  for (const candidate of [
+    { ...atFour, photoCallouts: [moved, b] }, { ...atFour, photoCallouts: [relabeled, b] },
+    { ...atFour, photoCallouts: [b] }, { ...atFour, photoCallouts: undefined },
+    { ...atFour, rawNote: 'Changed original capture' },
+    { ...atFour, triageReview: { original, changes: [{ ...change, reason: 'Changed original correction.' }] } }
+  ]) {
+    const divergent = cloudEvidence(candidate);
+    expect(() => shouldWriteEvidence(cloudEvidence(atThree), divergent)).toThrow('different evidence at an earlier defect revision');
+    expect(() => shouldWriteEvidence(submitted, divergent)).toThrow('different evidence at the same defect revision');
+    expect(await snapshotId([candidate], plan)).not.toBe(await snapshotId([atFour], plan));
+  }
+});
+
+test('photo-only writes preserve reviewed status while a separate review may occupy a revision gap', () => {
+  const before = cloudEvidence(captured);
+  const atTwo = { ...captured, revision: 2, photoCallouts: [callout(1)] };
+  const after = cloudEvidence(atTwo);
+  expect(() => cloudEvidence({ ...atTwo, reviewed: true })).toThrow('cannot mark the observation reviewed');
+  expect(shouldWriteEvidence(before, after)).toBe(true);
+  expect(() => shouldWriteEvidence(before, { ...after, reviewed: true })).toThrow('different evidence at an earlier defect revision');
+  expect(shouldWriteEvidence(after, cloudEvidence({ ...atTwo, revision: 3, reviewed: true }))).toBe(true);
+  expect(shouldWriteEvidence({ ...before, revision: 2, reviewed: true }, cloudEvidence({
+    ...captured, revision: 3, reviewed: true, photoCallouts: [callout(2)]
+  }))).toBe(true);
+  const change = correction(2, true);
+  const corrected = cloudEvidence({ ...atTwo, ...triageFields(change.severity, change.trade), reviewed: true, revision: 3,
+    triageReview: { original, changes: [change] } });
+  expect(() => shouldWriteEvidence({ ...after, reviewed: true }, corrected)).toThrow('different evidence at an earlier defect revision');
+});
+
+test('validates original photo membership, finite full-image positions, labels, times and shared operation identity', () => {
+  const change = correction(2, true);
+  const a = callout(1);
+  const b = callout(3);
+  const withPoints: DefectRecord = { ...captured, ...triageFields(change.severity, change.trade), reviewed: true, revision: 4,
+    triageReview: { original, changes: [change] } };
+  const badLists = [
+    [], [a, { ...b, calloutId: a.calloutId.toUpperCase() }], [a, { ...b, calloutId: change.correctionId.toUpperCase() }],
+    [a, { ...b, expectedRevision: change.expectedRevision }], [b, a], [a, { ...b, expectedRevision: 1 }],
+    ...[
+      { calloutId: 'invalid' }, { expectedRevision: 0 }, { expectedRevision: 4 }, { expectedRevision: 1.5 },
+      { photoId: 'another-observation/photo-1' }, { position: { x: NaN, y: 0 } }, { position: { x: 0, y: Infinity } },
+      { position: { x: -0.01, y: 0 } }, { position: { x: 0, y: 1.01 } }, { text: '' }, { text: ' not trimmed' },
+      { text: 'x'.repeat(121) }, { appliedAt: '2026-02-30T00:00:00Z' }
+    ].map(fields => [{ ...a, ...fields }])
+  ];
+  for (const photoCallouts of badLists) {
+    expect(() => cloudEvidence({ ...withPoints, photoCallouts })).toThrow('Photo callouts could not be verified.');
+  }
+});
+
+test('per-photo and observation limits reject overflow without dropping any recorded point', () => {
+  const photoIds = ['p1', 'p2', 'p3', 'p4', 'p5'];
+  const points = Array.from({ length: photoCalloutLimits.perRecord }, (_, i) =>
+    callout(i + 1, photoIds[Math.floor(i / photoCalloutLimits.perPhoto)]!));
+  const full = { ...captured, photoIds, revision: 33, photoCallouts: points };
+  expect(cloudEvidence(full).photoCallouts).toHaveLength(32);
+  expect(() => cloudEvidence({ ...full, photoCallouts: [...points.slice(0, 8), callout(9, 'p1')] })).toThrow('limit of 8');
+  const over = { ...full, revision: 34, photoCallouts: [...points, callout(33, 'p5')] };
+  expect(() => cloudEvidence(over)).toThrow('1–32');
+  expect(over.photoCallouts).toHaveLength(33);
 });

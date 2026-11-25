@@ -46,6 +46,7 @@ type Evidence = ReturnType<typeof cloudEvidence>;
 
 function sameEvidence(stored: Record<string, unknown>, expected: Evidence): boolean {
   return Object.hasOwn(stored, 'triageReview') === Object.hasOwn(expected, 'triageReview') &&
+    Object.hasOwn(stored, 'photoCallouts') === Object.hasOwn(expected, 'photoCallouts') &&
     Object.entries(expected).every(([key, value]) =>
       key === 'revision' || (Object.hasOwn(stored, key) && equalEvidenceValue(stored[key], value)));
 }
@@ -53,27 +54,26 @@ function sameEvidence(stored: Record<string, unknown>, expected: Evidence): bool
 // The incoming audit already passed cloudEvidence validation. Reconstruct its evidence at
 // the stored revision to verify both the committed history and the original observation.
 function preservesEarlierEvidence(stored: Record<string, unknown>, prior: number, submitted: Evidence): boolean {
-  if (!Object.hasOwn(stored, 'triageReview')) {
-    // Rebuild the uncorrected capture before the first correction or a plain review.
-    // A correction based on an older revision took a different path from this document.
-    const { triageReview, ...evidence } = submitted;
-    const first = triageReview?.changes[0];
-    if ((first && first.expectedRevision < prior) || (stored.reviewed === true && !submitted.reviewed)) return false;
-    return sameEvidence(stored, { ...evidence, ...triageReview?.original, reviewed: stored.reviewed === true });
-  }
-  const incoming = submitted.triageReview;
-  const remote = stored.triageReview;
-  if (!incoming || !hasFields(remote) || !Array.isArray(remote.changes)) return false;
-  const count = remote.changes.length;
-  if (!count || count > incoming.changes.length) return false;
-  const last = incoming.changes[count - 1]!;
-  const next = incoming.changes[count];
-  if (!next && !sameEvidence(stored, submitted)) return false;
-  if (last.expectedRevision >= prior || (next && next.expectedRevision < prior)) return false;
-  const { severity, trade, codeCategory, safetyAction } = last;
+  const { triageReview, photoCallouts, ...capture } = submitted;
+  const changes = triageReview?.changes.filter(change => change.expectedRevision < prior) ?? [];
+  const points = photoCallouts?.filter(point => point.expectedRevision < prior) ?? [];
+  const reviewed = changes.length > 0 || stored.reviewed === true;
+  if (reviewed && !submitted.reviewed) return false;
+
+  // A callout preserves the review flag. A separate, unlogged "Mark reviewed" can
+  // account for a change only if a revision remains available for it.
+  const laterPoints = (photoCallouts?.length ?? 0) - points.length;
+  if (!reviewed && submitted.reviewed && !triageReview && submitted.revision - prior === laterPoints) return false;
+  if (points.length && !changes.length && reviewed && points.length === prior - 1) return false;
+
+  const last = changes.at(-1);
+  const historicalTriage = triageReview && changes.length < triageReview.changes.length
+    ? last ?? triageReview.original : submitted;
+  const { severity, trade, codeCategory, safetyAction } = historicalTriage;
   return sameEvidence(stored, {
-    ...submitted, severity, trade, codeCategory, safetyAction,
-    triageReview: { original: incoming.original, changes: incoming.changes.slice(0, count) }
+    ...capture, severity, trade, codeCategory, safetyAction, reviewed,
+    ...(triageReview && changes.length ? { triageReview: { original: triageReview.original, changes } } : {}),
+    ...(points.length ? { photoCallouts: points } : {})
   });
 }
 
