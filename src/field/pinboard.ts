@@ -178,8 +178,9 @@ export function createPinboard(container: HTMLElement, handlers: Handlers): Pinb
       const title = element('title',{});
       title.textContent = wrap.getAttribute('aria-label');
       mark.append(title, element('circle',{r:hitRadius,fill:'transparent'}));
-      if (selected) mark.append(element('circle',{r:18,fill:'none',stroke:'#f6f2dc','stroke-width':1.25,'stroke-dasharray':'5 3'}));
-      mark.append(element('circle',{r:12.5,fill:'#172225',stroke:pinColors[record.severity],'stroke-width':2.6}));
+      if (selected) mark.append(element('circle',{class:'selection-orbit',r:18,fill:'none',stroke:'#f6f2dc','stroke-width':1.25,'stroke-dasharray':'5 3'}));
+      if(selected){const side=pos.x>.84?-1:1;mark.append(element('path',{d:`M${side*15} -6l${side*14} -14h${side*40}`,stroke:pinColors[record.severity],fill:'none','pointer-events':'none'}));const ref=element('text',{x:side*32,y:-23,'text-anchor':'middle',fill:'#e6f5ff','font-size':9,'pointer-events':'none'});ref.textContent='FP-'+String(record.number).padStart(3,'0');mark.append(ref)}
+      mark.append(element('circle',{class:'pin-light',r:12.5,fill:'#172225',stroke:pinColors[record.severity],'stroke-width':2.6}));
       const number = element('text',{y:4.2,'text-anchor':'middle',fill:pinColors[record.severity],'font-weight':'bold','font-size':record.number>=100?9:12});
       number.textContent = String(record.number).padStart(2,'0');
       mark.append(number);

@@ -1,6 +1,6 @@
 # Firebase setup and live verification
 
-The cold demo needs no Firebase account. Live escalation requires a project you control and can incur provider charges. No project was configured or charged during local verification.
+The cold demo needs no Firebase account. Live escalation requires a project you control and can incur provider charges. The published FieldPulse web app uses Enterprise App Check and Gemini 3.5 Flash-Lite. Local builds can still run without Firebase credentials.
 
 ## Configure the web app
 
@@ -16,7 +16,7 @@ Copy `.env.example` to `.env` and set the web configuration:
 | `FIREBASE_AUTH_DOMAIN` | Auth domain from web configuration |
 | `FIREBASE_STORAGE_BUCKET` | App configuration; images currently remain local |
 | `FIREBASE_MESSAGING_SENDER_ID` | App configuration |
-| `FIREBASE_APPCHECK_SITE_KEY` | Registered reCAPTCHA v3 site key |
+| `FIREBASE_APPCHECK_SITE_KEY` | Registered reCAPTCHA Enterprise site key |
 | `FIREBASE_AI_MODEL` | Available cloud model; the example is configurable |
 
 Register the deployment hostname with reCAPTCHA and Firebase App Check. Enable App Check enforcement for the intended services after checking valid-client metrics. Configure Auth domains appropriately. Run `bun run build` after changing environment values. These values become public client configuration; never put service-account keys or access tokens into them.
@@ -33,7 +33,7 @@ A debug build is not production attestation. Capacitor uses native Play Integrit
 
 ## Firestore
 
-Deploy the supplied `firestore.rules`. They allow authenticated users to access only their own `users/{uid}/…` documents. Unauthenticated access and another user's UID are denied. There is no public write rule.
+For a new, dedicated project, review and deploy the supplied `firestore.rules`. Do not deploy them to the shared hackathon project; its deployed rules are managed separately. They allow authenticated users to access only their own `users/{uid}/…` documents. Unauthenticated access and another user's UID are denied. There is no public write rule.
 
 | Path | Purpose |
 |---|---|
@@ -56,7 +56,7 @@ Preserve redacted service/network evidence. Do not publish private notes or cred
 ## Primary API references
 
 - [Firebase AI JavaScript API](https://firebase.google.com/docs/reference/js/ai)
-- [App Check reCAPTCHA](https://firebase.google.com/docs/app-check/web/recaptcha-provider)
+- [App Check reCAPTCHA](https://firebase.google.com/docs/app-check/web/recaptcha-enterprise-provider)
 - [App Check debug provider](https://firebase.google.com/docs/app-check/web/debug-provider)
 - [Anonymous Auth](https://firebase.google.com/docs/auth/web/anonymous-auth)
 - [Firestore rules conditions](https://firebase.google.com/docs/firestore/security/rules-conditions)

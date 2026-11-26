@@ -1,5 +1,7 @@
 # FieldPulse
 
+**Live inspection console:** https://hamon-fieldpulse.web.app — begin on the mechanical drawing in Dead zone, add a pin, then disable Dead zone and choose Escalate for a Firebase cloud report.
+
 An offline-first inspection instrument: locate a defect on a drawing, capture evidence without a connection, then prepare an engineering review when back online.
 
 ![Mechanical drawing and inspection register](media/desktop-mechanical.png)

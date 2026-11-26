@@ -24,3 +24,5 @@ ios/App/App/capacitor.config.json
 *.jks
 google-services.json
 GoogleService-Info.plist
+
+.firebase/

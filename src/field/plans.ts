@@ -1,3 +1,4 @@
+import { issueStrip } from './drawing';
 import type { SiteId, SitePlan } from '../types';
 
 // Drafting geometry uses sheet coordinates. Dimensions refer to the sample layout.
@@ -149,12 +150,12 @@ function scaleBar(metersPerSheetUnit:number, meters:number) {
 function sheet(site:SiteId,body:string,meters:number) {
   const calibration={basis:'sample-dimension' as const,metersPerSheetUnit:spanMillimeters[site]/1000/dimensionSpan};
   const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="100%" height="100%">'+
-    '<defs><pattern id="fp-grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="#293638" stroke-width=".7"/></pattern>'+
-    '<pattern id="fp-grid-major" width="80" height="80" patternUnits="userSpaceOnUse"><rect width="80" height="80" fill="url(#fp-grid)"/><path d="M80 0H0V80" fill="none" stroke="#334447" stroke-width=".9"/></pattern>'+
+    '<defs><pattern id="fp-grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="#213849" stroke-width=".7"/></pattern>'+
+    '<pattern id="fp-grid-major" width="80" height="80" patternUnits="userSpaceOnUse"><rect width="80" height="80" fill="url(#fp-grid)"/><path d="M80 0H0V80" fill="none" stroke="#2e485b" stroke-width=".9"/></pattern>'+
     '<pattern id="fp-hatch" width="6" height="6" patternUnits="userSpaceOnUse"><path d="m-1 1 2-2m-2 8 8-8m-2 8 2-2" stroke="#658082" stroke-width="1"/></pattern></defs>'+
-    '<style>'+styles+'</style><rect width="1000" height="610" fill="#1a2629"/><rect data-drawing-layer="grid" width="1000" height="610" fill="url(#fp-grid-major)"/>'+
+    '<style>'+styles+'</style><rect width="1000" height="610" fill="#112332"/><rect data-drawing-layer="grid" width="1000" height="610" fill="url(#fp-grid-major)"/>'+
     '<g class="fp-sheet">'+body+group(929,64,line('M0-15l-7 22 7-5 7 5Z','blade')+label(0,-23,'N','gridref'))+
-    scaleBar(calibration.metersPerSheetUnit,meters)+'</g></svg>';
+    scaleBar(calibration.metersPerSheetUnit,meters)+issueStrip(({mechanical:'M-101',solar:'E-204',parking:'S-302'})[site],({mechanical:'C',solar:'B',parking:'D'})[site])+'</g></svg>';
   return {calibration,svg};
 }
 export const sitePlans: readonly SitePlan[] = [

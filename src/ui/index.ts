@@ -181,6 +181,7 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
     el('[data-testid="dead-zone"]').setAttribute('aria-pressed', String(next.deadZone));
     el<HTMLButtonElement>('[data-testid="dead-zone"]').disabled = next.busy;
     txt('#connection', next.deadZone ? 'Dead zone active' : next.online ? 'Network online' : 'Network offline');
+    el('#workspace').classList.toggle('field-offline', offline);
     el('#connection').classList.toggle('offline', offline);
     txt('#route-label', next.routeLabel || (next.cloudReady ? 'Firebase configured' : 'Local hybrid demo'));
     txt('#mobile-route', next.cloudReady ? 'Firebase configured' : 'Local hybrid demo');

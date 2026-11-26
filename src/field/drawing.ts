@@ -39,3 +39,8 @@ export function inspectionDrawing(records:DefectRecord[],plan:SitePlan):string {
     xml(plan.drawingNumber)+' · REV '+xml(plan.revision)+'</text>'+body+'<g id="defect-pins">'+pins+'</g>'+
     '<g fill="#c5d3cd" font-size="13"><text x="0" y="'+legendY+'">PIN NUMBERS MATCH THE OBSERVATION LEDGER</text>'+legend+'</g></svg>';
 }
+
+/** Registration and issue strip, shared by the interactive sheet and the evidence plate. */
+export function issueStrip(sheet: string, revision: string) {
+  return `<g pointer-events="none" fill="#8fb7cc" font-family="monospace" font-size="9"><path d="M20 41V20h42 M938 20h42v21 M20 552v38h42 M938 590h42v-38" stroke="#84acbd" fill="none"/><path d="M335 550h620v39H335z M760 550v39 M860 550v39" fill="#142430" stroke="#527187"/><text x="349" y="565" letter-spacing="1.8">FIELD ENGINEERING   /   COORDINATION SET</text><text x="349" y="581" fill="#c4dfeb">INSPECTION OVERLAY   ·   NOT FOR CONSTRUCTION</text><text x="773" y="566">SHEET</text><text x="773" y="582" font-size="14">${xml(sheet)}</text><text x="874" y="566">ISSUE</text><text x="874" y="582" font-size="14">REV ${xml(revision)}</text><path d="M24 230h22l10 -10 M24 230l10 -6v12z" stroke="#99c3d7" fill="#29465b"/><text x="22" y="249">A–A</text></g>`;
+}

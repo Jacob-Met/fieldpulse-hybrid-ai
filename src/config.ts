@@ -8,6 +8,6 @@ export const config = Object.freeze({
   appId: environment.FIREBASE_APP_ID ?? '',
   appCheckSiteKey: environment.FIREBASE_APPCHECK_SITE_KEY ?? '',
   appCheckDebugToken: environment.FIREBASE_APPCHECK_DEBUG_TOKEN ?? '',
-  model: environment.FIREBASE_AI_MODEL || 'gemini-2.5-flash'
+  model: environment.FIREBASE_AI_MODEL || 'gemini-3.5-flash-lite'
 });
 export const hasFirebaseConfig = Boolean(config.apiKey && config.projectId && config.appId);

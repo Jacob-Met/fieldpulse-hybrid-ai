@@ -91,7 +91,7 @@ function snapshotStatus(report: InspectionReport, records: DefectRecord[]) {
   return '<div class="report-snapshot" role="status" data-freshness="' + state.status + '">' + message + '</div>';
 }
 export function reportBody(report: InspectionReport | null, records: DefectRecord[]) {
-  if (!report) return '<p class="report-empty">Escalate the current drawing’s defects to review correlations, priorities and estimated remediation costs.</p>';
+  if (!report) return '<p class="report-empty"><strong>From pins to priorities</strong><br>Escalate this drawing to compare observations, review possible shared causes and trace each proposed action back to its source pins.</p>';
   const byId = new Map(records.filter(record => record.siteId === report.siteId).map(record => [record.id,record]));
   const correlations = Array.isArray(report.correlations) ? report.correlations.filter(item => item && typeof item === 'object') : [];
   const related = correlations.map(item => `<li><b>${esc(item.title)}</b> — ${esc(item.detail)}<div class="correlation-pins"><span>Source pins</span>${sourcePins(item.defectIds,byId,2)}</div></li>`).join('');
