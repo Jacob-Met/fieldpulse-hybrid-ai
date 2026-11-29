@@ -21,7 +21,7 @@ Copy `.env.example` to `.env` and set the web configuration:
 
 Register the deployment hostname with reCAPTCHA and Firebase App Check. Enable App Check enforcement for the intended services after checking valid-client metrics. Configure Auth domains appropriately. Run `bun run build` after changing environment values. These values become public client configuration; never put service-account keys or access tokens into them.
 
-The adapter verifies an App Check token before submitting observations. Fully absent configuration produces local demo output; partial configuration produces a setup error. Firebase modules are imported on escalation. Remote Config is optional: `fieldpulse_report_model` overrides the cloud model, with a short fetch timeout and local default.
+The adapter verifies an App Check token before submitting observations. Fully absent configuration produces local demo output; partial configuration produces a setup error. Firebase AI is loaded on demand for configured capture and report escalation. Dead-zone capture does not initialize App Check, Auth, or Firestore. Remote Config is optional: `fieldpulse_report_model` overrides the cloud model, with a short fetch timeout and local default.
 
 Scheduled token refresh is disabled in the Web App Check SDK. Each configured escalation still requests a valid token within the existing twelve-second deadline before explicit sign-in, Firestore operations or generation. The SDK may return a valid cached token. This avoids retaining the Web App Check refresh schedule after a cloud request; other Firebase/native SDK lifecycle traffic has not been verified on a configured device.
 

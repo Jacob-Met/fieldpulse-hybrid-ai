@@ -178,20 +178,31 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
       (next.tradeFilter === 'all' || item.trade === next.tradeFilter) && matchesRegisterQuery(item, text));
     const selected = all.find(item => item.id === next.selectedId);
     const offline = next.deadZone || !next.online;
+    const pending = all.filter(item => item.syncState !== 'SYNCED_FIRESTORE').length;
+    el('[data-testid="hybrid-route"]').dataset.route = offline || !next.cloudReady ? 'local' : 'hybrid';
+    txt('#hybrid-route-state', offline ?
+      'On-device only · ' + (next.deadZone ? 'Turn off Dead zone when online to escalate.' : 'Reconnect to escalate.') : next.cloudReady ?
+      'On-device first · Firebase may process notes when local AI is unavailable.' :
+      'On-device only · Cloud AI unavailable; preview an illustrative report.');
+    el('#hybrid-route-last').hidden = !next.lastInference;
+    if (next.lastInference) txt('#hybrid-route-last', `Last triage: ${next.lastInference.modelLabel} · ${next.lastInference.latencyMs} ms`);
+    el('#hybrid-escalation-status').hidden = !next.escalationNotice;
+    txt('#hybrid-escalation-status', next.escalationNotice ?? '');
+    el('.hybrid-report-link').hidden = !next.report;
+    txt('#hybrid-escalate-label', next.escalating ? 'Preparing report…' : next.cloudReady ? 'Escalate to Cloud AI' : 'Preview local report');
     el('[data-testid="dead-zone"]').setAttribute('aria-pressed', String(next.deadZone));
     el<HTMLButtonElement>('[data-testid="dead-zone"]').disabled = next.busy;
     txt('#connection', next.deadZone ? 'Dead zone active' : next.online ? 'Network online' : 'Network offline');
     el('#workspace').classList.toggle('field-offline', offline);
     el('#connection').classList.toggle('offline', offline);
     txt('#route-label', next.routeLabel || (next.cloudReady ? 'Firebase configured' : 'Local hybrid demo'));
-    txt('#mobile-route', next.cloudReady ? 'Firebase configured' : 'Local hybrid demo');
     txt('#store-label', next.storageReady ? 'Local storage ready' : 'Local storage unavailable');
     html('#site-list', next.sites.map(site => `<button class="site-link" data-site="${site.id}" aria-pressed="${site.id === next.siteId}">${icon(site.id)}<span>${esc(siteNames[site.id])}<small>${esc(site.drawingNumber)}</small></span></button>`).join(''));
     html('#mobile-site', next.sites.map(site => `<option value="${site.id}">${esc(siteNames[site.id])} · ${esc(site.drawingNumber)}</option>`).join(''));
     mobileSite.value = plan.id;
     navState();
     txt('#metric-total', pad(all.length)); txt('#metric-critical', pad(all.filter(item => item.severity === 'critical').length));
-    txt('#metric-pending', pad(all.filter(item => item.syncState !== 'SYNCED_FIRESTORE').length)); txt('#metric-review', pad(all.filter(item => item.reviewed).length));
+    txt('#metric-pending', pad(pending)); txt('#metric-review', pad(all.filter(item => item.reviewed).length));
     txt('#sheet-name', plan.name); txt('#sheet-num', plan.drawingNumber); txt('#sheet-subtitle', plan.subtitle); txt('#sheet-scale', `Sheet scale ${plan.scaleLabel} · Rev ${plan.revision}`);
     const ruler = next.planMeasurement;
     measure.disabled = next.busy || next.captureOpen || !next.storageReady;
@@ -230,8 +241,8 @@ export function createUI(root: HTMLElement, actions: UIActions & { onEvidenceBun
     txt('#capture-site', `${plan.shortName} · ${plan.drawingNumber}`); txt('#capture-position', next.position ? `X ${next.position.x.toFixed(3)} / Y ${next.position.y.toFixed(3)}` : 'Place a pin on the drawing');
     newDefect.disabled = !next.storageReady || next.busy; save.disabled = submitPending || next.busy || !next.storageReady;
     bundle.disabled = exportingBundle || !next.storageReady || next.busy;
-    escalate.disabled = offline || next.busy || !all.length;
-    escalate.title = offline ? 'Reconnect to escalate' : 'Escalate drawing defects';
+    escalate.disabled = offline || next.busy || next.captureOpen || !next.storageReady || !pending;
+    escalate.title = !pending ? 'No outstanding observations on this drawing' : offline ? 'Reconnect and turn off Dead zone to escalate' : '';
     root.querySelectorAll<HTMLButtonElement>('[data-close]').forEach(button => { button.disabled = next.busy; });
     if (next.captureOpen && !dialog.open) { previousFocus = document.activeElement as HTMLElement; dialog.showModal(); note.focus({ preventScroll: true }); }
     if (!next.captureOpen && dialog.open) { dialog.close(); (previousFocus?.isConnected ? previousFocus : newDefect)?.focus({ preventScroll: true }); }

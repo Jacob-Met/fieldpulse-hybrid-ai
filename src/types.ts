@@ -4,7 +4,7 @@ export type SiteId = 'mechanical' | 'solar' | 'parking';
 export type Severity = 'critical' | 'high' | 'medium' | 'low';
 export type Trade = 'mechanical' | 'electrical' | 'structural' | 'plumbing' | 'general';
 export type SyncState = 'LOCAL_ONLY' | 'QUEUED_CLOUD' | 'SYNCED_FIRESTORE';
-export type InferenceSource = 'rules' | 'browser-model' | 'native-model';
+export type InferenceSource = 'rules' | 'browser-model' | 'native-model' | 'firebase-on-device' | 'firebase-cloud';
 export type ExportFormat = 'json' | 'csv' | 'html';
 export interface Position { x: number; y: number }
 export interface PlanMeasurement { start: Position | null; end: Position | null; meters: number | null }
@@ -53,7 +53,7 @@ export interface AppState {
   position: Position | null; deadZone: boolean; online: boolean; busy: boolean; activity: Activity[];
   notice: string; report: InspectionReport | null; lastInference: InferenceResult | null;
   filter: Severity | 'all'; tradeFilter: Trade | 'all'; storageReady: boolean; cloudReady: boolean;
-  routeLabel: string; captureOpen: boolean; planMeasurement?: PlanMeasurement | null; registerQuery?: string;
+  routeLabel: string; escalating?: boolean; escalationNotice?: string; captureOpen: boolean; planMeasurement?: PlanMeasurement | null; registerQuery?: string;
   storageProtection?: OriginStorageStatus | null; storageChecking?: boolean;
   persistenceRequest?: PersistenceRequestResult | 'pending' | null;
 }

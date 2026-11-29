@@ -127,7 +127,7 @@ async function escalate(automatic=false){
   if(state.deadZone||!state.online){state.notice='Reconnect or turn off dead-zone mode to prepare the inspection report.';render();return;}
   const drawing=plan(),localStore=store;
   const priorNotice=state.notice;
-  state.busy=true;
+  state.busy=true;state.escalating=true;state.escalationNotice='';
   state.notice=state.cloudReady?'Preparing Firebase engineering review…':'Preparing an illustrative local report. Firebase is not configured.';render();
   try{
     let batch:NonNullable<ReturnType<typeof selectEscalationBatch>>;
@@ -174,14 +174,18 @@ async function escalate(automatic=false){
     if(!refreshed)state.notice+=' The displayed register could not be refreshed. The report is saved.';
     if(batch.omitted)state.notice+=` ${batch.omitted} observations are outside this report.`;
     publishActivity(result.receipt?`Report covers ${batch.records.length} observations · ${pendingIds.length} pending records submitted`:`Local report covers ${batch.records.length} observations · ${pendingIds.length} pending records remain queued`,'sync');
-  }finally{finishOperation();}
+  }finally{
+    state.escalating=false;
+    if(!automatic||state.notice!==priorNotice)state.escalationNotice=state.notice;
+    finishOperation();
+  }
 }
 const actions:UIActions={
   onSite(id){
     if(state.busy||state.captureOpen||!sitePlans.some(p=>p.id===id))return;
     endMeasuring();
     captureId=null;state.siteId=id;state.selectedId=null;state.selectionIds=[];state.position=null;state.filter='all';state.tradeFilter='all';state.registerQuery='';
-    state.records=allRecords.filter(r=>r.siteId===id);state.report=null;state.notice='Tap the drawing to locate a field observation.';
+    state.records=allRecords.filter(r=>r.siteId===id);state.report=null;state.escalationNotice='';state.notice='Tap the drawing to locate a field observation.';
     remember('fieldpulse.site',id);render();void refresh().then(render).catch(e=>{state.notice=errorText(e);render();});
   },
   onToggleDeadZone(){
@@ -190,20 +194,20 @@ const actions:UIActions={
     if(state.deadZone)reconnectPending=false;
     state.notice=state.deadZone?'Dead-zone mode. Capture and triage stay on this device.':state.online?'Connection restored. Your records are ready for report review.':'Device is offline. Local capture remains available.';
     event(state.deadZone?'Dead-zone mode enabled':'Connection mode restored');render();
-    if(!state.deadZone)requestReconnect();
   },
   async onCapture(draft){
     if(!store||!state.storageReady||state.busy)return;
     if(!draft.note.trim()||draft.note.length>8000){state.notice='Enter an observation of 1–8,000 characters.';render();return;}
     if(!state.position){state.notice='Tap the drawing to choose a position first.';render();return;}
     if(draft.photos.length>4||draft.photos.some(p=>!p.type.startsWith('image/')||p.size>10*1024*1024)||draft.photos.reduce((sum,p)=>sum+p.size,0)>24*1024*1024){state.notice='Use up to 4 images, 10 MiB each and 24 MiB total.';render();return;}
-    state.busy=true;state.notice='Structuring the observation on this device…';render();
+    const allowCloud=state.cloudReady&&!state.deadZone&&state.online;
+    state.busy=true;state.notice=allowCloud?'Routing the observation with Firebase AI Logic…':'Structuring the observation on this device…';render();
     try{
       let record:DefectRecord;
       try{
         const input={...draft,note:draft.note.trim(),measurement:draft.measurement.trim().slice(0,200),siteId:state.siteId,position:{...state.position}};
         captureId??=crypto.randomUUID();
-        const inference=await structureDefect(input);
+        const inference=await structureDefect(input,{allowCloud});
         record=await store.saveCapture(input,inference,captureId);
       }catch(e){state.notice=`Not saved. ${errorText(e)} Your draft remains open.`;return;}
       captureId=null;

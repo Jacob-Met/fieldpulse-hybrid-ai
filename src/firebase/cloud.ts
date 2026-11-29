@@ -1,40 +1,16 @@
-import { getApps, initializeApp } from 'firebase/app';
+import type { FirebaseApp } from 'firebase/app';
 import { getAuth, signInAnonymously } from 'firebase/auth';
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, InferenceSource, Schema } from 'firebase/ai';
 import { doc, getDoc, getFirestore, runTransaction } from 'firebase/firestore/lite';
 import { config } from '../config';
 import { clearAcknowledged, pendingOrGenerate } from './pending';
-import { cloudSetup } from './setup';
-import { nativeAttestation, prepareNativeAppCheck } from './native';
+import { getCloudClient } from './client';
 import { CloudWaitExpired, confirmReport, matchesReportRevisions, shouldWriteEvidence, ReportInProgress, waitForCloud, withReportLock } from './coordination';
 import type { DefectRecord, EscalationResult, InspectionReport, SitePlan } from '../types';
 import { cloudReportPayload, evidenceRevisions, fingerprint, readReport, reportLimits, snapshotId } from '../ai/report';
 import { severities, trades } from '../ai/triage';
 
-// https://firebase.google.com/docs/app-check/web/recaptcha-enterprise-provider
-async function initialize() {
-  const native = nativeAttestation();
-  const setup = cloudSetup(config, native);
-  if (setup.kind !== 'ready') throw new Error(setup.label);
-  const attestation = native ? await prepareNativeAppCheck(native, config.appId) : null;
-  // Keep the existing Firebase app name so native upgrades retain the anonymous Auth session.
-  const app = getApps().find(candidate => candidate.name === 'fieldpulse') ?? initializeApp({
-    apiKey: config.apiKey, projectId: config.projectId, appId: attestation?.appId ?? config.appId,
-    authDomain: config.authDomain, storageBucket: config.storageBucket, messagingSenderId: config.messagingSenderId
-  }, 'fieldpulse');
-  if (!attestation && config.appCheckDebugToken === 'true' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
-    Reflect.set(globalThis, 'FIREBASE_APPCHECK_DEBUG_TOKEN', true);
-  }
-  const { initializeAppCheck, CustomProvider, ReCaptchaEnterpriseProvider, getToken } = await import('firebase/app-check');
-  const provider = attestation ? new CustomProvider(attestation.options) : new ReCaptchaEnterpriseProvider(config.appCheckSiteKey);
-  // submit() requests a token for each escalation, including after a return from Dead zone.
-  const appCheck = initializeAppCheck(app, { provider, isTokenAutoRefreshEnabled: false });
-  return { app, auth: getAuth(app), db: getFirestore(app), native: Boolean(attestation), verifyApp: () => getToken(appCheck) };
-}
-
-let client: ReturnType<typeof initialize> | undefined;
-
-async function reportModel(app: Awaited<ReturnType<typeof initialize>>['app']) {
+async function reportModel(app: FirebaseApp) {
   const fallback = config.model;
   try {
     const { getRemoteConfig, getString, fetchAndActivate, isSupported } = await import('firebase/remote-config');
@@ -82,8 +58,8 @@ export async function cloudReport(records: DefectRecord[], plan: SitePlan): Prom
 
 async function submit(records: DefectRecord[], plan: SitePlan, reportId: string, needsServerLock: boolean): Promise<EscalationResult> {
   const payload = cloudReportPayload(records, plan);
-  client ??= initialize().catch(error => { client = undefined; throw error; });
-  const { app, auth, db, native, verifyApp } = await waitForCloud('Firebase initialization', client, 18_000);
+  const { app, native, verifyApp } = await waitForCloud('Firebase initialization', getCloudClient(), 18_000);
+  const auth = getAuth(app), db = getFirestore(app);
   await waitForCloud(native ? 'Native App Check verification' : 'App Check verification', verifyApp(), 12_000);
   await waitForCloud('Auth restoration', auth.authStateReady(), 8_000);
   const user = auth.currentUser ?? (await waitForCloud('Anonymous sign-in', signInAnonymously(auth), 12_000)).user;

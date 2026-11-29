@@ -32,12 +32,12 @@ async function captureAtDeadline(started: Promise<void>) {
     try {
       const pending = structureDefect(input);
       await started;
-      vi.advanceTimersByTime(199);
+      vi.advanceTimersByTime(179);
       expect(vi.getTimerCount()).toBe(1);
       vi.advanceTimersByTime(1);
       expect(vi.getTimerCount()).toBe(0);
       const result = await pending;
-      expect(result.latencyMs).toBe(200);
+      expect(result.latencyMs).toBe(180);
       return result;
     } finally { monotonic.mockRestore(); }
   } finally { vi.useRealTimers(); }

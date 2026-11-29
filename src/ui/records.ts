@@ -28,7 +28,7 @@ function triageAudit(record: DefectRecord) {
     <details class="review-history"><summary>Correction history (${review.changes.length})</summary><ol>${entries}</ol></details>`;
 }
 export function detail(record: DefectRecord, canCorrect = false) {
-  const localCapture = !record.sample && ['rules', 'browser-model', 'native-model'].includes(record.source);
+  const localCapture = !record.sample && record.source !== 'firebase-cloud';
   const cost = localCapture ? '<dt>Local capture cost</dt><dd data-testid="capture-api-cost">$0.00 API</dd>' : '';
   const sync = '<dt>Sync status</dt><dd data-testid="sync-status">'+esc(stages[record.syncState])+'</dd>'+
     '<dt>Recorded escalation failures</dt><dd data-testid="escalation-failures">'+esc(record.attempts)+'</dd>'+
